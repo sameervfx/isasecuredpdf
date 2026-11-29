@@ -603,7 +603,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-xs font-bold uppercase tracking-widest text-cyan-500 mb-3">Flexible Plans</h2>
             <p className={`text-3xl sm:text-4xl font-extrabold ${headingTextClass}`}>Simple, Transparent Pricing</p>
-            <p className={`text-sm ${cardDescClass} mt-3 mb-4`}>No hidden fees. 14-Day Money-Back Guarantee (less processing fees).</p>
+            <p className={`text-sm ${cardDescClass} mt-3 mb-2`}>No hidden fees. 14-Day Money-Back Guarantee (less processing fees).</p>
+            <span className="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+              ** Promotional Offer — Limited-Time Intro Pricing
+            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
@@ -820,9 +823,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
 
-          {/* Footnote for Terms of Service** & Lifetime License updates notice */}
+          {/* Footnote for Promotional Offer & Terms of Service** */}
           <p className="text-[11px] text-slate-400 text-center mt-5 font-normal max-w-3xl mx-auto leading-relaxed">
-            ** Subject to Terms of Service** (terms, usage limits, and pricing may be updated at any time). Lifetime License includes all future core application updates and standard software maintenance; optional premium add-on services or external cloud APIs may be offered separately.
+            ** Promotional Offer: Introductory discounted rates are valid for a limited time and subject to Terms of Service (terms, usage limits, and pricing may be updated at any time). Lifetime License includes all future core application updates and standard software maintenance; optional premium add-on services or external cloud APIs may be offered separately.
           </p>
 
           {/* Subscription Policy Terms Disclosure Footer (Only in native Google Play / App Store apps, hidden on website) */}
@@ -1047,9 +1050,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
 
                   <div>
-                    <h4 className="font-bold text-white mb-1">2. Free Starter Usage Limit (6 Documents / 3 Months)**</h4>
+                    <h4 className="font-bold text-white mb-1">2. Free Starter Usage Limit (3 Documents/Month · 6 per 3 Months)**</h4>
                     <p>
-                      Free Starter tier users are permitted to use <b>Sign Document (Digital Signatures)</b>, <b>Split PDF / Extract Multiple PDFs</b>, and <b>Add Image / Logo</b> on up to <b>6 documents every 3 months</b> across the web and mobile app. Once the 6-document limit is reached, an active <b>Pro Monthly</b>, <b>Pro Annual</b>, or <b>Lifetime VIP</b> license is required to continue using unlimited signatures, document splitting, image/logo placement, and advanced Pro tools.
+                      Free Starter tier users are permitted to use <b>Sign Document (Digital Signatures)</b>, <b>Split PDF / Extract Multiple PDFs</b>, and <b>Add Image / Logo</b> on up to <b>3 documents per month (maximum 6 documents every 3 months)</b> across the web and mobile app. Once the free limit is reached, an active <b>Pro Monthly</b>, <b>Pro Annual</b>, or <b>Lifetime VIP</b> license is required to continue using unlimited signatures, document splitting, image/logo placement, and advanced Pro tools.
                     </p>
                   </div>
 
