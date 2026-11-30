@@ -75,6 +75,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [isProAnnualModalOpen, setIsProAnnualModalOpen] = useState(false);
   const [isLifetimeModalOpen, setIsLifetimeModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const detectedCurr = detectUserCurrency();
   const initialPricing = SUPPORTED_CURRENCIES[detectedCurr] || SUPPORTED_CURRENCIES.USD;
   const [currencyCode, setCurrencyCode] = useState<string>(() => detectedCurr);
@@ -214,7 +215,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="hidden xl:flex items-center space-x-5 2xl:space-x-7 text-xs font-semibold whitespace-nowrap">
           <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className={navLinkClass}>Features</a>
           <a href="#security" onClick={(e) => scrollToSection(e, 'security')} className={navLinkClass}>Security & Compliance</a>
-          <a href="#pricing" onClick={(e) => scrollToSection(e, 'pricing')} className={navLinkClass}>Pricing</a>
+          <button type="button" onClick={() => setIsPricingModalOpen(true)} className={navLinkClass}>Pricing</button>
           <a href="#reviews" onClick={(e) => scrollToSection(e, 'reviews')} className={navLinkClass}>Reviews</a>
           <a href="#faq" onClick={(e) => scrollToSection(e, 'faq')} className={navLinkClass}>FAQ</a>
         </div>
@@ -300,17 +301,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <span className="text-xs text-slate-500 font-mono">→</span>
               </a>
 
-              <a
-                href="#pricing"
-                onClick={(e) => {
-                  scrollToSection(e, 'pricing');
+              <button
+                type="button"
+                onClick={() => {
                   setIsMobileMenuOpen(false);
+                  setIsPricingModalOpen(true);
                 }}
-                className="p-3 bg-slate-900 border border-slate-800 rounded-xl hover:border-cyan-500/60 hover:text-cyan-300 transition flex items-center justify-between shadow-md active:scale-98"
+                className="w-full p-3 bg-slate-900 border border-slate-800 rounded-xl hover:border-cyan-500/60 hover:text-cyan-300 transition flex items-center justify-between shadow-md active:scale-98 text-left"
               >
                 <span>💎 Pricing</span>
                 <span className="text-xs text-slate-500 font-mono">→</span>
-              </a>
+              </button>
 
               <a
                 href="#reviews"
@@ -623,10 +624,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 5. Pricing Section */}
-      <section id="pricing" className={`scroll-mt-24 py-24 ${sectionBgClass} px-4 lg:px-8`}>
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-3xl mx-auto mb-16">
+      {/* 5. Pricing Modal (Shown when user clicks Pricing in top nav or footer) */}
+      {isPricingModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-6 overflow-y-auto"
+          onClick={() => setIsPricingModalOpen(false)}
+        >
+          <div
+            id="pricing"
+            onClick={(e) => e.stopPropagation()}
+            className={`relative w-full max-w-7xl my-4 sm:my-auto rounded-3xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#090e1c] border-slate-700/80'} p-5 sm:p-10 shadow-2xl`}
+          >
+            <button
+              type="button"
+              onClick={() => setIsPricingModalOpen(false)}
+              aria-label="Close Pricing"
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
             <h2 className="text-xs font-bold uppercase tracking-widest text-cyan-500 mb-3">Flexible Plans</h2>
             <p className={`text-3xl sm:text-4xl font-extrabold ${headingTextClass}`}>Simple, Transparent Pricing</p>
             <p className={`text-sm ${cardDescClass} mt-3 mb-2`}>No hidden fees. 14-Day Money-Back Guarantee (less processing fees).</p>
@@ -870,8 +887,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           )}
 
+          </div>
         </div>
-      </section>
+      )}
 
       {/* 5.5 Verified Reviews & Social Proof */}
       <ReviewsSection
@@ -988,6 +1006,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className={`flex flex-wrap items-center justify-center gap-6 font-medium ${isLight ? 'text-slate-700' : 'text-slate-400'}`}>
+            <button type="button" onClick={() => setIsPricingModalOpen(true)} className="hover:text-cyan-400 transition">Pricing</button>
             {isNativeApp && (
               <button
                 onClick={async () => {
