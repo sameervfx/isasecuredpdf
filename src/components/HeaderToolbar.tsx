@@ -33,6 +33,7 @@ import {
   Image as ImageIcon,
   Presentation,
   Sparkles,
+  Send,
   Zap,
   Scissors,
   Award,
@@ -89,6 +90,7 @@ interface HeaderToolbarProps {
   onOpenFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onLoadSample: () => void;
   onOpenSignatureModal: (tab?: 'draw' | 'type' | 'upload') => void;
+  onOpenISASign?: (tab?: 'send' | 'verify') => void;
   onOpenWatermarkModal?: () => void;
   onOpenPageManager: () => void;
   onOpenCreateModal: () => void;
@@ -151,6 +153,7 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
   onOpenFile,
   onLoadSample,
   onOpenSignatureModal,
+  onOpenISASign,
   onOpenWatermarkModal,
   onOpenPageManager,
   onOpenCreateModal,
@@ -1484,6 +1487,51 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
                     <div className="text-[10px] text-slate-400 truncate">Import PNG signature or seal</div>
                   </div>
                 </button>
+
+                {onOpenISASign && (
+                  <div className="pt-2 border-t border-slate-800 space-y-1.5">
+                    <button
+                      onClick={() => {
+                        setIsSignDropdownOpen(false);
+                        onOpenISASign('send');
+                      }}
+                      className="w-full flex items-center space-x-3 p-2.5 text-left rounded-xl bg-gradient-to-r from-cyan-950/70 to-emerald-950/50 hover:from-cyan-900/80 hover:to-emerald-900/60 border border-cyan-500/40 transition group shadow-sm"
+                    >
+                      <span className="w-8 h-8 rounded-lg bg-gradient-to-b from-cyan-400 to-emerald-600 flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
+                        <Send className="w-4 h-4 text-white drop-shadow-sm" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-extrabold text-cyan-200 group-hover:text-white transition">Apply Tamper-Proof Seal</span>
+                          <span
+                            title="Tamper-Proof Sealed (PKCS#7): Mathematically locks the PDF's exact binary bytes in your browser. If even a single character or pixel is changed later, Adobe Acrobat and ISA Verify will flag it as altered."
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-black text-emerald-300 bg-emerald-500/20 border border-emerald-500/40 cursor-help shrink-0"
+                          >
+                            ?
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-300 truncate">Detached PKCS#7 • SHA-256</div>
+                      </div>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setIsSignDropdownOpen(false);
+                        onOpenISASign('verify');
+                      }}
+                      className="w-full flex items-center space-x-3 p-2 text-left rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 transition group"
+                    >
+                      <span className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-slate-200 group-hover:text-emerald-300 transition">Verify PDF Seal</div>
+                        <div className="text-[10px] text-slate-400 truncate">Check PKCS#7 &amp; tamper integrity</div>
+                      </div>
+                    </button>
+                  </div>
+                )}
 
                 {/* Saved Signatures Section */}
                 <div className="pt-2 border-t border-slate-800">

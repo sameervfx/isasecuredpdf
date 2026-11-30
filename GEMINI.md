@@ -1,0 +1,6 @@
+# ISA Secured PDF — Pre-Delivery Accuracy & Verification Rules
+
+1. **Fact-Check All Competitor & Compliance Claims:** Never copy competitor capabilities, legal/compliance statements, or terms-of-service claims verbatim from older drafts. Independently verify every row (e.g., distinguish Adobe Acrobat Pro destructive redaction from Reader; verify current AI training terms; distinguish local-only vs. encrypted-relay workflows) and flag any overstatement before finalizing.
+2. **Audit Numbers, Pricing & Math:** Cross-check all pricing tiers, unit economics, and allocation percentages (confirming totals sum to 100%) across every page of investor memos and landing pages. Never justify startup valuations with "founder sweat equity"—anchor in traction, unit economics, and concrete 90-day milestones.
+3. **Strip Client/Partner & Personal Names:** When generalizing collateral or building demo UIs (such as sample PDF signatures), use neutral fictional placeholders (e.g., `A. Rivera`) unless a specific name is explicitly requested, and verify zero leftover partner/client names remain.
+4. **Visual & Responsive Verification Before Delivery:** Visually inspect rendered PDFs (confirming exact page count and zero clipping) and live web builds (desktop + mobile viewports) before presenting work as complete.

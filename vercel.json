@@ -6,6 +6,17 @@
   "ignoreCommand": "bash -c 'if [ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]; then exit 0; else exit 1; fi'",
   "redirects": [
     {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "pdf-editor-suite.vercel.app"
+        }
+      ],
+      "destination": "https://www.isasecuredpdf.com/$1",
+      "permanent": true
+    },
+    {
       "source": "/play",
       "destination": "https://play.google.com/store/apps/details?id=com.isasecuredpdf.app",
       "permanent": false

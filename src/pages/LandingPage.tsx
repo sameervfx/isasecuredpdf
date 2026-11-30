@@ -39,9 +39,12 @@ import { handleNativePurchase, restoreNativePurchases, PLAY_PRODUCT_IDS, subscri
 
 import appLogo from '../assets/app_logo.jpg';
 import { ReviewsSection } from '../components/ReviewsSection';
+import { MobileAppShowcase } from '../components/MobileAppShowcase';
+import { LandingLaptopShowcase } from '../components/LandingLaptopShowcase';
 
 interface LandingPageProps {
   onLaunchEditor: () => void;
+  onOpenDroppedFile?: (file: File) => void | Promise<void>;
   themePreset?: ThemePreset;
   activeTheme?: ThemeConfig;
   onOpenThemeModal?: () => void;
@@ -55,6 +58,7 @@ type LegalModalType = 'privacy' | 'terms' | 'refund' | 'contact' | null;
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onLaunchEditor,
+  onOpenDroppedFile,
   themePreset,
   activeTheme,
   onOpenThemeModal,
@@ -206,8 +210,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
 
-        {/* Center: Desktop Navigation Links (Only on wide screens to prevent overlapping) */}
-        <div className="hidden xl:flex items-center space-x-8 text-xs font-semibold absolute left-1/2 -translate-x-1/2 pointer-events-auto">
+        {/* Center: Desktop Navigation Links (Flex-flowed so it never overlaps right-side buttons) */}
+        <div className="hidden xl:flex items-center space-x-5 2xl:space-x-7 text-xs font-semibold whitespace-nowrap">
           <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className={navLinkClass}>Features</a>
           <a href="#security" onClick={(e) => scrollToSection(e, 'security')} className={navLinkClass}>Security & Compliance</a>
           <a href="#pricing" onClick={(e) => scrollToSection(e, 'pricing')} className={navLinkClass}>Pricing</a>
@@ -216,12 +220,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         {/* Right: Desktop Buttons & Mobile Hamburger Button */}
-        <div className="flex items-center space-x-1.5 sm:space-x-3 flex-shrink-0">
+        <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0">
           {!isNativeApp && (
             <button
               onClick={() => setIsDownloadModalOpen(true)}
               title="Download Standalone Desktop Apps (.zip for Windows/macOS)"
-              className="hidden 2xl:flex items-center space-x-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-xl text-xs font-semibold text-cyan-300 transition active:scale-95 shadow"
+              className="hidden 2xl:flex items-center space-x-1.5 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-xl text-xs font-semibold text-cyan-300 transition active:scale-95 shadow whitespace-nowrap"
             >
               <Monitor className="w-3.5 h-3.5 text-cyan-400" />
               <span className="font-bold">Desktop Apps</span>
@@ -232,7 +236,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               onClick={onOpenUserGuide}
               title="User Guide & Security Specs Whitepaper"
-              className="hidden lg:flex items-center space-x-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-200 transition active:scale-95 shadow"
+              className="hidden lg:flex items-center space-x-1.5 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-200 transition active:scale-95 shadow whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
               <span className="font-bold">User Guide</span>
@@ -243,19 +247,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               onClick={onOpenThemeModal}
               title="Customize Themes & Dynamic Time-of-Day Backgrounds"
-              className="hidden lg:flex items-center space-x-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-200 transition active:scale-95 shadow"
+              className="hidden lg:flex items-center space-x-1.5 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-200 transition active:scale-95 shadow whitespace-nowrap"
             >
               <Palette className={`w-3.5 h-3.5 ${accentTextClass}`} />
               <span className="font-bold">Theme</span>
             </button>
           )}
 
-
           <button
             onClick={handleGateCheckAndLaunch}
-            className={`flex items-center space-x-1 sm:space-x-2 px-2.5 py-1.5 sm:px-5 sm:py-2.5 bg-gradient-to-r ${primaryBtnClass} text-[11px] sm:text-sm font-extrabold rounded-xl shadow-lg border transition transform active:scale-95 whitespace-nowrap`}
+            className={`flex items-center space-x-1 sm:space-x-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 bg-gradient-to-r ${primaryBtnClass} text-[11px] sm:text-xs font-extrabold rounded-xl shadow-lg border transition transform active:scale-95 whitespace-nowrap`}
           >
-            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-yellow-300" />
+            <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
             <span>Open Free Editor →</span>
           </button>
 
@@ -365,114 +368,137 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         )}
       </nav>
 
-      {/* 2. Hero Section */}
-      <section className="relative pt-10 sm:pt-16 pb-16 sm:pb-20 px-4 lg:px-8 max-w-7xl mx-auto text-center flex-1 w-full max-lg:overflow-x-auto lg:overflow-x-hidden">
-        <div className={`inline-flex items-center space-x-2 px-3 py-1.5 sm:px-4 sm:py-1.5 bg-slate-900/80 border ${activeTheme?.accentBorder || 'border-cyan-500/30'} rounded-full text-[10px] sm:text-xs font-semibold ${accentTextClass} mb-6 sm:mb-8 max-w-full text-center flex-wrap justify-center shadow`}>
-          <Lock className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>🔒 100% Client-Side • Zero Data Transmission • Phone, Tablet & Desktop Ready</span>
-        </div>
-
-        <h1 className={`text-2xl sm:text-6xl font-extrabold ${headingTextClass} tracking-tight leading-tight max-w-5xl mx-auto px-2`}>
-          The 100% On-Device, <span className={`bg-gradient-to-r ${activeTheme?.accentGradient || 'from-cyan-400 via-teal-300 to-indigo-400'} bg-clip-text text-transparent`}>Privacy-First PDF Suite</span> for Modern Teams.
-        </h1>
-
-        <p className={`mt-6 text-base sm:text-xl ${subTextClass} max-w-3xl mx-auto leading-relaxed font-normal`}>
-          {isNativeApp ? (
-            'Fill AcroForms, edit text, add vector shapes, encrypt, and compress PDFs locally on your device. Zero data uploaded to cloud servers. Save up to 80% compared to traditional Acrobat subscriptions.'
-          ) : (
-            'Fill AcroForms, edit text, add vector shapes, encrypt, and compress PDFs locally in your browser. Zero data uploaded to cloud servers. Save up to 80% compared to traditional Acrobat subscriptions.'
-          )}
-        </p>
-
-        {/* Hero CTAs - Matching Scale Width, Height, Thickness & Live Camera Flashing Effect */}
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-2xl mx-auto w-full">
-          {/* Primary CTA */}
-          <button
-            onClick={handleGateCheckAndLaunch}
-            className={`w-full sm:w-1/2 flex items-center justify-center space-x-2.5 px-6 py-4 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/40`}
-          >
-            <Sparkles className="w-5 h-5 text-yellow-300 flex-shrink-0" />
-            <span>{isNativeApp ? 'Open Free Editor →' : 'Open Free Web Editor →'}</span>
-          </button>
-
-          {/* Camera Scanner CTA with Flashing Liveness Indicator & Single Camera Icon */}
-          <button
-            onClick={() => {
-              if (onOpenScanModal) onOpenScanModal();
-            }}
-            className={cameraBtnClass}
-          >
-            {/* Single Camera Icon with Liveness Flashing Pulse Badge */}
-            <div className="relative flex items-center justify-center flex-shrink-0">
-              <Camera className="w-5 h-5 text-cyan-500 group-hover:scale-110 transition-transform" />
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping" />
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-slate-900" />
+      {/* 2. Hero Section (Side-by-Side Split Hero with 2.5D Breakout MacBook Pro) */}
+      <section className="relative pt-8 sm:pt-12 pb-12 sm:pb-14 px-4 lg:px-8 max-w-[1380px] mx-auto flex-1 w-full max-lg:overflow-x-auto lg:overflow-x-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left Column */}
+          <div className="lg:col-span-5 text-center lg:text-left">
+            <div className={`inline-flex items-center space-x-2 px-3 py-1.5 sm:px-3.5 sm:py-1.5 bg-slate-900/80 border ${activeTheme?.accentBorder || 'border-cyan-500/30'} rounded-full text-[10px] sm:text-xs font-semibold ${accentTextClass} mb-5 max-w-full text-center justify-center lg:justify-start shadow`}>
+              <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Client-Side Only • Zero Server Uploads • Phone, Tablet &amp; Desktop Ready</span>
             </div>
 
-            <span>Scan Document (Camera)</span>
-          </button>
-        </div>
+            <h1 className={`text-2xl sm:text-4xl xl:text-[44px] font-extrabold ${headingTextClass} tracking-tight leading-[1.12] ${isNativeApp ? 'max-w-5xl mx-auto px-2 sm:text-6xl' : ''}`}>
+              The 100% On-Device, <span className={`bg-gradient-to-r ${activeTheme?.accentGradient || 'from-cyan-400 via-teal-300 to-indigo-400'} bg-clip-text text-transparent`}>Privacy-First PDF Suite</span> for Modern Teams.
+            </h1>
 
-        {/* Social Proof Milestone: 20 5-Star Reviews */}
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold text-slate-300">
-          <div className="flex items-center space-x-1.5 text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-full shadow-sm">
-            <div className="flex space-x-0.5">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              ))}
+            <p className={`mt-4 text-sm sm:text-base xl:text-lg ${subTextClass} leading-relaxed font-normal ${isNativeApp ? 'max-w-3xl mx-auto sm:text-xl mt-6' : ''}`}>
+              {isNativeApp ? (
+                'Fill AcroForms, edit text, add vector shapes, encrypt, and compress PDFs locally on your device. Zero data uploaded to cloud servers. Save up to 80% compared to traditional Acrobat subscriptions.'
+              ) : (
+                'Fill AcroForms, edit text, add vector shapes, encrypt, and compress PDFs locally in your browser. Zero data uploaded to cloud servers. Save up to 80% compared to traditional Acrobat subscriptions.'
+              )}
+            </p>
+
+            {/* Hero CTAs */}
+            <div className={`mt-7 flex flex-col sm:flex-row items-center gap-3 w-full ${isNativeApp ? 'justify-center max-w-2xl mx-auto mt-10 gap-4' : 'justify-center lg:justify-start'}`}>
+              {/* Primary CTA */}
+              <button
+                onClick={handleGateCheckAndLaunch}
+                className={`w-full sm:w-auto sm:flex-1 flex items-center justify-center space-x-2 px-5 py-3.5 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/40 whitespace-nowrap`}
+              >
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
+                <span>{isNativeApp ? 'Open Free Editor →' : 'Open Free Web Editor →'}</span>
+              </button>
+
+              {/* Camera Scanner CTA */}
+              <button
+                onClick={() => {
+                  if (onOpenScanModal) onOpenScanModal();
+                }}
+                className={`${cameraBtnClass} !py-3.5 !px-5 !text-sm sm:!text-base whitespace-nowrap`}
+              >
+                <div className="relative flex items-center justify-center flex-shrink-0">
+                  <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-500 group-hover:scale-110 transition-transform" />
+                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping" />
+                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-slate-900" />
+                </div>
+                <span>Scan Document (Camera)</span>
+              </button>
             </div>
-            <span className="font-extrabold text-amber-300 ml-1">5.0 / 5.0</span>
-          </div>
-          <span className="text-slate-200 font-bold">Verified 5-Star Reviews</span>
-          <span className="text-slate-600 hidden sm:inline">•</span>
-          <span className="text-emerald-400 font-medium">
-            {isNativeApp ? '100% Five-Star Consensus across Verified Users' : '100% Five-Star Consensus on Google Play'}
-          </span>
-        </div>
 
-        {/* Hero Interactive Drag-and-Drop Dropzone Mockup */}
-        <div className="mt-14 relative max-w-4xl mx-auto">
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragOverDropzone(true);
-            }}
-            onDragLeave={() => setIsDragOverDropzone(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragOverDropzone(false);
-              onLaunchEditor();
-            }}
-            onClick={onLaunchEditor}
-            className={`relative ${cardBgClass} border-2 ${
-              isDragOverDropzone ? 'border-cyan-400 scale-102' : 'border-dashed border-cyan-500/40 hover:border-cyan-400'
-            } rounded-3xl p-8 sm:p-12 shadow-2xl transition cursor-pointer group backdrop-blur-xl`}
-          >
-            <div className="absolute top-0 right-0 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl -z-10" />
-            
-            <div className="flex flex-col items-center justify-center text-center space-y-4">
-              <div className="w-16 h-16 bg-cyan-500/10 text-cyan-500 border border-cyan-500/30 rounded-2xl flex items-center justify-center group-hover:scale-110 transition shadow-lg shadow-cyan-500/20">
-                <FileText className="w-8 h-8 text-cyan-500" />
+            {/* Social Proof Milestone: 5-Star Reviews */}
+            <div className={`mt-5 flex flex-wrap xl:flex-nowrap items-center gap-1.5 text-[11px] font-semibold text-slate-300 ${isNativeApp ? 'justify-center mt-7' : 'justify-center lg:justify-start'}`}>
+              <div className="flex items-center space-x-1 text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full shadow-sm shrink-0">
+                <div className="flex space-x-0.5">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+                <span className="font-extrabold text-amber-300 ml-0.5">5.0</span>
               </div>
-
-              <div>
-                <h3 className={`text-lg sm:text-xl font-extrabold ${cardTitleClass} group-hover:text-cyan-600 transition`}>
-                  {isNativeApp ? 'Tap or Drop your PDF here to edit privately in-app' : 'Drop your PDF here to edit privately in-browser'}
-                </h3>
-                <p className={`text-xs sm:text-sm ${cardDescClass} mt-1 max-w-md mx-auto`}>
-                  {isNativeApp
-                    ? 'Click or tap any PDF file to open in App Editor. 100% on-device processing with zero server uploads.'
-                    : 'Click or drag any PDF file to open in Web Editor. 100% in-browser processing with zero server uploads.'}
-                </p>
-              </div>
-
-              <span className="px-4 py-1.5 bg-cyan-500/10 text-cyan-600 border border-cyan-500/30 text-xs font-bold rounded-full">
-                ⚡ Zero Registration Barrier • Instant Launch
+              <span className="text-slate-200 font-bold whitespace-nowrap">Verified 5-Star Reviews</span>
+              <span className="text-slate-600 hidden sm:inline">•</span>
+              <span className="text-emerald-400 font-medium whitespace-nowrap">
+                {isNativeApp ? 'Trusted by 3,000+ Global Users' : '3,000+ Global Users • Google Play & App Store'}
               </span>
             </div>
+
+            {/* Compact Interactive Drag-and-Drop Dropzone */}
+            <div className={`mt-6 relative ${isNativeApp ? 'max-w-3xl mx-auto mt-9' : ''}`}>
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragOverDropzone(true);
+                }}
+                onDragLeave={() => setIsDragOverDropzone(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDragOverDropzone(false);
+                  const droppedFile = e.dataTransfer?.files?.[0];
+                  if (droppedFile && onOpenDroppedFile) {
+                    onOpenDroppedFile(droppedFile);
+                  } else {
+                    onLaunchEditor();
+                  }
+                }}
+                onClick={() => {
+                  const input = document.getElementById('__pdf-file-input__') as HTMLInputElement | null;
+                  if (input) {
+                    input.click();
+                  } else {
+                    onLaunchEditor();
+                  }
+                }}
+                className={`relative ${cardBgClass} border-2 ${
+                  isDragOverDropzone ? 'border-cyan-400 scale-102' : 'border-dashed border-cyan-500/40 hover:border-cyan-400'
+                } rounded-2xl p-4 sm:p-5 shadow-2xl transition cursor-pointer group backdrop-blur-xl`}
+              >
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-cyan-500/10 text-cyan-500 border border-cyan-500/30 rounded-xl flex items-center justify-center group-hover:scale-110 transition shadow-lg shadow-cyan-500/20 shrink-0">
+                      <FileText className="w-5 h-5 text-cyan-500" />
+                    </div>
+
+                    <div>
+                      <h3 className={`text-sm sm:text-base font-extrabold ${cardTitleClass} group-hover:text-cyan-600 transition`}>
+                        {isNativeApp ? 'Tap or Drop PDF to edit privately in-app' : 'Drop your PDF here to edit privately in-browser'}
+                      </h3>
+                      <p className={`text-[11px] ${cardDescClass}`}>
+                        {isNativeApp
+                          ? 'Processed strictly on-device • zero cloud uploads'
+                          : 'Processed strictly in browser RAM • zero cloud uploads'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="px-3 py-1 bg-cyan-500/10 text-cyan-600 border border-cyan-500/30 text-[11px] font-bold rounded-full shrink-0">
+                    ⚡ Instant Launch
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Creative 2.5D Z-Depth Breakout MacBook Pro */}
+          <div className="lg:col-span-7">
+            <LandingLaptopShowcase embeddedInHero onLaunchEditor={handleGateCheckAndLaunch} />
           </div>
         </div>
       </section>
+
+      {/* 2.5 Interactive Mobile & Cross-Platform Tools Showcase */}
+      <MobileAppShowcase isLight={isLight} onLaunchEditor={handleGateCheckAndLaunch} />
 
       {/* 3. Feature Grid */}
       <section id="features" className={`scroll-mt-24 py-20 ${sectionBgClass} px-4 lg:px-8`}>

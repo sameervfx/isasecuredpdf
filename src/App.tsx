@@ -15,6 +15,7 @@ import { ExportFormatType } from './components/PremiumExportModal';
 import { ExportSaveModal } from './components/ExportSaveModal';
 import { checkAndConsumeMonthlyQuota, canUseMonthlyQuotaFeature, FREE_MONTHLY_DOC_LIMIT } from './utils/monthlyUsageLimit';
 import { isNativeMobileApp, isIOSPlatform } from './utils/platform';
+import { scheduleWelcomeNotificationOnce, cancelWelcomeNotification } from './utils/welcomeNotification';
 
 // Resilient lazy loader: automatically recovers once if a live deploy replaced chunk hashes
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -61,6 +62,10 @@ import { ScanModal } from './components/ScanModal';
 const AppDownloadModal = lazyWithRetry(() => import('./components/AppDownloadModal').then(m => ({ default: m.AppDownloadModal })));
 const ReviewModal = lazyWithRetry(() => import('./components/ReviewModal').then(m => ({ default: m.ReviewModal })));
 const PrintPreviewModal = lazyWithRetry(() => import('./components/PrintPreviewModal').then(m => ({ default: m.PrintPreviewModal })));
+const ISASignModal = lazyWithRetry(() => import('./components/ISASignModal').then(m => ({ default: m.ISASignModal })));
+const ISASignStudio = lazyWithRetry(() => import('./components/ISASignStudio').then(m => ({ default: m.ISASignStudio })));
+const ISASignRecipientView = lazyWithRetry(() => import('./components/ISASignRecipientView').then(m => ({ default: m.ISASignRecipientView })));
+import { parseSigningHash } from './lib/crypto/isaEnvelopeCrypto';
 import './types/electron.d';
 import {
   PDFDocumentState,
@@ -127,6 +132,13 @@ export const App: React.FC = () => {
   const [thumbnails, setThumbnails] = useState<string[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => window.innerWidth >= 1024);
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState<boolean>(false);
+  const [isISASignModalOpen, setIsISASignModalOpen] = useState<boolean>(false);
+  const [isISASignStudioOpen, setIsISASignStudioOpen] = useState<boolean>(false);
+  const [isaSignStudioTab, setIsaSignStudioTab] = useState<'home' | 'verify'>('home');
+  const [isaSignTab, setIsaSignTab] = useState<'send' | 'verify'>('send');
+  const [activeSigningRoute, setActiveSigningRoute] = useState<{ envelopeId: string; keyBase64Url: string } | null>(() =>
+    parseSigningHash(window.location.hash)
+  );
   const [isWatermarkModalOpen, setIsWatermarkModalOpen] = useState<boolean>(false);
   const [isPageManagerOpen, setIsPageManagerOpen] = useState<boolean>(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
@@ -208,8 +220,18 @@ export const App: React.FC = () => {
   }, []);
 
   const handleTriggerExportReview = useCallback(() => {
+    cancelWelcomeNotification().catch(() => {});
     handleTriggerReview('export');
   }, [handleTriggerReview]);
+
+  // Schedule a single 4-hour local welcome notification on native Android & iOS (no-op on Web/Desktop)
+  useEffect(() => {
+    if (!isNativeMobileApp()) return;
+    const t = setTimeout(() => {
+      scheduleWelcomeNotificationOnce().catch(() => {});
+    }, 3500);
+    return () => clearTimeout(t);
+  }, []);
 
   // 7-Day Free Trial Expiration Evaluator (Runs on App Load & 8th Day Interruption)
   useEffect(() => {
@@ -657,16 +679,23 @@ export const App: React.FC = () => {
     }
   }, [handleTriggerReview]);
 
-  const handleOpenFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    const file = files[0];
+  const openPdfFile = async (file: File) => {
     const nativePath =
       (IS_ELECTRON && window.electronAPI?.getPathForFile?.(file)) ||
       (file as any)?.path ||
       undefined;
     const arrayBuffer = await file.arrayBuffer();
     await loadPDFData(new Uint8Array(arrayBuffer), file.name, undefined, nativePath || undefined);
+    try {
+      localStorage.setItem('isa_editor_unlocked', 'true');
+    } catch (e) {}
+    setCurrentView('editor');
+  };
+
+  const handleOpenFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    await openPdfFile(files[0]);
     e.target.value = '';
   };
 
@@ -795,7 +824,7 @@ export const App: React.FC = () => {
   }, []);
 
   const notifyMonthlyQuotaReached = useCallback(() => {
-    setStorageToastMessage(`Free limit reached (6 documents per 3 months). Upgrade to Pro for unlimited access!`);
+    setStorageToastMessage(`Free limit reached (3 documents/month · 6 per 3 months). Upgrade to Pro for unlimited access!`);
     setTimeout(() => setStorageToastMessage(null), 5000);
     handleOpenCheckout('annual');
   }, [handleOpenCheckout]);
@@ -1517,6 +1546,50 @@ export const App: React.FC = () => {
     setCurrentView('editor');
   };
 
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveSigningRoute(parseSigningHash(window.location.hash));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  if (activeSigningRoute) {
+    return (
+      <Suspense fallback={null}>
+        <ISASignRecipientView
+          envelopeId={activeSigningRoute.envelopeId}
+          keyBase64Url={activeSigningRoute.keyBase64Url}
+          onExit={() => {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            setActiveSigningRoute(null);
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  if (isISASignStudioOpen) {
+    return (
+      <Suspense fallback={null}>
+        <ISASignStudio
+          initialTab={isaSignStudioTab}
+          workspacePdfBytes={docState.fileBytes}
+          workspaceTitle={docState.fileName}
+          onBack={() => setIsISASignStudioOpen(false)}
+          onOpenSigningUrl={(signingUrl) => {
+            const hashIdx = signingUrl.indexOf('#');
+            if (hashIdx !== -1) {
+              const hash = signingUrl.slice(hashIdx);
+              window.location.hash = hash;
+              setActiveSigningRoute(parseSigningHash(hash));
+            }
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (currentView === 'landing' && !IS_ELECTRON) {
     return (
       <Suspense fallback={null}>
@@ -1529,6 +1602,7 @@ export const App: React.FC = () => {
         />
         <LandingPage
           onLaunchEditor={handleLaunchEditor}
+          onOpenDroppedFile={openPdfFile}
           themePreset={themePreset}
           activeTheme={activeTheme}
           onOpenThemeModal={() => setIsThemeModalOpen(true)}
@@ -1638,6 +1712,10 @@ export const App: React.FC = () => {
           onOpenFile={handleOpenFile}
           onLoadSample={handleLoadSample}
           onOpenSignatureModal={handleOpenSignatureModal}
+          onOpenISASign={(tab = 'send') => {
+            setIsaSignStudioTab(tab === 'verify' ? 'verify' : 'home');
+            setIsISASignStudioOpen(true);
+          }}
           onOpenWatermarkModal={() => setIsWatermarkModalOpen(true)}
           onOpenPageManager={() => setIsPageManagerOpen(true)}
           onOpenCreateModal={() => setIsCreateModalOpen(true)}
@@ -1837,6 +1915,23 @@ export const App: React.FC = () => {
         initialTab={signatureModalTab}
         isProActive={isProActive}
         onOpenCheckout={handleOpenCheckout}
+      />
+
+      {/* ISA Sign (DocuSign-Style Send & Verify Seal) */}
+      <ISASignModal
+        isOpen={isISASignModalOpen}
+        onClose={() => setIsISASignModalOpen(false)}
+        initialTab={isaSignTab}
+        pdfBytes={docState.fileBytes}
+        documentTitle={docState.fileName || 'Document.pdf'}
+        onOpenSigningUrl={(signingUrl) => {
+          const hashIdx = signingUrl.indexOf('#');
+          if (hashIdx !== -1) {
+            const hash = signingUrl.slice(hashIdx);
+            window.location.hash = hash;
+            setActiveSigningRoute(parseSigningHash(hash));
+          }
+        }}
       />
 
       {/* Page Manager Grid Modal */}

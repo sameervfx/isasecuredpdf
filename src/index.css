@@ -123,3 +123,127 @@
   vertical-align: middle !important;
   max-width: 100% !important;
 }
+
+/* Linear / Apple-style Interactive Mobile Walkthrough Animations */
+@keyframes isa-draw-sig {
+  0% { stroke-dashoffset: 420; opacity: 0.2; }
+  15% { opacity: 1; }
+  75%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes isa-scan-beam {
+  0%, 100% { top: 8%; opacity: 0.85; }
+  50% { top: 86%; opacity: 1; }
+}
+@keyframes isa-redact-sweep {
+  0%, 15% { width: 0%; }
+  65%, 100% { width: 100%; }
+}
+@keyframes isa-progress-fill {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+@keyframes isa-tap-ring {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes isa-float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes phoneFloat3D {
+  0%, 100% {
+    transform: rotateY(-7deg) rotateX(2deg) translateY(0px);
+  }
+  50% {
+    transform: rotateY(7deg) rotateX(-2deg) translateY(-6px);
+  }
+}
+@keyframes phoneShadow3D {
+  0%, 100% {
+    transform: translateX(12px) scaleX(0.96);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateX(-12px) scaleX(1.04);
+    opacity: 0.88;
+  }
+}
+@keyframes macbookFloat3D {
+  0%, 100% {
+    transform: rotateY(-4deg) rotateX(2deg) translateY(0px);
+  }
+  50% {
+    transform: rotateY(4deg) rotateX(2deg) translateY(-5px);
+  }
+}
+@keyframes macbookShadow3D {
+  0%, 100% {
+    transform: translateX(10px) scaleX(0.98);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateX(-10px) scaleX(1.02);
+    opacity: 0.86;
+  }
+}
+.animate-isa-draw-sig {
+  stroke-dasharray: 420;
+  animation: isa-draw-sig 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.animate-isa-scan-beam {
+  animation: isa-scan-beam 2.4s ease-in-out infinite;
+}
+.animate-isa-redact-sweep {
+  animation: isa-redact-sweep 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.animate-isa-progress-fill {
+  animation: isa-progress-fill 4.5s linear infinite;
+}
+.animate-isa-tap-ring {
+  animation: isa-tap-ring 1.6s ease-out infinite;
+}
+.animate-isa-float-slow {
+  animation: isa-float-slow 5s ease-in-out infinite;
+}
+.phone-float-3d {
+  animation: phoneFloat3D 7s ease-in-out infinite;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.phone-stage-3d:hover .phone-float-3d,
+.phone-stage-3d:focus-within .phone-float-3d {
+  animation-play-state: paused;
+  transform: rotateY(0deg) rotateX(0deg) translateY(0px);
+}
+.phone-shadow-3d {
+  animation: phoneShadow3D 7s ease-in-out infinite;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+}
+.phone-stage-3d:hover .phone-shadow-3d,
+.phone-stage-3d:focus-within .phone-shadow-3d {
+  animation-play-state: paused;
+  transform: translateX(0px) scaleX(1);
+  opacity: 0.8;
+}
+.macbook-float-3d {
+  animation: macbookFloat3D 7.5s ease-in-out infinite;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.macbook-stage-3d:hover .macbook-float-3d,
+.macbook-stage-3d:focus-within .macbook-float-3d {
+  animation: none;
+  transform: rotateY(0deg) rotateX(0deg) translateY(0px);
+}
+.macbook-shadow-3d {
+  animation: macbookShadow3D 7.5s ease-in-out infinite;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+}
+.macbook-stage-3d:hover .macbook-shadow-3d,
+.macbook-stage-3d:focus-within .macbook-shadow-3d {
+  animation: none;
+  transform: translateX(0px) scaleX(1);
+  opacity: 0.82;
+}
