@@ -1,8 +1,6 @@
 name: Package iOS App (Cloud)
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
