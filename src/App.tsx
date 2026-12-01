@@ -64,6 +64,7 @@ const ReviewModal = lazyWithRetry(() => import('./components/ReviewModal').then(
 const PrintPreviewModal = lazyWithRetry(() => import('./components/PrintPreviewModal').then(m => ({ default: m.PrintPreviewModal })));
 const ISASignModal = lazyWithRetry(() => import('./components/ISASignModal').then(m => ({ default: m.ISASignModal })));
 const ISASignStudio = lazyWithRetry(() => import('./components/ISASignStudio').then(m => ({ default: m.ISASignStudio })));
+const ISASignLandingPage = lazyWithRetry(() => import('./pages/ISASignLandingPage').then(m => ({ default: m.ISASignLandingPage })));
 const ISASignRecipientView = lazyWithRetry(() => import('./components/ISASignRecipientView').then(m => ({ default: m.ISASignRecipientView })));
 import { parseSigningHash } from './lib/crypto/isaEnvelopeCrypto';
 import './types/electron.d';
@@ -138,6 +139,9 @@ export const App: React.FC = () => {
   const [isaSignTab, setIsaSignTab] = useState<'send' | 'verify'>('send');
   const [activeSigningRoute, setActiveSigningRoute] = useState<{ envelopeId: string; keyBase64Url: string } | null>(() =>
     parseSigningHash(window.location.hash)
+  );
+  const [isISASignLandingOpen, setIsISASignLandingOpen] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.location.pathname === '/isa-sign'
   );
   const [isWatermarkModalOpen, setIsWatermarkModalOpen] = useState<boolean>(false);
   const [isPageManagerOpen, setIsPageManagerOpen] = useState<boolean>(false);
@@ -1590,6 +1594,20 @@ export const App: React.FC = () => {
     );
   }
 
+  if (isISASignLandingOpen) {
+    return (
+      <Suspense fallback={null}>
+        <ISASignLandingPage
+          onBack={() => setIsISASignLandingOpen(false)}
+          onLaunchStudio={(tab) => {
+            setIsaSignStudioTab(tab === 'verify' ? 'verify' : 'home');
+            setIsISASignStudioOpen(true);
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (currentView === 'landing' && !IS_ELECTRON) {
     return (
       <Suspense fallback={null}>
@@ -1603,6 +1621,10 @@ export const App: React.FC = () => {
         <LandingPage
           onLaunchEditor={handleLaunchEditor}
           onOpenDroppedFile={openPdfFile}
+          onOpenISASignLanding={() => {
+            setIsISASignLandingOpen(true);
+            window.scrollTo({ top: 0 });
+          }}
           themePreset={themePreset}
           activeTheme={activeTheme}
           onOpenThemeModal={() => setIsThemeModalOpen(true)}

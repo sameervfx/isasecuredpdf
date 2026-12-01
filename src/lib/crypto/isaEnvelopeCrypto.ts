@@ -46,6 +46,7 @@ export interface IsaSignTemplate {
 export interface IsaSignSenderProfile {
   name: string;
   email: string;
+  company?: string;
   role: string;
   initials: string;
   signatureDataUrl: string;
@@ -54,8 +55,12 @@ export interface IsaSignSenderProfile {
 export interface SenderAuditInfo {
   name: string;
   email: string;
+  company?: string;
   role: string;
   signedUtc: string;
+  ipAddress?: string;
+  signatureId?: string;
+  consentId?: string;
   userAgent: string;
   signaturePngBase64: string;
 }
@@ -66,6 +71,8 @@ export interface IsaSignEnvelopeManifest {
   preSignSha256: string;
   senderName: string;
   senderEmail: string;
+  senderCompany?: string;
+  senderIp?: string;
   recipientName: string;
   recipientEmail: string;
   recipientRole: string;
@@ -74,6 +81,21 @@ export interface IsaSignEnvelopeManifest {
   createdUtc: string;
   fields: IsaSignField[];
   senderAudit?: SenderAuditInfo;
+}
+
+export async function fetchClientIpAddress(): Promise<string> {
+  try {
+    const res = await fetch('/api/isa-sign/client-ip', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.ip && typeof data.ip === 'string') {
+        return data.ip;
+      }
+    }
+  } catch {
+    // Fallback below
+  }
+  return 'Local Browser Session';
 }
 
 export interface IsaSignEnvelopePayload {

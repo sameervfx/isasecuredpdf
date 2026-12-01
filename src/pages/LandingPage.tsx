@@ -45,6 +45,7 @@ import { LandingLaptopShowcase } from '../components/LandingLaptopShowcase';
 interface LandingPageProps {
   onLaunchEditor: () => void;
   onOpenDroppedFile?: (file: File) => void | Promise<void>;
+  onOpenISASignLanding?: () => void;
   themePreset?: ThemePreset;
   activeTheme?: ThemeConfig;
   onOpenThemeModal?: () => void;
@@ -59,6 +60,7 @@ type LegalModalType = 'privacy' | 'terms' | 'refund' | 'contact' | null;
 export const LandingPage: React.FC<LandingPageProps> = ({
   onLaunchEditor,
   onOpenDroppedFile,
+  onOpenISASignLanding,
   themePreset,
   activeTheme,
   onOpenThemeModal,
@@ -255,6 +257,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </button>
           )}
 
+          {onOpenISASignLanding && (
+            <button
+              onClick={onOpenISASignLanding}
+              title="ISA Sign™ — Zero-Knowledge eSignature Studio & DocuSign Alternative"
+              className="hidden sm:flex items-center space-x-1 px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 rounded-xl text-[11px] sm:text-xs font-extrabold text-emerald-300 transition active:scale-95 shadow whitespace-nowrap"
+            >
+              <PenTool className="w-3.5 h-3.5 text-emerald-400" />
+              <span>ISA Sign™</span>
+            </button>
+          )}
+
           <button
             onClick={handleGateCheckAndLaunch}
             className={`flex items-center space-x-1 sm:space-x-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 bg-gradient-to-r ${primaryBtnClass} text-[11px] sm:text-xs font-extrabold rounded-xl shadow-lg border transition transform active:scale-95 whitespace-nowrap`}
@@ -277,6 +290,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {isMobileMenuOpen && (
           <div className="xl:hidden absolute top-full left-0 right-0 bg-slate-950/98 border-b-2 border-slate-800 p-4 space-y-2.5 shadow-2xl backdrop-blur-xl animate-fadeIn z-50">
             <div className="flex flex-col space-y-2 font-extrabold text-sm text-slate-100">
+              {onOpenISASignLanding && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onOpenISASignLanding();
+                  }}
+                  className="w-full p-3 bg-emerald-500/15 border border-emerald-500/40 rounded-xl hover:bg-emerald-500/25 text-emerald-300 transition flex items-center justify-between shadow-md active:scale-98 text-left"
+                >
+                  <span>✍️ ISA Sign™ (eSignature Suite)</span>
+                  <span className="text-xs text-emerald-400 font-mono">→</span>
+                </button>
+              )}
+
               <a
                 href="#features"
                 onClick={(e) => {

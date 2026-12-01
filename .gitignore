@@ -11,6 +11,11 @@ dist/
 dist_packages/
 release/
 
+# Local secrets
+.env.local
+.env.*.local
+.isa-sign-relay/
+
 # Temporary & OS files
 .DS_Store
 Thumbs.db

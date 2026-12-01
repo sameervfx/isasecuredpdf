@@ -42,6 +42,7 @@ import {
   buildSigningUrl,
   deleteTemplateRecord,
   encryptEnvelopePayload,
+  fetchClientIpAddress,
   fetchCompletedSealedPdf,
   generateEnvelopeUuid,
   generateFieldVerificationCode,
@@ -94,10 +95,11 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
 
   // Sender Profile (persisted)
   const savedProfile = loadSenderProfile();
-  const [senderName, setSenderName] = useState(savedProfile?.name || 'Sameer');
+  const [senderName, setSenderName] = useState(savedProfile?.name || '');
   const [senderEmail, setSenderEmail] = useState(savedProfile?.email || '');
-  const [senderRole, setSenderRole] = useState(savedProfile?.role || 'Realtor / Listing Agent');
-  const [senderInitials, setSenderInitials] = useState(savedProfile?.initials || 'SM');
+  const [senderCompany, setSenderCompany] = useState(savedProfile?.company || '');
+  const [senderRole, setSenderRole] = useState(savedProfile?.role || 'Authorized Signer');
+  const [senderInitials, setSenderInitials] = useState(savedProfile?.initials || '');
   const [senderSigDataUrl, setSenderSigDataUrl] = useState(savedProfile?.signatureDataUrl || '');
   const [senderSigPngBytes, setSenderSigPngBytes] = useState<Uint8Array | null>(null);
   const [senderPreSignEnabled, setSenderPreSignEnabled] = useState(Boolean(savedProfile?.signatureDataUrl));
@@ -123,7 +125,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   // Fields & Drag/Resize state (starts clean for manual placement on any uploaded form)
   const [senderFields, setSenderFields] = useState<IsaSignField[]>([]);
   const [fields, setFields] = useState<IsaSignField[]>([]);
-  const [activeParty, setActiveParty] = useState<'sender' | 'recipient'>('recipient');
+  const [activeParty, setActiveParty] = useState<'sender' | 'recipient'>('sender');
   const [activeFieldTool, setActiveFieldTool] = useState<IsaSignField['type']>('signature');
   const [previewPage, setPreviewPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -149,6 +151,9 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   const [generatedKey, setGeneratedKey] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [completedDoc, setCompletedDoc] = useState<{ pdfBytes: Uint8Array; meta: CompletedEnvelopeBlob } | null>(null);
+  const [emailDispatchStatus, setEmailDispatchStatus] = useState<'idle' | 'sending' | 'sent' | 'fallback'>('idle');
+  const [emailDispatchNote, setEmailDispatchNote] = useState('');
+  const [showSealInfo, setShowSealInfo] = useState(false);
 
   // Manage & Templates lists
   const [envelopes, setEnvelopes] = useState<IsaSignEnvelopeSummary[]>(() => listSavedEnvelopes());
@@ -481,15 +486,38 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
         }
 
         workingPdfBytes = await pdfDoc.save({ useObjectStreams: false });
+        const firstSenderSigField = senderFields.find((f) => f.type === 'signature') || senderFields[0];
+        const senderSigId = generateFieldVerificationCode(
+          envelopeId,
+          senderEmail.trim() || senderName.trim() || 'Sender',
+          firstSenderSigField?.id || 'sender-sig'
+        );
+        const senderIp = await fetchClientIpAddress();
         senderAudit = {
-          name: senderName.trim() || 'Realtor / Sender',
+          name: senderName.trim() || 'Authorized Signer',
           email: senderEmail.trim(),
-          role: senderRole.trim() || 'Party 1 (Realtor)',
+          company: senderCompany.trim() || undefined,
+          role: senderRole.trim() || 'Party 1 (Sender)',
           signedUtc: senderSignedUtc || createdUtc,
+          ipAddress: senderIp,
+          signatureId: senderSigId,
+          consentId: generateEnvelopeUuid(),
           userAgent: navigator.userAgent,
           signaturePngBase64: uint8ToBase64(senderSigPngBytes),
         };
       }
+
+      const resolvedSenderIp = senderAudit?.ipAddress || (await fetchClientIpAddress());
+
+      // Persist sender profile including company name
+      saveSenderProfile({
+        name: senderName.trim(),
+        email: senderEmail.trim(),
+        company: senderCompany.trim(),
+        role: senderRole.trim(),
+        initials: senderInitials.trim(),
+        signatureDataUrl: senderSigDataUrl,
+      });
 
       const { blob, keyBase64Url } = await encryptEnvelopePayload({
         manifest: {
@@ -498,6 +526,8 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
           preSignSha256: sha,
           senderName: senderName.trim() || 'ISA Sign Sender',
           senderEmail: senderEmail.trim(),
+          senderCompany: senderCompany.trim() || undefined,
+          senderIp: resolvedSenderIp,
           recipientName: recipientName.trim(),
           recipientEmail: recipientEmail.trim(),
           recipientRole: recipientRole.trim() || 'Client / Buyer',
@@ -532,10 +562,60 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
       setCompletedDoc(null);
       setGeneratedUrl(url);
       setStep(3);
+
+      // Automatically dispatch signing invitation email in the background
+      void dispatchSigningEmail({
+        to: recipientEmail.trim(),
+        recipientName: recipientName.trim(),
+        senderName: senderName.trim() || 'ISA Sign Sender',
+        senderEmail: senderEmail.trim(),
+        senderCompany: senderCompany.trim() || undefined,
+        docTitle: docTitle.trim() || 'Agreement.pdf',
+        signingUrl: url,
+        envelopeId,
+        subject: emailSubject.trim() || `Signature Requested: ${docTitle.trim() || 'Agreement'}`,
+        message: emailMessage.trim(),
+      });
     } catch (err) {
       setPublishError(err instanceof Error ? err.message : 'Failed to create Zero-Knowledge envelope.');
     } finally {
       setIsPublishing(false);
+    }
+  };
+
+  const dispatchSigningEmail = async (payload: {
+    to: string;
+    recipientName: string;
+    senderName: string;
+    senderEmail: string;
+    senderCompany?: string;
+    docTitle: string;
+    signingUrl: string;
+    envelopeId: string;
+    subject: string;
+    message: string;
+  }) => {
+    setEmailDispatchStatus('sending');
+    setEmailDispatchNote('');
+    try {
+      const resp = await fetch('/api/isa-sign/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data?.sent) {
+        setEmailDispatchStatus('sent');
+        setEmailDispatchNote(`Signing invitation emailed directly to ${payload.to}.`);
+      } else {
+        setEmailDispatchStatus('fallback');
+        setEmailDispatchNote(
+          data?.reason || 'Automated email relay is not configured yet. Use your email client or copy link below.'
+        );
+      }
+    } catch {
+      setEmailDispatchStatus('fallback');
+      setEmailDispatchNote('Could not reach automated email relay. Use your email client or copy link below.');
     }
   };
 
@@ -552,13 +632,38 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
           <div>
             <div className="flex items-center space-x-2">
               <span className="text-base sm:text-lg font-extrabold text-white tracking-tight">ISA Sign™</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center space-x-1">
-                <Lock className="w-2.5 h-2.5" />
-                <span>Zero-Knowledge</span>
-              </span>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowSealInfo((v) => !v)}
+                  className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 flex items-center space-x-1 transition"
+                  title="Learn how Tamper-Proof Sealed protection works"
+                >
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>Tamper-Proof Sealed</span>
+                  <span className="ml-0.5 inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-400/20 text-[9px]">?</span>
+                </button>
+                {showSealInfo && (
+                  <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 p-3.5 rounded-xl bg-slate-900 border border-emerald-500/40 shadow-2xl z-50 text-left">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-extrabold text-emerald-300">What is Tamper-Proof Sealed?</span>
+                      <button
+                        type="button"
+                        onClick={() => setShowSealInfo(false)}
+                        className="text-slate-400 hover:text-white"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-slate-300">
+                      Every completed PDF is cryptographically locked on your device before download. If a single letter, date, or pixel is altered after signing, Adobe Acrobat and ISA Verify immediately flag the document as tampered.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
             <p className="text-[11px] text-slate-400 hidden sm:block">
-              Client-Side eSignature Studio · Multi-Format Upload · PKCS#7 Seal
+              Client-Side eSignature Studio · Multi-Format Upload · Tamper-Proof Sealed
             </p>
           </div>
         </div>
@@ -598,11 +703,43 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
         </button>
       </header>
 
+      {/* Compliance & Legal Standards Bar */}
+      <div className="bg-slate-900/60 border-b border-slate-800/80 px-4 sm:px-6 py-2">
+        <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-bold text-emerald-400 uppercase tracking-wider text-[10px]">
+              Legally Compliant Standards:
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
+              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> ESIGN Act (US)
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
+              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> UETA
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
+              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> PIPEDA (Canada)
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
+              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> eIDAS (EU)
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] text-cyan-300 font-semibold">
+            <Lock className="w-3 h-3" />
+            <span>HIPAA &amp; GDPR Privacy-by-Design · Zero Plaintext Cloud Storage</span>
+          </div>
+        </div>
+      </div>
+
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+      <main
+        className={`flex-1 w-full mx-auto p-4 sm:p-5 space-y-5 ${
+          navTab === 'home' && step === 2 ? 'max-w-[1560px]' : 'max-w-6xl'
+        }`}
+      >
         {navTab === 'home' && (
           <>
-            {/* Quick Summary Cards (like DocuSign Home) */}
+            {/* Quick Summary Cards (hidden in Step 2 so the full PDF page has maximum vertical space) */}
+            {step !== 2 && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
                 <div>
@@ -641,6 +778,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                 </button>
               </div>
             </div>
+            )}
 
             {/* Stepper */}
             <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl px-5 py-3 text-xs sm:text-sm">
@@ -707,6 +845,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                       type="text"
                       value={senderName}
                       onChange={(e) => setSenderName(e.target.value)}
+                      placeholder="e.g. A. Rivera"
                       className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
                     />
                   </div>
@@ -716,7 +855,20 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                       type="email"
                       value={senderEmail}
                       onChange={(e) => setSenderEmail(e.target.value)}
-                      placeholder="you@domain.com"
+                      placeholder="you@company.com"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Your Company / Organization <span className="text-slate-500 font-normal">(Optional — appears in email &amp; Certificate of Completion)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={senderCompany}
+                      onChange={(e) => setSenderCompany(e.target.value)}
+                      placeholder="e.g. Horizon Realty Group Inc."
                       className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
                     />
                   </div>
@@ -727,7 +879,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                       type="text"
                       value={recipientName}
                       onChange={(e) => setRecipientName(e.target.value)}
-                      placeholder="e.g. Mariyam"
+                      placeholder="e.g. Jordan Lee"
                       className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
                     />
                   </div>
@@ -824,156 +976,177 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
             )}
 
             {step === 2 && (
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <div className="flex rounded-lg bg-slate-900 border border-slate-700 p-0.5 mr-1">
+              <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-5 items-start">
+                {/* Left Sidebar: All Field Tools, Party Selector, Page Controls & Actions */}
+                <aside className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 lg:sticky lg:top-20">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                      1. Active Signer
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950 border border-slate-800 p-1">
                       <button
                         onClick={() => setActiveParty('sender')}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
-                          activeParty === 'sender' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                        className={`px-2.5 py-2 rounded-lg text-xs font-bold transition ${
+                          activeParty === 'sender'
+                            ? 'bg-indigo-600 text-white shadow'
+                            : 'text-slate-400 hover:text-white'
                         }`}
                       >
                         Party 1 (You)
                       </button>
                       <button
                         onClick={() => setActiveParty('recipient')}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
-                          activeParty === 'recipient' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                        className={`px-2.5 py-2 rounded-lg text-xs font-bold transition ${
+                          activeParty === 'recipient'
+                            ? 'bg-amber-500 text-slate-950 shadow'
+                            : 'text-slate-400 hover:text-white'
                         }`}
                       >
                         Party 2 (Client)
                       </button>
                     </div>
-                    {[
-                      { id: 'signature', label: 'Sign Here', icon: PenTool, cls: 'bg-amber-500/20 border-amber-400 text-amber-300' },
-                      { id: 'initials', label: 'Initials', icon: Sparkles, cls: 'bg-violet-500/20 border-violet-400 text-violet-300' },
-                      { id: 'date', label: 'Date', icon: Calendar, cls: 'bg-cyan-500/20 border-cyan-400 text-cyan-300' },
-                      { id: 'name', label: 'Name', icon: Type, cls: 'bg-emerald-500/20 border-emerald-400 text-emerald-300' },
-                      { id: 'text', label: 'Text Box', icon: Type, cls: 'bg-sky-500/20 border-sky-400 text-sky-300' },
-                      { id: 'checkbox', label: 'Checkbox', icon: CheckSquare, cls: 'bg-pink-500/20 border-pink-400 text-pink-300' },
-                    ].map((tool) => {
-                      const Icon = tool.icon;
-                      return (
-                        <button
-                          key={tool.id}
-                          onClick={() => setActiveFieldTool(tool.id as IsaSignField['type'])}
-                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1 border ${
-                            activeFieldTool === tool.id ? tool.cls : 'bg-slate-900 border-slate-700 text-slate-300'
-                          }`}
-                        >
-                          <Icon className="w-3.5 h-3.5" />
-                          <span>{tool.label}</span>
-                        </button>
-                      );
-                    })}
                   </div>
 
-                  <div className="flex items-center space-x-2 text-xs">
-                    <button
-                      onClick={() => {
-                        setSenderFields([]);
-                        setFields([]);
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950 border border-slate-700 text-xs font-bold text-slate-300 hover:text-rose-300"
-                    >
-                      Clear All
-                    </button>
-                    <button
-                      onClick={handleSaveAsTemplate}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-indigo-300 flex items-center space-x-1"
-                    >
-                      <LayoutTemplate className="w-3.5 h-3.5" />
-                      <span>Save Template</span>
-                    </button>
-                    <button
-                      disabled={previewPage <= 1}
-                      onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
-                      className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 disabled:opacity-40"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className="font-semibold text-slate-300">
-                      Page {previewPage} / {totalPages}
-                    </span>
-                    <button
-                      disabled={previewPage >= totalPages}
-                      onClick={() => setPreviewPage((p) => Math.min(totalPages, p + 1))}
-                      className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 disabled:opacity-40"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {templateSavedNotice && (
-                  <p className="text-xs text-emerald-400 font-bold">{templateSavedNotice}</p>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                  <span>
-                    Click anywhere on the page to drop a field · <strong>Drag</strong> to move · <strong>Drag bottom-right corner</strong> to resize.
-                  </span>
-                  <span className="font-semibold text-slate-300">
-                    Placed: <span className="text-indigo-300">Party 1 ({senderFields.length})</span> ·{' '}
-                    <span className="text-amber-300">Party 2 ({fields.length})</span>
-                  </span>
-                </div>
-
-                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 overflow-auto max-h-[60vh]">
-                  <div
-                    ref={previewWrapRef}
-                    onClick={handleCanvasClick}
-                    className="relative w-fit mx-auto cursor-crosshair shadow-2xl border border-slate-700 select-none"
-                  >
-                    <canvas ref={previewCanvasRef} className="block max-w-full h-auto" />
-
-                    {senderFields
-                        .filter((sf) => sf.pageNumber === previewPage)
-                        .map((sf) => (
-                          <div
-                            key={sf.id}
-                            onMouseDown={(e) => {
-                              e.stopPropagation();
-                              dragInfoRef.current = {
-                                mode: 'move',
-                                party: 'sender',
-                                id: sf.id,
-                                startX: e.clientX,
-                                startY: e.clientY,
-                                origXPct: sf.xPct,
-                                origYPct: sf.yPct,
-                                wPct: sf.wPct,
-                                hPct: sf.hPct,
-                              };
-                            }}
-                            onClick={(e) => e.stopPropagation()}
-                            style={{
-                              left: `${sf.xPct * 100}%`,
-                              top: `${sf.yPct * 100}%`,
-                              width: `${sf.wPct * 100}%`,
-                              height: `${sf.hPct * 100}%`,
-                            }}
-                            className="absolute rounded-md border-2 border-indigo-500 bg-indigo-500/20 flex items-center justify-between px-1.5 text-[10px] font-bold cursor-move shadow-md"
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                      2. Standard Fields
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { id: 'signature', label: 'Sign Here', icon: PenTool, cls: 'bg-amber-500/20 border-amber-400 text-amber-300' },
+                        { id: 'initials', label: 'Initials', icon: Sparkles, cls: 'bg-violet-500/20 border-violet-400 text-violet-300' },
+                        { id: 'date', label: 'Date', icon: Calendar, cls: 'bg-cyan-500/20 border-cyan-400 text-cyan-300' },
+                        { id: 'name', label: 'Name', icon: Type, cls: 'bg-emerald-500/20 border-emerald-400 text-emerald-300' },
+                        { id: 'text', label: 'Text Box', icon: Type, cls: 'bg-sky-500/20 border-sky-400 text-sky-300' },
+                        { id: 'checkbox', label: 'Checkbox', icon: CheckSquare, cls: 'bg-pink-500/20 border-pink-400 text-pink-300' },
+                      ].map((tool) => {
+                        const Icon = tool.icon;
+                        return (
+                          <button
+                            key={tool.id}
+                            onClick={() => setActiveFieldTool(tool.id as IsaSignField['type'])}
+                            className={`px-2.5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 border transition ${
+                              activeFieldTool === tool.id
+                                ? tool.cls
+                                : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                            }`}
                           >
-                            {sf.type === 'signature' && senderSigDataUrl ? (
-                              <img src={senderSigDataUrl} alt="Party 1" className="max-h-full max-w-[82%] object-contain bg-white/80 rounded px-1" />
-                            ) : (
-                              <span className="truncate bg-white/90 px-1.5 py-0.5 rounded text-indigo-900">
-                                {sf.type === 'initials' ? senderInitials : sf.type === 'name' ? senderName : new Date().toISOString().slice(0, 10)}
-                              </span>
-                            )}
-                            <button
-                              onClick={() => setSenderFields((prev) => prev.filter((f) => f.id !== sf.id))}
-                              className="p-0.5 rounded bg-rose-600 text-white"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
+                            <Icon className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">{tool.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-800 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-400 font-semibold">Page Navigation</span>
+                      <div className="flex items-center space-x-1.5">
+                        <button
+                          disabled={previewPage <= 1}
+                          onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                          className="p-1.5 rounded-lg bg-slate-950 border border-slate-700 disabled:opacity-40 hover:border-slate-500"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="font-bold text-slate-200 min-w-[54px] text-center">
+                          {previewPage} / {totalPages}
+                        </span>
+                        <button
+                          disabled={previewPage >= totalPages}
+                          onClick={() => setPreviewPage((p) => Math.min(totalPages, p + 1))}
+                          className="p-1.5 rounded-lg bg-slate-950 border border-slate-700 disabled:opacity-40 hover:border-slate-500"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2 text-[11px] flex items-center justify-between">
+                      <span className="text-slate-400">Placed Fields</span>
+                      <span className="font-bold">
+                        <span className="text-indigo-300">P1: {senderFields.length}</span>
+                        <span className="text-slate-600 mx-1.5">·</span>
+                        <span className="text-amber-300">P2: {fields.length}</span>
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => {
+                          setSenderFields([]);
+                          setFields([]);
+                        }}
+                        className="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-rose-950/70 border border-slate-700 text-xs font-bold text-slate-300 hover:text-rose-300 transition"
+                      >
+                        Clear All
+                      </button>
+                      <button
+                        onClick={handleSaveAsTemplate}
+                        className="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-indigo-300 flex items-center justify-center space-x-1 transition"
+                      >
+                        <LayoutTemplate className="w-3.5 h-3.5" />
+                        <span>Template</span>
+                      </button>
+                    </div>
+
+                    {templateSavedNotice && (
+                      <p className="text-[11px] text-emerald-400 font-bold">{templateSavedNotice}</p>
+                    )}
+                  </div>
+
+                  {publishError && <p className="text-xs text-rose-400 font-semibold">{publishError}</p>}
+
+                  <div className="pt-2 border-t border-slate-800 space-y-2">
+                    <button
+                      disabled={isPublishing || fields.length === 0}
+                      onClick={handleCreateEnvelope}
+                      className="w-full px-4 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm shadow-lg disabled:opacity-40 flex items-center justify-center space-x-2 transition"
+                    >
+                      <Send className="w-4 h-4 shrink-0" />
+                      <span>{isPublishing ? 'Sealing & Sending...' : 'Seal & Send Email'}</span>
+                    </button>
+                    <p className="text-[10px] text-slate-400 text-center leading-snug">
+                      Tamper-Proof Sealed locally &amp; emailed to <span className="text-cyan-300 font-semibold">{recipientEmail}</span>
+                    </p>
+                    <button
+                      onClick={() => setStep(1)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-xs font-bold text-slate-300 transition"
+                    >
+                      ← Back to Document &amp; Recipients
+                    </button>
+                  </div>
+                </aside>
+
+                {/* Right Panel: Full Proper Unobstructed Document Page View */}
+                <section className="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
+                    <span className="font-semibold text-slate-200 truncate">
+                      {docTitle || 'Untitled Document.pdf'} · Page {previewPage} of {totalPages}
+                    </span>
+                    <span>
+                      Click page to drop field · <strong>Drag</strong> to move · <strong>Corner</strong> to resize
+                    </span>
+                  </div>
+
+                  <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 sm:p-6 overflow-auto min-h-[76vh] flex justify-center items-start">
+                    <div
+                      ref={previewWrapRef}
+                      onClick={handleCanvasClick}
+                      className="relative w-fit cursor-crosshair shadow-2xl border border-slate-700 select-none bg-white"
+                    >
+                      <canvas ref={previewCanvasRef} className="block max-w-full h-auto" />
+
+                      {senderFields
+                          .filter((sf) => sf.pageNumber === previewPage)
+                          .map((sf) => (
                             <div
+                              key={sf.id}
                               onMouseDown={(e) => {
                                 e.stopPropagation();
                                 dragInfoRef.current = {
-                                  mode: 'resize',
+                                  mode: 'move',
                                   party: 'sender',
                                   id: sf.id,
                                   startX: e.clientX,
@@ -984,72 +1157,87 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                   hPct: sf.hPct,
                                 };
                               }}
-                              className="absolute -bottom-1 -right-1 w-3 h-3 bg-indigo-500 border border-white rounded-sm cursor-nwse-resize"
-                              title="Drag to resize"
-                            />
-                          </div>
-                        ))}
+                              onClick={(e) => e.stopPropagation()}
+                              style={{
+                                left: `${sf.xPct * 100}%`,
+                                top: `${sf.yPct * 100}%`,
+                                width: `${sf.wPct * 100}%`,
+                                height: `${sf.hPct * 100}%`,
+                              }}
+                              className="absolute rounded-md border-2 border-indigo-500 bg-indigo-500/20 flex items-center justify-between px-1.5 text-[10px] font-bold cursor-move shadow-md"
+                            >
+                              {sf.type === 'signature' ? (
+                                <div className="flex flex-col justify-between h-full w-full pr-5 pl-1.5 py-0.5 border-l-2 border-indigo-700 bg-white/90 rounded-sm overflow-hidden">
+                                  <span className="text-[7px] leading-none font-extrabold text-indigo-800 tracking-tight">
+                                    ISA Signed:
+                                  </span>
+                                  {senderSigDataUrl ? (
+                                    <img
+                                      src={senderSigDataUrl}
+                                      alt="Party 1"
+                                      className="max-h-[58%] max-w-full object-contain self-center"
+                                    />
+                                  ) : (
+                                    <span className="text-[9px] italic text-indigo-700 truncate self-center">
+                                      {senderName || 'Party 1 Signature'}
+                                    </span>
+                                  )}
+                                  <span className="text-[7px] leading-none font-mono font-bold text-indigo-900 truncate">
+                                    {generateFieldVerificationCode(
+                                      generatedEnvelopeId || 'ISA-PREVIEW',
+                                      senderEmail.trim() || senderName.trim() || 'Signer',
+                                      sf.id
+                                    )}
+                                  </span>
+                                </div>
+                              ) : sf.type === 'initials' ? (
+                                <div className="flex flex-col justify-between h-full w-full pr-5 pl-1.5 py-0.5 border-l-2 border-indigo-700 bg-white/90 rounded-sm overflow-hidden">
+                                  <span className="text-[7px] leading-none font-extrabold text-indigo-800">
+                                    Initial
+                                  </span>
+                                  <span className="text-[11px] font-black text-slate-900 truncate">
+                                    {senderInitials || 'IN'}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="truncate bg-white/90 px-1.5 py-0.5 rounded text-indigo-900">
+                                  {sf.type === 'name' ? senderName : new Date().toISOString().slice(0, 10)}
+                                </span>
+                              )}
+                              <button
+                                onClick={() => setSenderFields((prev) => prev.filter((f) => f.id !== sf.id))}
+                                className="absolute top-0.5 right-0.5 p-0.5 rounded bg-rose-600 text-white shadow"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                              <div
+                                onMouseDown={(e) => {
+                                  e.stopPropagation();
+                                  dragInfoRef.current = {
+                                    mode: 'resize',
+                                    party: 'sender',
+                                    id: sf.id,
+                                    startX: e.clientX,
+                                    startY: e.clientY,
+                                    origXPct: sf.xPct,
+                                    origYPct: sf.yPct,
+                                    wPct: sf.wPct,
+                                    hPct: sf.hPct,
+                                  };
+                                }}
+                                className="absolute -bottom-1 -right-1 w-3 h-3 bg-indigo-500 border border-white rounded-sm cursor-nwse-resize"
+                                title="Drag to resize"
+                              />
+                            </div>
+                          ))}
 
-                    {pageFields.map((field) => (
-                      <div
-                        key={field.id}
-                        onMouseDown={(e) => {
-                          e.stopPropagation();
-                          dragInfoRef.current = {
-                            mode: 'move',
-                            party: 'recipient',
-                            id: field.id,
-                            startX: e.clientX,
-                            startY: e.clientY,
-                            origXPct: field.xPct,
-                            origYPct: field.yPct,
-                            wPct: field.wPct,
-                            hPct: field.hPct,
-                          };
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                          left: `${field.xPct * 100}%`,
-                          top: `${field.yPct * 100}%`,
-                          width: `${field.wPct * 100}%`,
-                          height: `${field.hPct * 100}%`,
-                        }}
-                        className={`absolute rounded-md border-2 flex items-center justify-between px-1.5 text-[11px] font-bold cursor-move shadow-md ${
-                          field.type === 'signature'
-                            ? 'bg-amber-400/25 border-amber-400 text-amber-950'
-                            : field.type === 'initials'
-                            ? 'bg-violet-400/25 border-violet-500 text-violet-950'
-                            : field.type === 'date'
-                            ? 'bg-cyan-400/25 border-cyan-500 text-cyan-950'
-                            : field.type === 'checkbox'
-                            ? 'bg-pink-400/25 border-pink-500 text-pink-950'
-                            : 'bg-emerald-400/25 border-emerald-500 text-emerald-950'
-                        }`}
-                      >
-                        <span className="bg-white/90 px-2 py-0.5 rounded whitespace-nowrap">
-                          {field.type === 'signature'
-                            ? 'Sign Here'
-                            : field.type === 'initials'
-                            ? 'Initial'
-                            : field.type === 'date'
-                            ? 'Date'
-                            : field.type === 'name'
-                            ? 'Name'
-                            : field.type === 'text'
-                            ? 'Text'
-                            : '☑'}
-                        </span>
-                        <button
-                          onClick={() => setFields((prev) => prev.filter((f) => f.id !== field.id))}
-                          className="p-0.5 rounded bg-rose-600 text-white"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
+                      {pageFields.map((field) => (
                         <div
+                          key={field.id}
                           onMouseDown={(e) => {
                             e.stopPropagation();
                             dragInfoRef.current = {
-                              mode: 'resize',
+                              mode: 'move',
                               party: 'recipient',
                               id: field.id,
                               startX: e.clientX,
@@ -1060,46 +1248,106 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                               hPct: field.hPct,
                             };
                           }}
-                          className="absolute -bottom-1 -right-1 w-3 h-3 bg-cyan-400 border border-slate-950 rounded-sm cursor-nwse-resize"
-                          title="Drag to resize"
-                        />
-                      </div>
-                    ))}
+                          onClick={(e) => e.stopPropagation()}
+                          style={{
+                            left: `${field.xPct * 100}%`,
+                            top: `${field.yPct * 100}%`,
+                            width: `${field.wPct * 100}%`,
+                            height: `${field.hPct * 100}%`,
+                          }}
+                          className={`absolute rounded-md border-2 flex items-center justify-between px-1.5 text-[11px] font-bold cursor-move shadow-md ${
+                            field.type === 'signature'
+                              ? 'bg-amber-400/25 border-amber-400 text-amber-950'
+                              : field.type === 'initials'
+                              ? 'bg-violet-400/25 border-violet-500 text-violet-950'
+                              : field.type === 'date'
+                              ? 'bg-cyan-400/25 border-cyan-500 text-cyan-950'
+                              : field.type === 'checkbox'
+                              ? 'bg-pink-400/25 border-pink-500 text-pink-950'
+                              : 'bg-emerald-400/25 border-emerald-500 text-emerald-950'
+                          }`}
+                        >
+                          <span className="bg-white/90 px-2 py-0.5 rounded whitespace-nowrap">
+                            {field.type === 'signature'
+                              ? 'Sign Here'
+                              : field.type === 'initials'
+                              ? 'Initial'
+                              : field.type === 'date'
+                              ? 'Date'
+                              : field.type === 'name'
+                              ? 'Name'
+                              : field.type === 'text'
+                              ? 'Text'
+                              : '☑'}
+                          </span>
+                          <button
+                            onClick={() => setFields((prev) => prev.filter((f) => f.id !== field.id))}
+                            className="p-0.5 rounded bg-rose-600 text-white"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                          <div
+                            onMouseDown={(e) => {
+                              e.stopPropagation();
+                              dragInfoRef.current = {
+                                mode: 'resize',
+                                party: 'recipient',
+                                id: field.id,
+                                startX: e.clientX,
+                                startY: e.clientY,
+                                origXPct: field.xPct,
+                                origYPct: field.yPct,
+                                wPct: field.wPct,
+                                hPct: field.hPct,
+                              };
+                            }}
+                            className="absolute -bottom-1 -right-1 w-3 h-3 bg-cyan-400 border border-slate-950 rounded-sm cursor-nwse-resize"
+                            title="Drag to resize"
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-
-                {publishError && <p className="text-xs text-rose-400 font-semibold">{publishError}</p>}
-
-                <div className="flex items-center justify-between">
-                  <button
-                    onClick={() => setStep(1)}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold"
-                  >
-                    ← Back
-                  </button>
-                  <button
-                    disabled={isPublishing || fields.length === 0}
-                    onClick={handleCreateEnvelope}
-                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm shadow-lg disabled:opacity-40 flex items-center space-x-2"
-                  >
-                    <Lock className="w-4 h-4" />
-                    <span>{isPublishing ? 'Encrypting...' : 'Encrypt & Generate Signing Link'}</span>
-                  </button>
-                </div>
+                </section>
               </div>
             )}
 
             {step === 3 && (
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-start space-x-3">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
-                  <div>
-                    <h3 className="text-sm font-extrabold text-emerald-300">
-                      Zero-Knowledge Envelope Sent for {recipientName}
+                <div className={`p-4 rounded-2xl border flex items-start space-x-3 ${
+                  emailDispatchStatus === 'sent'
+                    ? 'bg-emerald-500/10 border-emerald-500/35'
+                    : emailDispatchStatus === 'sending'
+                    ? 'bg-cyan-500/10 border-cyan-500/35'
+                    : 'bg-amber-500/10 border-amber-500/35'
+                }`}>
+                  {emailDispatchStatus === 'sent' ? (
+                    <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
+                  ) : emailDispatchStatus === 'sending' ? (
+                    <RefreshCw className="w-6 h-6 text-cyan-400 shrink-0 mt-0.5 animate-spin" />
+                  ) : (
+                    <Mail className="w-6 h-6 text-amber-300 shrink-0 mt-0.5" />
+                  )}
+                  <div className="flex-1">
+                    <h3 className={`text-sm font-extrabold ${
+                      emailDispatchStatus === 'sent'
+                        ? 'text-emerald-300'
+                        : emailDispatchStatus === 'sending'
+                        ? 'text-cyan-300'
+                        : 'text-amber-200'
+                    }`}>
+                      {emailDispatchStatus === 'sent'
+                        ? `Signing Invitation Emailed Automatically to ${recipientEmail} ✓`
+                        : emailDispatchStatus === 'sending'
+                        ? `Sending Signing Invitation Email to ${recipientEmail}...`
+                        : `Tamper-Proof Sealed Envelope Ready for ${recipientName}`}
                     </h3>
                     <p className="text-xs text-slate-300 mt-1">
                       Envelope ID: <span className="font-mono text-cyan-300">{generatedEnvelopeId}</span>
                     </p>
+                    {emailDispatchNote && (
+                      <p className="text-xs text-slate-400 mt-1">{emailDispatchNote}</p>
+                    )}
                   </div>
                 </div>
 
@@ -1123,7 +1371,28 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <button
+                    disabled={emailDispatchStatus === 'sending'}
+                    onClick={() =>
+                      dispatchSigningEmail({
+                        to: recipientEmail.trim(),
+                        recipientName: recipientName.trim(),
+                        senderName: senderName.trim() || 'ISA Sign Sender',
+                        senderEmail: senderEmail.trim(),
+                        docTitle: docTitle.trim() || 'Agreement.pdf',
+                        signingUrl: generatedUrl,
+                        envelopeId: generatedEnvelopeId,
+                        subject: emailSubject.trim() || `Signature Requested: ${docTitle.trim() || 'Agreement'}`,
+                        message: emailMessage.trim(),
+                      })
+                    }
+                    className="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm flex items-center justify-center space-x-2 disabled:opacity-50"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>{emailDispatchStatus === 'sent' ? 'Resend Email' : 'Send Email Now'}</span>
+                  </button>
+
                   <button
                     onClick={() => {
                       const sub = encodeURIComponent(emailSubject || `Please Sign: ${docTitle}`);
@@ -1132,10 +1401,10 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                       );
                       window.open(`mailto:${encodeURIComponent(recipientEmail)}?subject=${sub}&body=${body}`, '_blank');
                     }}
-                    className="p-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-sm flex items-center justify-center space-x-2"
+                    className="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-center space-x-2"
                   >
-                    <Mail className="w-4 h-4" />
-                    <span>Email Link to {recipientEmail}</span>
+                    <Mail className="w-4 h-4 text-cyan-400" />
+                    <span>Open Email App</span>
                   </button>
 
                   <button

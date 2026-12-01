@@ -20,9 +20,12 @@ import { SignatureUploadAlphaBox } from './SignatureUploadAlphaBox';
 import {
   base64ToUint8,
   decryptEnvelopePayload,
+  fetchClientIpAddress,
   fetchEncryptedEnvelope,
+  generateEnvelopeUuid,
   generateFieldVerificationCode,
   publishCompletedSealedPdf,
+  uint8ToBase64,
   type IsaSignEnvelopePayload,
   type IsaSignField,
 } from '../lib/crypto/isaEnvelopeCrypto';
@@ -86,6 +89,7 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
     postSignSha256: string;
     isValid: boolean;
     signedUtc: string;
+    emailedTo?: string[];
   } | null>(null);
 
   useEffect(() => {
@@ -217,27 +221,59 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
     }
   };
 
+  const trimSignatureCanvasWithPadding = (source: HTMLCanvasElement, pad = 14): string => {
+    const w = source.width;
+    const h = source.height;
+    const ctx = source.getContext('2d');
+    if (!ctx || w === 0 || h === 0) return source.toDataURL('image/png');
+    const data = ctx.getImageData(0, 0, w, h).data;
+    let minX = w, minY = h, maxX = 0, maxY = 0;
+    let found = false;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (data[(y * w + x) * 4 + 3] > 8) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          found = true;
+        }
+      }
+    }
+    if (!found) return source.toDataURL('image/png');
+    const cropW = Math.max(1, maxX - minX + 1);
+    const cropH = Math.max(1, maxY - minY + 1);
+    const out = document.createElement('canvas');
+    out.width = cropW + pad * 2;
+    out.height = cropH + pad * 2;
+    const octx = out.getContext('2d');
+    if (octx) {
+      octx.drawImage(source, minX, minY, cropW, cropH, pad, pad, cropW, cropH);
+    }
+    return out.toDataURL('image/png');
+  };
+
   const handleApplySignature = async () => {
     let dataUrl = '';
-    if (padMode === 'draw' && sigPadRef.current) {
+    if (padMode === 'draw' && sigPadRef.current && sigCanvasRef.current) {
       if (sigPadRef.current.isEmpty()) return;
-      dataUrl = sigPadRef.current.toDataURL('image/png');
+      dataUrl = trimSignatureCanvasWithPadding(sigCanvasRef.current, 14);
     } else if (padMode === 'upload') {
       if (!uploadedAlphaUrl) return;
       dataUrl = uploadedAlphaUrl;
     } else {
       const name = typedSigText.trim() || payload?.manifest.recipientName || 'Signed';
       const c = document.createElement('canvas');
-      c.width = 520;
-      c.height = 150;
+      c.width = 560;
+      c.height = 170;
       const ctx = c.getContext('2d');
       if (ctx) {
         ctx.fillStyle = '#0f172a';
-        ctx.font = 'italic 48px Georgia, "Times New Roman", serif';
+        ctx.font = 'italic 46px Georgia, "Times New Roman", serif';
         ctx.textBaseline = 'middle';
-        ctx.fillText(name, 20, 78);
+        ctx.fillText(name, 24, 88);
       }
-      dataUrl = c.toDataURL('image/png');
+      dataUrl = trimSignatureCanvasWithPadding(c, 14);
     }
 
     const res = await fetch(dataUrl);
@@ -281,9 +317,11 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
         const fy = height - (field.yPct + field.hPct) * height;
 
         if (field.type === 'signature') {
-          const labelH = 10;
-          const availH = Math.max(12, fh - labelH - 8);
-          const scale = Math.min((fw - 8) / sigImg.width, availH / sigImg.height);
+          const topPad = 9;
+          const bottomPad = 9;
+          const availH = Math.max(10, fh - topPad - bottomPad);
+          const availW = Math.max(16, fw - 14);
+          const scale = Math.min(availW / sigImg.width, availH / sigImg.height);
           const drawW = sigImg.width * scale;
           const drawH = sigImg.height * scale;
           const bracketColor = rgb(0.08, 0.24, 0.48);
@@ -298,8 +336,8 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
             color: bracketColor,
           });
           page.drawImage(sigImg, {
-            x: fx + (fw - drawW) / 2,
-            y: fy + labelH + (availH - drawH) / 2,
+            x: fx + 6 + (availW - drawW) / 2,
+            y: fy + bottomPad + (availH - drawH) / 2,
             width: drawW,
             height: drawH,
           });
@@ -380,15 +418,31 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
         }
       }
 
+      const clientIp = await fetchClientIpAddress();
+      const firstRecipientSigField =
+        payload.manifest.fields.find((f) => f.type === 'signature') || payload.manifest.fields[0];
+      const recipientSigId = generateFieldVerificationCode(
+        payload.manifest.envelopeId,
+        payload.manifest.recipientEmail || payload.manifest.recipientName,
+        firstRecipientSigField?.id || 'recipient-sig'
+      );
+      const recipientConsentId = generateEnvelopeUuid();
+
       const signersList = [];
       if (payload.manifest.senderAudit) {
         const s = payload.manifest.senderAudit;
         signersList.push({
           name: s.name,
           email: s.email || 'Sender',
-          role: s.role || 'Party 1 (Sender / Realtor)',
-          authMethod: 'Zero-Knowledge Pre-Sign (Host Session)',
-          ipAddress: 'Sender-Local Session',
+          role: s.role || 'Party 1 (Sender)',
+          company: s.company || payload.manifest.senderCompany,
+          signatureId:
+            s.signatureId ||
+            generateFieldVerificationCode(payload.manifest.envelopeId, s.email || s.name, 'sender-sig'),
+          consentId: s.consentId || generateEnvelopeUuid(),
+          signatureAdoption: 'Electronic Signature Adopted (Party 1)',
+          authMethod: 'Zero-Knowledge Pre-Sign (Originator Session)',
+          ipAddress: s.ipAddress || payload.manifest.senderIp || 'Originator Session',
           userAgent: s.userAgent || 'Local Browser',
           sentUtc: payload.manifest.createdUtc,
           viewedUtc: payload.manifest.createdUtc,
@@ -401,8 +455,16 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
         name: payload.manifest.recipientName,
         email: payload.manifest.recipientEmail,
         role: payload.manifest.recipientRole,
-        authMethod: 'Zero-Knowledge AES-256-GCM Link + e-Consent',
-        ipAddress: 'Client-Local Session',
+        signatureId: recipientSigId,
+        consentId: recipientConsentId,
+        signatureAdoption:
+          padMode === 'draw'
+            ? 'Drawn Electronic Signature'
+            : padMode === 'type'
+            ? 'Pre-selected Typed Style'
+            : 'Uploaded Signature Image',
+        authMethod: 'Encrypted Email Link + Electronic Record Consent',
+        ipAddress: clientIp,
         userAgent: navigator.userAgent,
         sentUtc: payload.manifest.createdUtc,
         viewedUtc,
@@ -411,16 +473,35 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
         signaturePngBytes,
       });
 
+      const signatureCount =
+        payload.manifest.fields.filter((f) => f.type === 'signature').length +
+        (payload.manifest.senderAudit ? 1 : 0);
+      const initialsCount = payload.manifest.fields.filter((f) => f.type === 'initials').length;
+      const tzLabel = (() => {
+        try {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        } catch {
+          return 'UTC';
+        }
+      })();
+
       const certPage = await appendAuditCertificate(pdfDoc, {
         envelopeId: payload.manifest.envelopeId,
         documentTitle: payload.manifest.documentTitle,
         preSignSha256: payload.manifest.preSignSha256,
         completedAtUtc: signedUtc,
+        senderCompany: payload.manifest.senderCompany,
+        originatorName: payload.manifest.senderName,
+        originatorEmail: payload.manifest.senderEmail,
+        originatorIp: payload.manifest.senderIp || payload.manifest.senderAudit?.ipAddress,
+        signatureCount,
+        initialsCount,
+        timeZoneLabel: tzLabel,
         signers: signersList,
       });
 
       const placeholderBytes = await injectPkcs7Placeholder(pdfDoc, certPage, {
-        reason: `Electronically signed by ${payload.manifest.recipientName} via ISA Sign Zero-Knowledge Engine`,
+        reason: `Electronically signed by ${payload.manifest.recipientName} via ISA Sign`,
         contactInfo: payload.manifest.recipientEmail,
       });
 
@@ -438,11 +519,39 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
         postSignSha256: sealed.postSignSha256,
       });
 
+      // Automatically email the completed, Tamper-Proof Sealed PDF as an attachment to BOTH sender and signer
+      let emailedParties: string[] = [];
+      try {
+        const emailResp = await fetch('/api/isa-sign/send-completed', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            senderEmail: payload.manifest.senderEmail,
+            senderName: payload.manifest.senderName,
+            senderCompany: payload.manifest.senderCompany,
+            recipientEmail: payload.manifest.recipientEmail,
+            recipientName: payload.manifest.recipientName,
+            docTitle: payload.manifest.documentTitle,
+            envelopeId: payload.manifest.envelopeId,
+            completedUtc: signedUtc,
+            postSignSha256: sealed.postSignSha256,
+            pdfBase64: uint8ToBase64(sealed.sealedPdfBytes),
+          }),
+        });
+        const emailData = await emailResp.json().catch(() => ({}));
+        if (emailResp.ok && emailData?.sent && Array.isArray(emailData?.recipients)) {
+          emailedParties = emailData.recipients;
+        }
+      } catch {
+        // Download button remains available as fallback
+      }
+
       setSealedResult({
         bytes: sealed.sealedPdfBytes,
         postSignSha256: sealed.postSignSha256,
         isValid: verification.isValid,
         signedUtc,
+        emailedTo: emailedParties,
       });
     } finally {
       setIsSealing(false);
@@ -471,12 +580,14 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
             <div className="flex items-center space-x-2">
               <span className="font-extrabold text-sm sm:text-base text-white">ISA Sign™</span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center space-x-1">
-                <Lock className="w-2.5 h-2.5" />
-                <span>Zero-Knowledge</span>
+                <ShieldCheck className="w-2.5 h-2.5" />
+                <span>Tamper-Proof Sealed</span>
               </span>
             </div>
             <p className="text-xs text-slate-400 truncate max-w-[220px] sm:max-w-md">
-              {payload ? `${payload.manifest.documentTitle} · ${numPages} Pages · From ${payload.manifest.senderName}` : 'Decrypting envelope...'}
+              {payload
+                ? `${payload.manifest.documentTitle} · ${numPages} Pages · From ${payload.manifest.senderName}${payload.manifest.senderCompany ? ` (${payload.manifest.senderCompany})` : ''}`
+                : 'Decrypting envelope...'}
             </p>
           </div>
         </div>
@@ -509,12 +620,26 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                 <ShieldCheck className="w-7 h-7 text-emerald-400" />
               </div>
               <div>
-                <h2 className="text-lg font-extrabold text-white">Document Signed &amp; Cryptographically Sealed</h2>
+                <h2 className="text-lg font-extrabold text-white">Document Signed &amp; Tamper-Proof Sealed</h2>
                 <p className="text-xs text-emerald-300 font-semibold">
-                  PKCS#7 Detached Seal Verified: {sealedResult.isValid ? 'VALID ✓' : 'CHECK'} · Certificate of Completion Attached
+                  Tamper-Proof Seal Verified: {sealedResult.isValid ? 'VALID ✓' : 'CHECK'} · Certificate of Completion &amp; Legal Disclosure Attached
                 </p>
               </div>
             </div>
+
+            {sealedResult.emailedTo && sealedResult.emailedTo.length > 0 && (
+              <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-start space-x-2.5 text-xs text-emerald-200">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold text-emerald-300">
+                    Signed &amp; Sealed PDF Emailed Automatically ✓
+                  </div>
+                  <div className="text-slate-300 mt-0.5">
+                    Attached copy sent to: <span className="font-mono text-white">{sealedResult.emailedTo.join(', ')}</span>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1.5 text-xs">
               <div>
@@ -607,7 +732,7 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                   className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs flex items-center space-x-1.5 shadow-lg disabled:opacity-40"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>{isSealing ? 'Sealing PKCS#7...' : 'Finish & Cryptographically Seal'}</span>
+                  <span>{isSealing ? 'Applying Tamper-Proof Seal...' : 'Finish & Apply Tamper-Proof Seal'}</span>
                 </button>
               )}
             </div>
@@ -660,18 +785,18 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                                 : isNextTarget
                                 ? 'bg-violet-400/40 border-violet-500 animate-pulse hover:bg-violet-400/55 ring-2 ring-violet-400/50'
                                 : 'bg-violet-400/25 border-violet-500 hover:bg-violet-400/45'
-                              : 'bg-cyan-50/90 border-cyan-500 text-slate-900 text-xs font-bold'
+                              : 'bg-cyan-50/90 border-cyan-500 text-slate-900 text-[8px] sm:text-xs font-bold overflow-hidden px-1'
                           }`}
                         >
                           {field.type === 'signature' ? (
                             isSigned && signatureDataUrl ? (
-                              <div className="flex flex-col items-center justify-center w-full h-full px-1 py-0.5">
+                              <div className="flex flex-col items-center justify-center w-full h-full px-1 py-0.5 overflow-hidden">
                                 <img
                                   src={signatureDataUrl}
                                   alt="Signature"
-                                  className="max-h-[74%] max-w-full object-contain"
+                                  className="max-h-[70%] max-w-full object-contain"
                                 />
-                                <span className="text-[8px] font-mono font-bold text-slate-600 leading-none truncate max-w-full">
+                                <span className="text-[6px] sm:text-[8px] font-mono font-bold text-slate-600 leading-none truncate max-w-full">
                                   {generateFieldVerificationCode(
                                     payload?.manifest.envelopeId || envelopeId,
                                     payload?.manifest.recipientEmail || payload?.manifest.recipientName || '',
@@ -680,25 +805,25 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                                 </span>
                               </div>
                             ) : (
-                              <span className="bg-amber-400 text-slate-950 font-extrabold text-[11px] px-2 py-0.5 rounded shadow flex items-center space-x-1">
-                                <PenTool className="w-3 h-3" />
-                                <span>{signaturePngBytes ? 'Click to Sign' : 'Sign Here'}</span>
+                              <span className="bg-amber-400 text-slate-950 font-extrabold text-[9px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded shadow flex items-center space-x-1 whitespace-nowrap">
+                                <PenTool className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                                <span>{signaturePngBytes ? 'Tap to Sign' : 'Sign Here'}</span>
                               </span>
                             )
                           ) : field.type === 'initials' ? (
                             isSigned ? (
-                              <span className="font-serif italic font-extrabold text-sm text-slate-900">
+                              <span className="font-serif italic font-extrabold text-xs sm:text-sm text-slate-900 whitespace-nowrap leading-none">
                                 {recipientInitials || 'IN'}
                               </span>
                             ) : (
-                              <span className="bg-violet-500 text-white font-extrabold text-[10px] px-2.5 py-0.5 rounded shadow whitespace-nowrap min-w-[46px] text-center">
+                              <span className="bg-violet-500 text-white font-extrabold text-[9px] sm:text-[10px] px-2 py-0.5 rounded shadow whitespace-nowrap min-w-[40px] text-center">
                                 Initial
                               </span>
                             )
                           ) : field.type === 'date' ? (
-                            <span>{signedDateStr}</span>
+                            <span className="whitespace-nowrap truncate leading-none">{signedDateStr}</span>
                           ) : field.type === 'name' ? (
-                            <span>{typedFullName || payload?.manifest.recipientName}</span>
+                            <span className="whitespace-nowrap truncate leading-none">{typedFullName || payload?.manifest.recipientName}</span>
                           ) : field.type === 'text' ? (
                             <input
                               type="text"
