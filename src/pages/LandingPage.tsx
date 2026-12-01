@@ -213,8 +213,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
 
-        {/* Center: Desktop Navigation Links (Flex-flowed so it never overlaps right-side buttons) */}
-        <div className="hidden xl:flex items-center space-x-5 2xl:space-x-7 text-xs font-semibold whitespace-nowrap">
+        {/* Center: Desktop Navigation Links (True geometric center on 2xl+, balanced flex-center on xl) */}
+        <div className="hidden xl:flex xl:flex-1 xl:justify-center 2xl:flex-none 2xl:absolute 2xl:left-1/2 2xl:-translate-x-1/2 items-center space-x-5 2xl:space-x-7 text-xs font-semibold whitespace-nowrap">
           <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className={navLinkClass}>Features</a>
           <a href="#security" onClick={(e) => scrollToSection(e, 'security')} className={navLinkClass}>Security & Compliance</a>
           <button type="button" onClick={() => setIsPricingModalOpen(true)} className={navLinkClass}>Pricing</button>
