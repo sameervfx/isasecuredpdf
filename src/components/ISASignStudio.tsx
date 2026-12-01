@@ -62,6 +62,15 @@ import {
   type SenderAuditInfo,
 } from '../lib/crypto/isaEnvelopeCrypto';
 
+import {
+  idbDeleteTemplate,
+  idbLoadEnvelopes,
+  idbLoadTemplates,
+  idbMarkEnvelopeStatus,
+  idbSaveTemplate,
+  idbUpsertEnvelope,
+} from '../lib/crypto/isaSignIndexedDb';
+
 if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 }
@@ -155,11 +164,16 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   const [emailDispatchNote, setEmailDispatchNote] = useState('');
   const [showSealInfo, setShowSealInfo] = useState(false);
 
-  // Manage & Templates lists
+  // Manage & Templates lists (hydrated from IndexedDB for 500+ envelopes & 200+ templates)
   const [envelopes, setEnvelopes] = useState<IsaSignEnvelopeSummary[]>(() => listSavedEnvelopes());
   const [templates, setTemplates] = useState<IsaSignTemplate[]>(() => listSavedTemplates());
   const [templateSavedNotice, setTemplateSavedNotice] = useState('');
   const [profileSavedNotice, setProfileSavedNotice] = useState('');
+
+  useEffect(() => {
+    void idbLoadEnvelopes().then(setEnvelopes);
+    void idbLoadTemplates().then(setTemplates);
+  }, []);
 
   // Verify Seal tab
   const [verifyResult, setVerifyResult] = useState<VerifySealedPdfResult | null>(null);
@@ -204,12 +218,15 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
         const found = await fetchCompletedSealedPdf(generatedEnvelopeId, generatedKey);
         if (!cancelled && found) {
           setCompletedDoc(found);
-          setEnvelopes(
-            markEnvelopeStatus(generatedEnvelopeId, 'completed', {
-              completedUtc: found.meta.completedUtc,
-              postSignSha256: found.meta.postSignSha256,
-            })
-          );
+          markEnvelopeStatus(generatedEnvelopeId, 'completed', {
+            completedUtc: found.meta.completedUtc,
+            postSignSha256: found.meta.postSignSha256,
+          });
+          const nextEnvs = await idbMarkEnvelopeStatus(generatedEnvelopeId, 'completed', {
+            completedUtc: found.meta.completedUtc,
+            postSignSha256: found.meta.postSignSha256,
+          });
+          setEnvelopes(nextEnvs);
         }
       } catch {
         // pending
@@ -396,18 +413,20 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
     else setFields((prev) => [...prev, newField]);
   };
 
-  const handleSaveAsTemplate = () => {
+  const handleSaveAsTemplate = async () => {
     if (!activePdfBytes) return;
-    const tplName = prompt('Template name (e.g. OACIQ Seller Disclosure):', docTitle.replace(/\.pdf$/i, ''));
+    const tplName = prompt('Template name (e.g. Buyer Representation Agreement):', docTitle.replace(/\.pdf$/i, ''));
     if (!tplName) return;
-    const updated = saveTemplateRecord({
+    const tplRecord: IsaSignTemplate = {
       id: `tpl-${Date.now()}`,
       name: tplName.trim(),
       documentTitle: docTitle || 'Template.pdf',
       pdfBase64: uint8ToBase64(activePdfBytes),
       fields,
       createdUtc: new Date().toISOString(),
-    });
+    };
+    saveTemplateRecord(tplRecord);
+    const updated = await idbSaveTemplate(tplRecord);
     setTemplates(updated);
     setTemplateSavedNotice(`Saved template "${tplName.trim()}"!`);
     setTimeout(() => setTemplateSavedNotice(''), 3000);
@@ -543,7 +562,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
       await publishEncryptedEnvelope(blob);
       const url = buildSigningUrl(envelopeId, keyBase64Url);
 
-      upsertSavedEnvelope({
+      const newSummary: IsaSignEnvelopeSummary = {
         envelopeId,
         documentTitle: docTitle.trim() || 'Agreement.pdf',
         recipientName: recipientName.trim(),
@@ -554,8 +573,10 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
         signingUrl: url,
         keyBase64Url,
         status: 'waiting',
-      });
-      setEnvelopes(listSavedEnvelopes());
+      };
+      upsertSavedEnvelope(newSummary);
+      const nextEnvs = await idbUpsertEnvelope(newSummary);
+      setEnvelopes(nextEnvs);
 
       setGeneratedEnvelopeId(envelopeId);
       setGeneratedKey(keyBase64Url);
@@ -1451,7 +1472,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
               <h2 className="text-base font-extrabold text-white">Manage Envelopes</h2>
               <button
                 onClick={async () => {
-                  const list = listSavedEnvelopes();
+                  const list = await idbLoadEnvelopes();
                   for (const env of list) {
                     if (env.status === 'waiting') {
                       const found = await fetchCompletedSealedPdf(env.envelopeId, env.keyBase64Url);
@@ -1460,10 +1481,14 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                           completedUtc: found.meta.completedUtc,
                           postSignSha256: found.meta.postSignSha256,
                         });
+                        await idbMarkEnvelopeStatus(env.envelopeId, 'completed', {
+                          completedUtc: found.meta.completedUtc,
+                          postSignSha256: found.meta.postSignSha256,
+                        });
                       }
                     }
                   }
-                  setEnvelopes(listSavedEnvelopes());
+                  setEnvelopes(await idbLoadEnvelopes());
                 }}
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300 flex items-center space-x-1.5"
               >
@@ -1530,7 +1555,10 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                             Copy Link
                           </button>
                           <button
-                            onClick={() => setEnvelopes(markEnvelopeStatus(env.envelopeId, 'voided'))}
+                            onClick={async () => {
+                              markEnvelopeStatus(env.envelopeId, 'voided');
+                              setEnvelopes(await idbMarkEnvelopeStatus(env.envelopeId, 'voided'));
+                            }}
                             className="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-xs font-bold text-rose-300 flex items-center space-x-1"
                           >
                             <Ban className="w-3.5 h-3.5" />
@@ -1577,7 +1605,10 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                         Use Template
                       </button>
                       <button
-                        onClick={() => setTemplates(deleteTemplateRecord(tpl.id))}
+                        onClick={async () => {
+                          deleteTemplateRecord(tpl.id);
+                          setTemplates(await idbDeleteTemplate(tpl.id));
+                        }}
                         className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-900 text-slate-400 hover:text-rose-200"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
