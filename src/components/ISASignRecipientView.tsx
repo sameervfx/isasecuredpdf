@@ -662,30 +662,21 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button
                 onClick={handleDownloadSealed}
-                className="py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm flex items-center justify-center space-x-2 shadow-lg"
+                className="sm:col-span-2 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm flex items-center justify-center space-x-2 shadow-lg"
               >
                 <Download className="w-4 h-4" />
                 <span>Download Sealed PDF</span>
               </button>
 
               <button
-                onClick={() => {
-                  const sub = encodeURIComponent(`Signed & Sealed: ${payload.manifest.documentTitle}`);
-                  const body = encodeURIComponent(
-                    `Hi ${payload.manifest.senderName},\n\nI have electronically signed and sealed "${payload.manifest.documentTitle}" via ISA Sign™.\n\nEnvelope ID: ${payload.manifest.envelopeId}\nPost-Sign SHA-256: ${sealedResult.postSignSha256}\n\n(Please see the attached signed PDF.)`
-                  );
-                  window.open(
-                    `mailto:${encodeURIComponent(payload.manifest.senderEmail || '')}?subject=${sub}&body=${body}`,
-                    '_blank'
-                  );
-                }}
+                onClick={onExit}
                 className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm flex items-center justify-center space-x-2 border border-slate-700"
               >
-                <Mail className="w-4 h-4 text-cyan-400" />
-                <span>Reply to Sender</span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>Done</span>
               </button>
             </div>
           </div>

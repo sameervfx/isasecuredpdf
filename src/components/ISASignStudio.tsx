@@ -1371,7 +1371,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     disabled={emailDispatchStatus === 'sending'}
                     onClick={() =>
@@ -1380,6 +1380,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                         recipientName: recipientName.trim(),
                         senderName: senderName.trim() || 'ISA Sign Sender',
                         senderEmail: senderEmail.trim(),
+                        senderCompany: senderCompany.trim() || undefined,
                         docTitle: docTitle.trim() || 'Agreement.pdf',
                         signingUrl: generatedUrl,
                         envelopeId: generatedEnvelopeId,
@@ -1390,29 +1391,21 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                     className="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm flex items-center justify-center space-x-2 disabled:opacity-50"
                   >
                     <Send className="w-4 h-4" />
-                    <span>{emailDispatchStatus === 'sent' ? 'Resend Email' : 'Send Email Now'}</span>
+                    <span>{emailDispatchStatus === 'sent' ? 'Resend Invitation Email' : 'Send Invitation Email'}</span>
                   </button>
 
                   <button
                     onClick={() => {
-                      const sub = encodeURIComponent(emailSubject || `Please Sign: ${docTitle}`);
-                      const body = encodeURIComponent(
-                        `Hi ${recipientName},\n\nPlease review and sign "${docTitle}" via ISA Sign™:\n\n${generatedUrl}\n\nEnvelope ID: ${generatedEnvelopeId}`
-                      );
-                      window.open(`mailto:${encodeURIComponent(recipientEmail)}?subject=${sub}&body=${body}`, '_blank');
+                      setStep(1);
+                      setFields([]);
+                      setSenderFields([]);
+                      setGeneratedUrl('');
+                      setCompletedDoc(null);
                     }}
                     className="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-center space-x-2"
                   >
-                    <Mail className="w-4 h-4 text-cyan-400" />
-                    <span>Open Email App</span>
-                  </button>
-
-                  <button
-                    onClick={() => onOpenSigningUrl(generatedUrl)}
-                    className="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-center space-x-2"
-                  >
-                    <ExternalLink className="w-4 h-4 text-emerald-400" />
-                    <span>Open Signer View Now</span>
+                    <FilePlus2 className="w-4 h-4 text-cyan-400" />
+                    <span>Send Another Document</span>
                   </button>
                 </div>
 
@@ -1603,10 +1596,10 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
               <div>
                 <h2 className="text-base font-extrabold text-white flex items-center space-x-2">
                   <FileCheck2 className="w-5 h-5 text-emerald-400" />
-                  <span>Verify PKCS#7 Cryptographic Seal</span>
+                  <span>Verify Tamper-Proof Seal</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Verifies `/ByteRange` integrity, SHA-256 `messageDigest`, and RSA signature locally.
+                  Checks the PDF&apos;s cryptographic seal locally to confirm zero post-signing edits (RFC 5652 / SHA-256).
                 </p>
               </div>
               <label className="cursor-pointer px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center space-x-2">
