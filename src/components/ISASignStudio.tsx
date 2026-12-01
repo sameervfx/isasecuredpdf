@@ -351,7 +351,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
       if (!senderUploadedAlphaUrl) return;
       dataUrl = senderUploadedAlphaUrl;
     } else {
-      const name = senderTypedText.trim() || senderName || 'Realtor';
+      const name = senderTypedText.trim() || senderName || 'Authorized Signer';
       const c = document.createElement('canvas');
       c.width = 520;
       c.height = 150;
@@ -457,6 +457,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
         const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
         const sigImg = await pdfDoc.embedPng(senderSigPngBytes);
         const todayStr = new Date().toISOString().slice(0, 10);
+        const senderIdentityKey = senderEmail.trim() || senderName.trim() || 'Authorized Signer';
 
         for (const sf of senderFields) {
           const p = pages[Math.min(Math.max(0, sf.pageNumber - 1), pages.length - 1)];
@@ -485,12 +486,12 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
             });
             const sigCode = generateFieldVerificationCode(
               envelopeId,
-              senderEmail.trim() || senderName.trim() || 'Realtor',
+              senderIdentityKey,
               sf.id
             );
             p.drawText(sigCode, { x: fx + 16, y: fy + 2, size: 5.5, font: helvetica, color: bracketColor });
           } else if (sf.type === 'initials') {
-            const initText = senderInitials.trim().toUpperCase().slice(0, 4) || 'SM';
+            const initText = senderInitials.trim().toUpperCase().slice(0, 4) || 'IN';
             const bracketColor = rgb(0.08, 0.24, 0.48);
             p.drawLine({ start: { x: fx, y: fy + 2 }, end: { x: fx, y: fy + fh - 2 }, thickness: 1.1, color: bracketColor });
             p.drawLine({ start: { x: fx, y: fy + fh - 2 }, end: { x: fx + 10, y: fy + fh - 2 }, thickness: 1.1, color: bracketColor });
@@ -498,7 +499,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
             p.drawText('Initial', { x: fx + 12, y: fy + fh - 4.5, size: 5, font: helvetica, color: bracketColor });
             p.drawText(initText, { x: fx + 8, y: fy + fh * 0.28, size: 11, font: helvetica, color: rgb(0.06, 0.11, 0.22) });
           } else if (sf.type === 'name') {
-            p.drawText(senderName.trim() || 'Realtor', { x: fx + 4, y: fy + fh * 0.3, size: 9.5, font: helvetica, color: rgb(0.06, 0.11, 0.22) });
+            p.drawText(senderName.trim() || 'Authorized Signer', { x: fx + 4, y: fy + fh * 0.3, size: 9.5, font: helvetica, color: rgb(0.06, 0.11, 0.22) });
           } else if (sf.type === 'date') {
             p.drawText(todayStr, { x: fx + 4, y: fy + fh * 0.3, size: 9.5, font: helvetica, color: rgb(0.06, 0.11, 0.22) });
           }
@@ -508,7 +509,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
         const firstSenderSigField = senderFields.find((f) => f.type === 'signature') || senderFields[0];
         const senderSigId = generateFieldVerificationCode(
           envelopeId,
-          senderEmail.trim() || senderName.trim() || 'Sender',
+          senderIdentityKey,
           firstSenderSigField?.id || 'sender-sig'
         );
         const senderIp = await fetchClientIpAddress();

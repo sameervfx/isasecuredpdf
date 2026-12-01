@@ -69,9 +69,9 @@ export const ISASignModal: React.FC<ISASignModalProps> = ({
   // Envelope metadata
   const [docTitle, setDocTitle] = useState(documentTitle || 'Agreement.pdf');
   const [preSignSha256, setPreSignSha256] = useState<string>('');
-  const [senderName, setSenderName] = useState('Sameer');
+  const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
-  const [senderRole, setSenderRole] = useState('Realtor / Listing Agent');
+  const [senderRole, setSenderRole] = useState('Authorized Signer');
   const [recipientName, setRecipientName] = useState('');
   const [recipientEmail, setRecipientEmail] = useState('');
   const [recipientRole, setRecipientRole] = useState('Client / Buyer');
@@ -87,7 +87,7 @@ export const ISASignModal: React.FC<ISASignModalProps> = ({
   const [senderSignedUtc, setSenderSignedUtc] = useState('');
   const [isSenderPadOpen, setIsSenderPadOpen] = useState(false);
   const [senderPadMode, setSenderPadMode] = useState<'draw' | 'type' | 'upload'>('draw');
-  const [senderTypedText, setSenderTypedText] = useState('Sameer');
+  const [senderTypedText, setSenderTypedText] = useState('');
   const [senderInitials, setSenderInitials] = useState('SM');
   const [senderUploadedAlphaUrl, setSenderUploadedAlphaUrl] = useState('');
   const senderCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -639,7 +639,7 @@ export const ISASignModal: React.FC<ISASignModalProps> = ({
                         type="text"
                         value={senderName}
                         onChange={(e) => setSenderName(e.target.value)}
-                        placeholder="e.g. Sameer"
+                        placeholder="e.g. A. Rivera"
                         className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
                       />
                     </div>
@@ -1198,7 +1198,7 @@ export const ISASignModal: React.FC<ISASignModalProps> = ({
                 <div>
                   <h3 className="text-sm font-bold text-white flex items-center space-x-2">
                     <FileCheck2 className="w-4 h-4 text-emerald-400" />
-                    <span>Verify PKCS#7 Cryptographic Seal</span>
+                    <span>Verify Tamper-Proof Seal</span>
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Checks `/ByteRange` integrity, SHA-256 `messageDigest`, and RSA signature 100% locally.

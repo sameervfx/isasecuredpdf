@@ -288,7 +288,7 @@ export async function appendAuditCertificate(
   const firstCertPage = pdfDoc.addPage([A4_PORTRAIT_WIDTH, A4_PORTRAIT_HEIGHT]);
   const createdPages: PDFPage[] = [firstCertPage];
 
-  const drawPageHeader = (page: PDFPage, isContinuation: boolean): number => {
+  const drawPageHeader = (page: PDFPage, isContinuation: boolean, customSubtitle?: string): number => {
     const bannerHeight = isContinuation ? 48 : 66;
     const bannerY = A4_PORTRAIT_HEIGHT - 28 - bannerHeight;
 
@@ -309,7 +309,7 @@ export async function appendAuditCertificate(
     });
 
     if (!isContinuation) {
-      page.drawText('Zero-Knowledge Client-Side Cryptographic Execution Record', {
+      page.drawText(customSubtitle || 'Zero-Knowledge Client-Side Cryptographic Execution Record', {
         x: marginX + 14,
         y: bannerY + bannerHeight - 38,
         size: 8.5,
@@ -337,7 +337,7 @@ export async function appendAuditCertificate(
         color: emeraldText,
       });
     } else {
-      page.drawText('Continuation Page - Additional Signer Attribution Records', {
+      page.drawText(customSubtitle || 'Continuation Page - Additional Signer Attribution Records', {
         x: marginX + 14,
         y: bannerY + 12,
         size: 8.5,
@@ -401,7 +401,7 @@ export async function appendAuditCertificate(
     }
   );
   const tzLabel = auditPayload.timeZoneLabel || 'UTC (Coordinated Universal Time)';
-  currentPage.drawText(`Time Zone: ${toWinAnsiSafe(tzLabel)}  |  EnvelopeId Stamping: Enabled`, {
+  currentPage.drawText(`Time Zone: ${toWinAnsiSafe(tzLabel)}  |  Envelope ID Stamping: Enabled`, {
     x: marginX + 12,
     y: metaBoxY + 19,
     size: 7,
@@ -837,7 +837,11 @@ export async function appendAuditCertificate(
   // Certificate Page 2: Electronic Record and Signature Disclosure (ESIGN 15 U.S.C. 7001(c))
   const ersdPage = pdfDoc.addPage([A4_PORTRAIT_WIDTH, A4_PORTRAIT_HEIGHT]);
   createdPages.push(ersdPage);
-  let ersdY = drawPageHeader(ersdPage, true);
+  let ersdY = drawPageHeader(
+    ersdPage,
+    true,
+    'Electronic Record & Signature Disclosure (ESIGN, UETA, PIPEDA & eIDAS)'
+  );
   const companyDisplay = auditPayload.senderCompany || auditPayload.originatorName || 'the Originating Party';
   const contactEmail = auditPayload.originatorEmail || auditPayload.signers[0]?.email || 'the Sender';
   const partyNames = auditPayload.signers.map((s) => toWinAnsiSafe(s.name)).join(', ');
@@ -850,14 +854,23 @@ export async function appendAuditCertificate(
     color: navy,
   });
   ersdY -= 20;
-  ersdPage.drawText(`Envelope ID: ${toWinAnsiSafe(auditPayload.envelopeId)}  |  Parties Agreed To: ${partyNames}`.slice(0, 96), {
-    x: marginX,
-    y: ersdY,
-    size: 7.5,
-    font: courier,
-    color: slate600,
-  });
-  ersdY -= 18;
+  const ersdMetaLines = wrapTextToWidth(
+    `Envelope ID: ${toWinAnsiSafe(auditPayload.envelopeId)}  |  Parties Agreed To: ${partyNames}`,
+    contentWidth,
+    courier,
+    7.5
+  );
+  for (const mLine of ersdMetaLines) {
+    ersdPage.drawText(mLine, {
+      x: marginX,
+      y: ersdY,
+      size: 7.5,
+      font: courier,
+      color: slate600,
+    });
+    ersdY -= 11;
+  }
+  ersdY -= 8;
 
   const ersdSections = [
     {

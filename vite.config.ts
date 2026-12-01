@@ -3,6 +3,15 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 
+function escapeHtml(str: string): string {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function isaSignDevRelayPlugin(env: Record<string, string>): Plugin {
   const relayDir = path.resolve(process.cwd(), '.isa-sign-relay');
   return {
@@ -99,12 +108,12 @@ function isaSignDevRelayPlugin(env: Record<string, string>): Plugin {
                 env.ISA_SIGN_FROM_EMAIL ||
                 process.env.ISA_SIGN_FROM_EMAIL ||
                 'ISA Sign <noreply@sign.isasecuredpdf.com>';
-              const senderDisplay = senderCompany ? `<strong>${senderName}</strong> (${senderCompany})` : `<strong>${senderName}</strong>`;
+              const senderDisplay = senderCompany ? `<strong>${escapeHtml(senderName)}</strong> (${escapeHtml(senderCompany)})` : `<strong>${escapeHtml(senderName)}</strong>`;
               const payload: Record<string, any> = {
                 from: fromAddress,
                 to: [to],
                 subject: body.subject || `Signature Requested: ${body.docTitle || 'Agreement'}${senderCompany ? ` — ${senderCompany}` : ''}`,
-                html: `<div style="font-family:sans-serif;background:#0b1120;color:#e2e8f0;padding:24px;border-radius:12px;max-width:580px;"><h2 style="color:#fff;margin:0 0 4px;">ISA Sign™ — Signature Requested</h2>${senderCompany ? `<div style="color:#38bdf8;font-size:13px;font-weight:700;margin-bottom:10px;">${senderCompany}</div>` : ''}<p>Hi <strong>${body.recipientName || 'Signer'}</strong>,</p><p>${senderDisplay} invited you to review and electronically sign <strong>${body.docTitle || 'Agreement'}</strong>.</p>${body.message ? `<div style="padding:12px;background:#1e293b;border-left:3px solid #38bdf8;border-radius:6px;margin:14px 0;font-size:13px;">${body.message}</div>` : ''}<p style="margin:24px 0;"><a href="${signingUrl}" style="background:#10b981;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;">Review &amp; Sign Document →</a></p><p style="font-size:12px;color:#94a3b8;word-break:break-all;">Direct link: ${signingUrl}</p><hr style="border:none;border-top:1px solid #1e293b;margin:18px 0;"/><p style="font-size:11px;color:#64748b;line-height:1.6;"><strong>Envelope ID:</strong> ${body.envelopeId || ''}${senderEmail ? ` | <strong>Sender:</strong> ${senderEmail}` : ''}<br/><strong>Do Not Share This Email:</strong> This message contains a private, end-to-end encrypted link. Do not forward it.<br/><strong>Legal &amp; Privacy Disclaimer:</strong> Electronic signatures via ISA Sign™ comply with ESIGN, UETA, PIPEDA, and eIDAS. Once signed, a Tamper-Proof Sealed copy will be emailed automatically to all parties. If received in error, please delete and notify the sender.</p></div>`,
+                html: `<div style="font-family:sans-serif;background:#0b1120;color:#e2e8f0;padding:24px;border-radius:12px;max-width:580px;"><h2 style="color:#fff;margin:0 0 4px;">ISA Sign™ — Signature Requested</h2>${senderCompany ? `<div style="color:#38bdf8;font-size:13px;font-weight:700;margin-bottom:10px;">${escapeHtml(senderCompany)}</div>` : ''}<p>Hi <strong>${escapeHtml(body.recipientName || 'Signer')}</strong>,</p><p>${senderDisplay} invited you to review and electronically sign <strong>${escapeHtml(body.docTitle || 'Agreement')}</strong>.</p>${body.message ? `<div style="padding:12px;background:#1e293b;border-left:3px solid #38bdf8;border-radius:6px;margin:14px 0;font-size:13px;">${escapeHtml(body.message).replace(/\n/g, '<br/>')}</div>` : ''}<p style="margin:24px 0;"><a href="${escapeHtml(signingUrl)}" style="background:#10b981;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;">Review &amp; Sign Document →</a></p><p style="font-size:12px;color:#94a3b8;word-break:break-all;">Direct link: ${escapeHtml(signingUrl)}</p><hr style="border:none;border-top:1px solid #1e293b;margin:18px 0;"/><p style="font-size:11px;color:#64748b;line-height:1.6;"><strong>Envelope ID:</strong> ${escapeHtml(body.envelopeId || '')}${senderEmail ? ` | <strong>Sender:</strong> ${escapeHtml(senderEmail)}` : ''}<br/><strong>Do Not Share This Email:</strong> This message contains a private, end-to-end encrypted link. Do not forward it.<br/><strong>Legal &amp; Privacy Disclaimer:</strong> Electronic signatures via ISA Sign™ comply with ESIGN, UETA, PIPEDA, and eIDAS. Once signed, a Tamper-Proof Sealed copy will be emailed automatically to all parties. If received in error, please delete and notify the sender.</p></div>`,
                 text: `Hi ${body.recipientName || 'Signer'},\n\n${senderName}${senderCompany ? ` (${senderCompany})` : ''} invited you to review and sign "${body.docTitle || 'Agreement'}" via ISA Sign:\n\n${signingUrl}\n\nEnvelope ID: ${body.envelopeId || ''}\n\nDo Not Share: This link is confidential. Legal Notice: Compliant with ESIGN, UETA, PIPEDA & eIDAS.`,
               };
               if (senderEmail && senderEmail.includes('@')) {

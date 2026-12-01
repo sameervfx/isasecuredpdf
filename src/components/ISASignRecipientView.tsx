@@ -860,7 +860,7 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                   {!consentChecked
                     ? 'Check the e-Sign consent box at the top (or below) to finish and seal.'
                     : allSignatureFieldsDone
-                    ? 'Click Finish & Cryptographically Seal to generate your Certificate of Completion & PKCS#7 seal.'
+                    ? 'Click Finish & Apply Tamper-Proof Seal to generate your Certificate of Completion.'
                     : 'Click Next Sign to jump to the remaining signature box.'}
                 </p>
                 {!consentChecked && (
@@ -896,7 +896,7 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                   className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm flex items-center space-x-2 shadow-xl disabled:opacity-40 shrink-0"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>{isSealing ? 'Sealing PKCS#7...' : 'Finish & Cryptographically Seal'}</span>
+                  <span>{isSealing ? 'Applying Tamper-Proof Seal...' : 'Finish & Apply Tamper-Proof Seal'}</span>
                 </button>
               )}
             </div>
