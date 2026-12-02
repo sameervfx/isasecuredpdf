@@ -746,12 +746,12 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
               <CheckCircle2 className="w-3 h-3 text-emerald-400" /> PIPEDA (Canada)
             </span>
             <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
-              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> eIDAS (EU)
+              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> eIDAS Standard (EU)
             </span>
           </div>
           <div className="flex items-center gap-2 text-[11px] text-cyan-300 font-semibold">
             <Lock className="w-3 h-3" />
-            <span>HIPAA &amp; GDPR Privacy-by-Design · Zero Plaintext Cloud Storage</span>
+            <span>GDPR Privacy-by-Design · Zero Plaintext Server Storage</span>
           </div>
         </div>
       </div>

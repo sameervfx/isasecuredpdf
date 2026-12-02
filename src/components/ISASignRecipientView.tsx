@@ -77,6 +77,7 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
 
   // Signature pad modal
   const [isPadOpen, setIsPadOpen] = useState(false);
+  const [isDisclosureOpen, setIsDisclosureOpen] = useState(false);
   const [padMode, setPadMode] = useState<'draw' | 'type' | 'upload'>('draw');
   const [typedSigText, setTypedSigText] = useState('');
   const [uploadedAlphaUrl, setUploadedAlphaUrl] = useState('');
@@ -703,7 +704,18 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                 className="w-4 h-4 accent-cyan-500 rounded"
               />
               <span>
-                I agree to use electronic records and signatures (<strong>ESIGN, UETA, PIPEDA &amp; eIDAS</strong>).
+                I agree to use electronic records and signatures (<strong>ESIGN, UETA, PIPEDA &amp; eIDAS</strong>).{' '}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDisclosureOpen(true);
+                  }}
+                  className="underline text-cyan-300 hover:text-cyan-200 font-bold"
+                >
+                  View Disclosure
+                </button>
               </span>
             </label>
 
@@ -880,7 +892,20 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                       }}
                       className="w-4 h-4 accent-cyan-500 rounded"
                     />
-                    <span>I agree to electronic records &amp; signatures (ESIGN / UETA / PIPEDA / eIDAS)</span>
+                    <span>
+                      I agree to electronic records &amp; signatures (ESIGN / UETA / PIPEDA / eIDAS){' '}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setIsDisclosureOpen(true);
+                        }}
+                        className="underline text-cyan-300 hover:text-cyan-200 font-bold"
+                      >
+                        View Disclosure
+                      </button>
+                    </span>
                   </label>
                 )}
               </div>
@@ -903,6 +928,70 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                   <span>{isSealing ? 'Applying Tamper-Proof Seal...' : 'Finish & Apply Tamper-Proof Seal'}</span>
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pre-Consent Electronic Record & Signature Disclosure Modal (ESIGN 15 U.S.C. § 7001(c)) */}
+      {isDisclosureOpen && (
+        <div className="fixed inset-0 z-[210] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-sm sm:text-base font-extrabold text-white">
+                Electronic Record &amp; Signature Disclosure
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsDisclosureOpen(false)}
+                className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
+              <p>
+                <strong className="text-white">1. Consent to Electronic Records &amp; Signatures:</strong>{' '}
+                By checking &ldquo;I agree&rdquo; and signing through ISA Sign™, you affirmatively consent to conduct this transaction electronically with{' '}
+                <strong className="text-cyan-300">
+                  {payload?.manifest.senderCompany || payload?.manifest.senderName || 'the Sender'}
+                </strong>{' '}
+                pursuant to the U.S. ESIGN Act (15 U.S.C. § 7001), UETA, Canadian PIPEDA, and EU eIDAS Standard.
+              </p>
+              <p>
+                <strong className="text-white">2. Getting Paper Copies:</strong>{' '}
+                You may download and print the completed Tamper-Proof Sealed PDF immediately after signing or from your completion email. You may also request a paper copy at no charge by contacting{' '}
+                <strong className="text-white">{payload?.manifest.senderEmail || 'the Sender'}</strong>.
+              </p>
+              <p>
+                <strong className="text-white">3. Right to Withdraw Consent &amp; Consequences:</strong>{' '}
+                You may withdraw consent at any time before signing by closing this page without signing, or for future records by emailing{' '}
+                <strong className="text-white">{payload?.manifest.senderEmail || 'the Sender'}</strong>. Withdrawing consent does not invalidate already-executed records and may slow future paper processing.
+              </p>
+              <p>
+                <strong className="text-white">4. Hardware &amp; Software Requirements:</strong>{' '}
+                A modern web browser (Chrome, Edge, Safari, or Firefox), internet access to open this encrypted envelope, and any standard PDF viewer to save or print the final sealed document.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setIsDisclosureOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConsentChecked(true);
+                  if (!consentUtc) setConsentUtc(new Date().toISOString());
+                  setIsDisclosureOpen(false);
+                }}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white"
+              >
+                I Agree &amp; Continue
+              </button>
             </div>
           </div>
         </div>

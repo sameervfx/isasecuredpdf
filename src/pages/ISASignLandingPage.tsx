@@ -111,9 +111,9 @@ const COMPLIANCE_CARDS = [
     desc: 'Supports electronic execution workflows with cryptographic tamper-evident sealing so recipients can independently verify document integrity.',
   },
   {
-    badge: 'Healthcare & EU Privacy',
-    title: 'HIPAA & GDPR Privacy-by-Design',
-    desc: 'Because encryption keys stay in the URL fragment and plaintext PDFs never touch our servers, sensitive PHI and PII remain strictly under your control.',
+    badge: 'EU & California Privacy',
+    title: 'GDPR & CCPA Privacy-by-Design',
+    desc: 'Encryption keys stay in the URL fragment and plaintext PDFs are never stored in our cloud databases — aligning directly with data-minimization principles.',
   },
   {
     badge: 'Independent Verification',
