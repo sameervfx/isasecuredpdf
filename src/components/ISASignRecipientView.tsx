@@ -24,6 +24,7 @@ import {
   fetchEncryptedEnvelope,
   generateEnvelopeUuid,
   generateFieldVerificationCode,
+  getIsaSignApiBase,
   publishCompletedSealedPdf,
   uint8ToBase64,
   type IsaSignEnvelopePayload,
@@ -522,7 +523,7 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
       // Automatically email the completed, Tamper-Proof Sealed PDF as an attachment to BOTH sender and signer
       let emailedParties: string[] = [];
       try {
-        const emailResp = await fetch('/api/isa-sign/send-completed', {
+        const emailResp = await fetch(`${getIsaSignApiBase()}/api/isa-sign/send-completed`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -573,7 +574,10 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
   return (
     <div className="min-h-screen w-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Top DocuSign-style Bar */}
-      <header className="bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-30">
+      <header
+        style={{ paddingTop: 'max(env(safe-area-inset-top, 12px), 12px)' }}
+        className="bg-slate-900 border-b border-slate-800 px-4 sm:px-6 pb-3 flex items-center justify-between sticky top-0 z-30"
+      >
         <div className="flex items-center space-x-3">
           <img src={appLogo} alt="ISA Secured PDF" className="w-9 h-9 rounded-xl border border-cyan-500/30" />
           <div>

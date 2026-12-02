@@ -4,6 +4,39 @@
  * the 256-bit key travels exclusively in the URL #hash fragment.
  */
 import forge from 'node-forge';
+import { isNativeStoreApp } from '../../utils/platform';
+
+const PRODUCTION_WEB_ORIGIN = 'https://www.isasecuredpdf.com';
+
+/**
+ * Resolves the API origin for ISA Sign™ calls.
+ * - On standard web (localhost / www.isasecuredpdf.com), uses relative '' (same-origin).
+ * - Inside native Android/iOS Capacitor apps or Electron (capacitor://, file://, https://localhost native),
+ *   routes directly to https://www.isasecuredpdf.com so relay & automated emails work seamlessly.
+ */
+export function getIsaSignApiBase(): string {
+  if (typeof window === 'undefined') return '';
+  if (
+    isNativeStoreApp() ||
+    window.location.protocol === 'capacitor:' ||
+    window.location.protocol === 'file:'
+  ) {
+    return PRODUCTION_WEB_ORIGIN;
+  }
+  return '';
+}
+
+export function getIsaSignPublicBaseUrl(): string {
+  if (typeof window === 'undefined') return `${PRODUCTION_WEB_ORIGIN}/`;
+  if (
+    isNativeStoreApp() ||
+    window.location.protocol === 'capacitor:' ||
+    window.location.protocol === 'file:'
+  ) {
+    return `${PRODUCTION_WEB_ORIGIN}/`;
+  }
+  return `${window.location.origin}${window.location.pathname}`;
+}
 
 export interface IsaSignField {
   id: string;
@@ -85,7 +118,7 @@ export interface IsaSignEnvelopeManifest {
 
 export async function fetchClientIpAddress(): Promise<string> {
   try {
-    const res = await fetch('/api/isa-sign/client-ip', { cache: 'no-store' });
+    const res = await fetch(`${getIsaSignApiBase()}/api/isa-sign/client-ip`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       if (data?.ip && typeof data.ip === 'string') {
@@ -347,7 +380,7 @@ export async function publishCompletedSealedPdf(
     // ignore
   }
   try {
-    await fetch(`/api/isa-sign/envelopes?id=${encodeURIComponent(envelopeId)}&completed=1`, {
+    await fetch(`${getIsaSignApiBase()}/api/isa-sign/envelopes?id=${encodeURIComponent(envelopeId)}&completed=1`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(completedBlob),
@@ -364,7 +397,7 @@ export async function fetchCompletedSealedPdf(
   let blob: CompletedEnvelopeBlob | null = null;
   try {
     const res = await fetch(
-      `/api/isa-sign/envelopes?id=${encodeURIComponent(envelopeId)}&completed=1`
+      `${getIsaSignApiBase()}/api/isa-sign/envelopes?id=${encodeURIComponent(envelopeId)}&completed=1`
     );
     if (res.ok) {
       blob = (await res.json()) as CompletedEnvelopeBlob;
@@ -491,7 +524,7 @@ export async function publishEncryptedEnvelope(blob: EncryptedEnvelopeBlob): Pro
   }
 
   try {
-    const res = await fetch('/api/isa-sign/envelopes', {
+    const res = await fetch(`${getIsaSignApiBase()}/api/isa-sign/envelopes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(blob),
@@ -507,7 +540,7 @@ export async function publishEncryptedEnvelope(blob: EncryptedEnvelopeBlob): Pro
 
 export async function fetchEncryptedEnvelope(envelopeId: string): Promise<EncryptedEnvelopeBlob | null> {
   try {
-    const res = await fetch(`/api/isa-sign/envelopes?id=${encodeURIComponent(envelopeId)}`);
+    const res = await fetch(`${getIsaSignApiBase()}/api/isa-sign/envelopes?id=${encodeURIComponent(envelopeId)}`);
     if (res.ok) {
       return (await res.json()) as EncryptedEnvelopeBlob;
     }
@@ -525,7 +558,7 @@ export async function fetchEncryptedEnvelope(envelopeId: string): Promise<Encryp
 }
 
 export function buildSigningUrl(envelopeId: string, keyBase64Url: string): string {
-  const base = `${window.location.origin}${window.location.pathname}`;
+  const base = getIsaSignPublicBaseUrl();
   return `${base}#sign=${encodeURIComponent(envelopeId)}&k=${encodeURIComponent(keyBase64Url)}`;
 }
 

@@ -1502,16 +1502,16 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-extrabold text-cyan-200 group-hover:text-white transition">Apply Tamper-Proof Seal</span>
+                          <span className="text-xs font-extrabold text-cyan-200 group-hover:text-white transition">ISA Sign™ — Send &amp; Seal</span>
                           <span
-                            title="Tamper-Proof Sealed (PKCS#7): Mathematically locks the PDF's exact binary bytes in your browser. If even a single character or pixel is changed later, Adobe Acrobat and ISA Verify will flag it as altered."
+                            title="ISA Sign™ Tamper-Proof Sealed: Send contracts for eSignature with automated emails and cryptographically lock the final PDF locally so Adobe Acrobat and ISA Verify detect any post-signing edits."
                             onClick={(e) => e.stopPropagation()}
                             className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-black text-emerald-300 bg-emerald-500/20 border border-emerald-500/40 cursor-help shrink-0"
                           >
                             ?
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-300 truncate">Detached PKCS#7 • SHA-256</div>
+                        <div className="text-[10px] text-slate-300 truncate">Auto-Email · Tamper-Proof Sealed</div>
                       </div>
                     </button>
 
@@ -1526,8 +1526,8 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-slate-200 group-hover:text-emerald-300 transition">Verify PDF Seal</div>
-                        <div className="text-[10px] text-slate-400 truncate">Check PKCS#7 &amp; tamper integrity</div>
+                        <div className="text-xs font-bold text-slate-200 group-hover:text-emerald-300 transition">Verify Tamper-Proof Seal</div>
+                        <div className="text-[10px] text-slate-400 truncate">Confirm zero post-signing edits</div>
                       </div>
                     </button>
                   </div>

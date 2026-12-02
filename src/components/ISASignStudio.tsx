@@ -46,6 +46,7 @@ import {
   fetchCompletedSealedPdf,
   generateEnvelopeUuid,
   generateFieldVerificationCode,
+  getIsaSignApiBase,
   listSavedEnvelopes,
   listSavedTemplates,
   loadSenderProfile,
@@ -620,7 +621,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
     setEmailDispatchStatus('sending');
     setEmailDispatchNote('');
     try {
-      const resp = await fetch('/api/isa-sign/send-email', {
+      const resp = await fetch(`${getIsaSignApiBase()}/api/isa-sign/send-email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -648,7 +649,10 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   return (
     <div className="min-h-screen w-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Top Bar */}
-      <header className="bg-slate-900/95 border-b border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+      <header
+        style={{ paddingTop: 'max(env(safe-area-inset-top, 12px), 12px)' }}
+        className="bg-slate-900/95 border-b border-slate-800 px-4 sm:px-6 pb-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30"
+      >
         <div className="flex items-center space-x-3">
           <img src={appLogo} alt="ISA Secured PDF" className="w-9 h-9 rounded-xl border border-cyan-500/30 shadow" />
           <div>

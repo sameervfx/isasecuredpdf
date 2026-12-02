@@ -60,6 +60,13 @@ async function kvGet(key: string): Promise<string | null> {
 }
 
 export default async function handler(req: any, res: any) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
   res.setHeader('Content-Type', 'application/json');
 
   if (req.method === 'POST') {
