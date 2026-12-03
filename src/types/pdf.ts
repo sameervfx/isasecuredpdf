@@ -100,6 +100,7 @@ export interface FreehandDrawing {
   color: string;
   thickness: number;
   opacity: number; // 1.0 for Pen, 0.4 for Highlighter
+  isEraser?: boolean; // True when drawn with the Eraser / Whiteout Brush
 }
 
 export interface AcroFormField {

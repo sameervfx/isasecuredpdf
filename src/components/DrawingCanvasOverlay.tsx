@@ -178,6 +178,10 @@ export const DrawingCanvasOverlay: React.FC<DrawingCanvasOverlayProps> = ({
 
   const eraseDrawingsNearPoint = (pt: { x: number; y: number }, radius: number) => {
     for (const d of pageDrawings) {
+      // Never let a new eraser/whiteout stroke delete an earlier eraser/whiteout redaction stroke
+      if (d.isEraser || d.color?.toLowerCase() === '#ffffff' || d.color?.toLowerCase() === '#fff') {
+        continue;
+      }
       for (const p of d.points) {
         const dx = p.x - pt.x;
         const dy = p.y - pt.y;
@@ -523,6 +527,7 @@ export const DrawingCanvasOverlay: React.FC<DrawingCanvasOverlayProps> = ({
           color: isEraser ? eraserColor : isHighlight ? highlightColor : drawColor,
           thickness: isEraser ? eraserThickness : isHighlight ? highlightThickness : thickness,
           opacity: isHighlight ? 0.45 : 1.0,
+          isEraser: isEraser || undefined,
         });
       }
     }

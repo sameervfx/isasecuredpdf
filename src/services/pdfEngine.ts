@@ -157,11 +157,14 @@ export class PDFEngineService {
     let workingBytes = sourceBytes;
 
     // 1b. True Destructive Byte-Level Redaction via MuPDF WASM:
-    // Collect all redaction/whiteout regions and permanently excise underlying PDF text bytes & raster pixels
-    // before pdf-lib draws clean fills or replacement text on top.
+    // Collect ALL redaction/whiteout/opaque-shape regions and permanently excise underlying
+    // PDF text bytes & raster pixels before pdf-lib draws clean fills or replacement text on top.
     const redactionBoxes: { pageIndex: number; x: number; y: number; width: number; height: number }[] = [];
     for (const drawing of state.drawings || []) {
-      const isWhiteout = drawing.color === '#ffffff' || drawing.color?.toLowerCase() === '#fff';
+      const isWhiteout =
+        Boolean(drawing.isEraser) ||
+        drawing.color === '#ffffff' ||
+        drawing.color?.toLowerCase() === '#fff';
       if (!isWhiteout || !drawing.points || drawing.points.length < 1) continue;
       let minX = drawing.points[0].x;
       let minY = drawing.points[0].y;
@@ -196,6 +199,21 @@ export class PDFEngineService {
         width: textAnn.width || 320,
         height: textAnn.height || Math.max(estLines * lineHeight, lineHeight),
       });
+    }
+    for (const shape of state.shapes || []) {
+      if (
+        (shape.type === 'rectangle' || shape.type === 'oval') &&
+        shape.fillColor &&
+        shape.fillColor !== 'transparent'
+      ) {
+        redactionBoxes.push({
+          pageIndex: shape.pageIndex,
+          x: shape.x,
+          y: shape.y,
+          width: shape.width,
+          height: shape.height,
+        });
+      }
     }
     if (redactionBoxes.length > 0) {
       try {
@@ -339,7 +357,10 @@ export class PDFEngineService {
 
       const targetPage = pdfDoc.getPage(drawing.pageIndex);
       const { height: pageH } = targetPage.getSize();
-      const isWhiteout = drawing.color === '#ffffff' || drawing.color?.toLowerCase() === '#fff';
+      const isWhiteout =
+        Boolean(drawing.isEraser) ||
+        drawing.color === '#ffffff' ||
+        drawing.color?.toLowerCase() === '#fff';
       const strokeThickness = drawing.thickness || 8;
 
       if (isWhiteout) {
@@ -366,7 +387,7 @@ export class PDFEngineService {
           y: pageH - rectY - rectH,
           width: rectW,
           height: rectH,
-          color: rgb(1, 1, 1),
+          color: drawing.color ? parseHexColor(drawing.color) : rgb(1, 1, 1),
           borderWidth: 0,
         });
       } else {
