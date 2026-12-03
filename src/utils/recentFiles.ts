@@ -1,3 +1,5 @@
+import { IS_ENTERPRISE_OFFLINE } from '../config/runtimeConfig';
+
 export interface RecentFileItem {
   id: string;
   name: string;
@@ -10,6 +12,7 @@ const RECENT_FILES_KEY = 'isa_pdf_recent_files_v1';
 const MAX_RECENT_FILES = 8;
 
 export const getRecentFiles = (): RecentFileItem[] => {
+  if (IS_ENTERPRISE_OFFLINE) return [];
   try {
     const raw = localStorage.getItem(RECENT_FILES_KEY);
     if (!raw) return [];
@@ -21,6 +24,8 @@ export const getRecentFiles = (): RecentFileItem[] => {
 };
 
 export const addRecentFile = (name: string, dataUrl?: string, filePath?: string) => {
+  // Enterprise Offline mode: zero disk persistence of file names, paths, or document bytes
+  if (IS_ENTERPRISE_OFFLINE) return [];
   try {
     const current = getRecentFiles();
     const filtered = current.filter((f) => f.name !== name && (!filePath || f.filePath !== filePath));

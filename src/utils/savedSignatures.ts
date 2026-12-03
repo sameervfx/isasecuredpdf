@@ -1,3 +1,5 @@
+import { IS_ENTERPRISE_OFFLINE } from '../config/runtimeConfig';
+
 export interface SavedSignature {
   id: string;
   dataUrl: string;
@@ -5,8 +7,10 @@ export interface SavedSignature {
 }
 
 const STORAGE_KEY = 'isa_saved_signatures_v1';
+let sessionSignatures: SavedSignature[] = [];
 
 export function getSavedSignatures(): SavedSignature[] {
+  if (IS_ENTERPRISE_OFFLINE) return [...sessionSignatures];
   try {
     const json = localStorage.getItem(STORAGE_KEY);
     if (!json) return [];
@@ -30,6 +34,11 @@ export function saveSignatureToStorage(dataUrl: string): SavedSignature[] {
     };
 
     const updated = [newItem, ...list].slice(0, 10); // Keep top 10
+    if (IS_ENTERPRISE_OFFLINE) {
+      // Ephemeral RAM-only signature storage for current session; zero disk writes
+      sessionSignatures = updated;
+      return [...sessionSignatures];
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     return updated;
   } catch (e) {
@@ -42,6 +51,10 @@ export function deleteSavedSignature(id: string): SavedSignature[] {
   try {
     const list = getSavedSignatures();
     const updated = list.filter((s) => s.id !== id);
+    if (IS_ENTERPRISE_OFFLINE) {
+      sessionSignatures = updated;
+      return [...sessionSignatures];
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     return updated;
   } catch (e) {

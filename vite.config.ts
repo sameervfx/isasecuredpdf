@@ -237,12 +237,38 @@ function isaSignDevRelayPlugin(env: Record<string, string>): Plugin {
   };
 }
 
+function enterpriseOfflineHtmlPlugin(isEnterpriseOffline: boolean): Plugin {
+  return {
+    name: 'enterprise-offline-html-hardening',
+    transformIndexHtml(html) {
+      if (!isEnterpriseOffline) return html;
+      let cleaned = html;
+      // 1. Strip Google Analytics 4 (external script + inline gtag init)
+      cleaned = cleaned.replace(/<!--\s*Google Analytics 4[\s\S]*?<\/script>\s*<script>[\s\S]*?G-N5PQZTXWDZ[\s\S]*?<\/script>/gi, '');
+      cleaned = cleaned.replace(/<script[^>]*googletagmanager\.com[^>]*><\/script>/gi, '');
+      // 2. Strip LemonSqueezy external payment script
+      cleaned = cleaned.replace(/<script[^>]*lemonsqueezy\.com[^>]*><\/script>/gi, '');
+      // 3. Strip external Google Fonts links (local @fontsource + system fonts used offline)
+      cleaned = cleaned.replace(/<link[^>]*fonts\.googleapis\.com[^>]*>/gi, '');
+      cleaned = cleaned.replace(/<link[^>]*fonts\.gstatic\.com[^>]*>/gi, '');
+      // 4. Inject strict air-gapped Content-Security-Policy meta tag
+      const cspMeta = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';" />`;
+      cleaned = cleaned.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    ${cspMeta}`);
+      return cleaned;
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const isEnterpriseOffline =
+    process.env.VITE_ENTERPRISE_OFFLINE === 'true' ||
+    env.VITE_ENTERPRISE_OFFLINE === 'true';
   return {
   plugins: [
     react(),
-    isaSignDevRelayPlugin(env),
+    enterpriseOfflineHtmlPlugin(isEnterpriseOffline),
+    ...(!isEnterpriseOffline ? [isaSignDevRelayPlugin(env)] : []),
     {
       name: 'mupdf-browser-stub',
       resolveId(id) {

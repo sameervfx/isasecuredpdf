@@ -13,10 +13,10 @@ exports.default = async function(context) {
     await rcedit(exePath, {
       icon: iconPath,
       'version-string': {
-        ProductName: 'ISASecuredPDF Suite',
-        FileDescription: 'ISASecuredPDF Suite - Best Free PDF Editor & Converter (100% Client-Side)',
-        CompanyName: 'ISASecuredPDF',
-        LegalCopyright: 'Copyright © 2026 ISASecuredPDF',
+        ProductName: 'ISA Secured PDF Enterprise',
+        FileDescription: 'ISA Secured PDF — 100% Local Offline Desktop PDF Editor',
+        CompanyName: '9476-7449 Quebec Inc. (ISA Secured PDF)',
+        LegalCopyright: 'Copyright © 2026 9476-7449 Quebec Inc.',
       }
     });
     console.log('[afterPack] Successfully stamped executable with official icon!');

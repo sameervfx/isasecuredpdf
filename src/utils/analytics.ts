@@ -1,12 +1,16 @@
+import { IS_ENTERPRISE_OFFLINE } from '../config/runtimeConfig';
+
 /**
  * Lightweight anonymous UI event tracking helper.
  * ZERO data logging: Tracks only UI action names (e.g. page views, button clicks).
  * Never logs or sends file names, form entries, or document buffers.
+ * Completely disabled (no-op) in Enterprise Offline Desktop builds.
  */
 export const trackEvent = (
   eventName: 'pdf_loaded' | 'export_downloaded' | 'pricing_checkout_clicked' | 'export_save_phone' | 'export_shared',
   details?: string
 ) => {
+  if (IS_ENTERPRISE_OFFLINE) return;
   try {
     if (typeof window !== 'undefined') {
       // Google Analytics / Plausible / PostHog window hook

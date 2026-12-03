@@ -1,17 +1,33 @@
 process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true';
 
-const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
 // Set Windows App UserModelID for taskbar & default app association
 app.setAppUserModelId('com.isasecuredpdf.app');
 
-// Fix Chromium GPU Shader Cache access denied lock on Windows
+// Fix Chromium GPU Shader Cache access denied lock on Windows & minimize disk caching
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
 app.commandLine.appendSwitch('disable-gpu-program-cache');
+app.commandLine.appendSwitch('disk-cache-size', '1');
+app.commandLine.appendSwitch('media-cache-size', '1');
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+const createdTempPrintFiles = new Set();
+
+function cleanupTempPrintFiles() {
+  for (const tmpPath of createdTempPrintFiles) {
+    try {
+      if (fs.existsSync(tmpPath)) {
+        fs.unlinkSync(tmpPath);
+      }
+    } catch {
+      // Ignore if file is still locked by external viewer
+    }
+  }
+  createdTempPrintFiles.clear();
+}
 
 let mainWindow = null;
 let pendingPdfPayload = null;
@@ -79,14 +95,38 @@ let server = null;
 let serverUrl = null;
 
 function startLocalServer(distDir) {
+  const resolvedDistDir = path.resolve(distDir);
   return new Promise((resolve) => {
+    let boundPort = 0;
     server = http.createServer((req, res) => {
-      let reqPath = decodeURIComponent(req.url.split('?')[0]);
+      // Strict Host header validation to prevent localhost DNS rebinding attacks
+      const reqHost = String(req.headers.host || '').toLowerCase();
+      if (boundPort && reqHost !== `127.0.0.1:${boundPort}`) {
+        res.writeHead(403, { 'Content-Type': 'text/plain' });
+        res.end('Forbidden');
+        return;
+      }
+
+      let reqPath = '/';
+      try {
+        reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      } catch {
+        res.writeHead(400);
+        res.end();
+        return;
+      }
       if (reqPath === '/') reqPath = '/index.html';
-      let filePath = path.join(distDir, reqPath);
+
+      // Strict path-traversal containment inside packaged dist directory
+      let filePath = path.resolve(resolvedDistDir, '.' + reqPath);
+      if (!filePath.startsWith(resolvedDistDir)) {
+        res.writeHead(403);
+        res.end();
+        return;
+      }
 
       if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(distDir, 'index.html');
+        filePath = path.join(resolvedDistDir, 'index.html');
       }
 
       const ext = path.extname(filePath).toLowerCase();
@@ -102,13 +142,23 @@ function startLocalServer(distDir) {
         '.svg': 'image/svg+xml',
         '.ico': 'image/x-icon',
         '.wasm': 'application/wasm',
+        '.woff': 'font/woff',
+        '.woff2': 'font/woff2',
         '.pdf': 'application/pdf',
       };
 
       const contentType = mimeTypes[ext] || 'application/octet-stream';
+      const securityHeaders = {
+        'Content-Type': contentType,
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Cache-Control': 'no-store',
+        'Content-Security-Policy':
+          "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';",
+      };
       try {
         const stream = fs.createReadStream(filePath);
-        res.writeHead(200, { 'Content-Type': contentType });
+        res.writeHead(200, securityHeaders);
         stream.pipe(res);
       } catch (err) {
         res.writeHead(404);
@@ -117,11 +167,32 @@ function startLocalServer(distDir) {
     });
 
     server.listen(0, '127.0.0.1', () => {
-      const port = server.address().port;
-      serverUrl = `http://127.0.0.1:${port}`;
+      boundPort = server.address().port;
+      serverUrl = `http://127.0.0.1:${boundPort}`;
       console.log('Embedded Local Server running at:', serverUrl);
       resolve(serverUrl);
     });
+  });
+}
+
+function installAirGapNetworkFirewall(allowedOrigin) {
+  if (!session.defaultSession) return;
+  // Hard Chromium network-layer enforcement: drop 100% of external HTTP/HTTPS/WS/FTP requests
+  session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+    const url = details.url || '';
+    if (
+      url.startsWith(allowedOrigin + '/') ||
+      url === allowedOrigin ||
+      url.startsWith('data:') ||
+      url.startsWith('blob:') ||
+      url.startsWith('file:') ||
+      url.startsWith('devtools:')
+    ) {
+      callback({ cancel: false });
+      return;
+    }
+    console.warn('[Air-Gap Firewall] Blocked outbound request:', url);
+    callback({ cancel: true });
   });
 }
 
@@ -139,8 +210,10 @@ async function createWindow() {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
     },
     show: true,
   });
@@ -164,18 +237,33 @@ async function createWindow() {
     mainWindow.loadURL('http://localhost:3000').catch(async () => {
       const distDir = path.join(app.getAppPath(), 'dist');
       const url = await startLocalServer(distDir);
+      installAirGapNetworkFirewall(url);
       mainWindow.loadURL(url);
     });
   } else {
     const distDir = path.join(app.getAppPath(), 'dist');
     const url = await startLocalServer(distDir);
+    installAirGapNetworkFirewall(url);
     mainWindow.loadURL(url);
   }
 
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+  // Block all renderer-initiated popups and arbitrary external URL launches
+  mainWindow.webContents.setWindowOpenHandler(() => {
     return { action: 'deny' };
   });
+
+  // Prevent navigation or redirection away from the embedded local loopback server
+  const blockExternalNav = (event, targetUrl) => {
+    if (serverUrl && targetUrl && (targetUrl.startsWith(serverUrl + '/') || targetUrl === serverUrl)) {
+      return;
+    }
+    if (isDev && targetUrl && targetUrl.startsWith('http://localhost:')) {
+      return;
+    }
+    event.preventDefault();
+  };
+  mainWindow.webContents.on('will-navigate', blockExternalNav);
+  mainWindow.webContents.on('will-redirect', blockExternalNav);
 
   // Global F11 & Escape Fullscreen handling on Windows/Mac, block DevTools F12 in production
   mainWindow.webContents.on('before-input-event', (event, input) => {
@@ -325,14 +413,14 @@ function buildMenu() {
         },
         { type: 'separator' },
         {
-          label: 'About ISASecuredPDF Suite',
+          label: 'About ISA Secured PDF',
           click() {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
-              title: 'About ISASecuredPDF Suite',
-              message: `ISASecuredPDF Suite v${app.getVersion()}`,
+              title: 'About ISA Secured PDF',
+              message: `ISA Secured PDF — Enterprise Offline Desktop v${app.getVersion()}`,
               detail:
-                '100% Client-Side On-Device PDF Suite.\nZero data is ever transmitted to external servers.\n\nCustomer Support: support@isasecuredpdf.com\nWebsite: https://isasecuredpdf.com',
+                'Publisher: 9476-7449 Quebec Inc. (d/b/a ISA Secured PDF)\n100% Local Offline PDF Editor — Zero Cloud Uploads, Zero Telemetry.\n\nSecurity & Support: admin@isasecuredpdf.com\nWebsite: https://www.isasecuredpdf.com',
               buttons: ['OK'],
               icon: path.join(__dirname, 'icon.png'),
             });
@@ -445,6 +533,7 @@ ipcMain.handle('open-pdf-in-system-viewer', async (_event, base64Data, fileName)
     const safeName = (fileName || 'document.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
     const filePath = path.join(tempDir, `print_preview_${Date.now()}_${safeName}`);
     fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
+    createdTempPrintFiles.add(filePath);
     await shell.openPath(filePath);
     return { success: true, filePath };
   } catch (err) {
@@ -461,6 +550,14 @@ app.whenReady().then(() => {
   });
 });
 
+app.on('before-quit', () => {
+  cleanupTempPrintFiles();
+  try {
+    session.defaultSession?.clearCache().catch(() => {});
+  } catch {}
+});
+
 app.on('window-all-closed', () => {
+  cleanupTempPrintFiles();
   if (process.platform !== 'darwin') app.quit();
 });

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { IS_ENTERPRISE_OFFLINE } from '../config/runtimeConfig';
 import { 
   X, Camera, RefreshCw, Trash2, Check, Download, Image as ImageIcon, Sparkles, Sliders, 
   ShieldCheck, ArrowRight, RotateCw, QrCode, Smartphone, Crop, Scissors, Wand2, Maximize2, 
@@ -2250,9 +2251,11 @@ export const ScanModal: React.FC<ScanModalProps> = ({
 
   if (!isOpen) return null;
 
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
-    qrScanUrl
-  )}&color=06b6d4&bgbw=0f172a`;
+  const qrImageUrl = IS_ENTERPRISE_OFFLINE
+    ? ''
+    : `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
+        qrScanUrl
+      )}&color=06b6d4&bgbw=0f172a`;
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-slate-100 w-screen h-screen overflow-hidden animate-fadeIn select-none">
@@ -2369,7 +2372,13 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                 </div>
 
                 <div className="p-4 bg-slate-950 border-2 border-cyan-500/40 rounded-2xl shadow-2xl inline-block ring-4 ring-cyan-500/10">
-                  <img src={qrImageUrl} alt="Scan QR" className="w-48 h-48 sm:w-56 sm:h-56 object-contain" />
+                  {IS_ENTERPRISE_OFFLINE || !qrImageUrl ? (
+                    <div className="w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center text-xs text-slate-400 px-4">
+                      Wireless phone QR sync is disabled in Enterprise Offline Air-Gapped Mode. Use local camera or import image files directly.
+                    </div>
+                  ) : (
+                    <img src={qrImageUrl} alt="Scan QR" className="w-48 h-48 sm:w-56 sm:h-56 object-contain" />
+                  )}
                 </div>
               </div>
             )}

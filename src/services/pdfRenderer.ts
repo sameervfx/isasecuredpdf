@@ -61,6 +61,8 @@ export class PDFRendererService {
       data: copyData,
       password,
       verbosity: VerbosityLevel.ERRORS,
+      // Mitigates CVE-2024-4367 (GHSA-wgrm-67xf-hhpq): disables Function()/eval() in PDF font evaluators
+      isEvalSupported: false,
     });
     // Explicitly handle onPassword callback to prevent pdf.js from invoking window.prompt()
     loadingTask.onPassword = (updatePassword: any, reason: number) => {

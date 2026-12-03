@@ -138,7 +138,6 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
       const authorizedKeys = new Set([
         'ISA-MASTER-9842-7719-VIP',
         'ISA-OWNER-8841-K992-VIP',
-        'PARAZA-VIP-2026-X89K',
         'FAMILY2026',
       ]);
 

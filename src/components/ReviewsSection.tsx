@@ -14,7 +14,7 @@ interface ReviewsSectionProps {
 interface Testimonial {
   name: string;
   role: string;
-  source: 'linkedin' | 'playstore';
+  source: 'linkedin' | 'playstore' | 'appstore';
   device?: string;
   stars: number;
   highlight: string;
@@ -198,6 +198,42 @@ const TESTIMONIALS: Testimonial[] = [
     verified: true,
     avatarBg: 'from-violet-600 to-purple-700',
     initials: 'FA'
+  },
+  {
+    name: 'Mariyam Ehtisham',
+    role: 'Verified App Store Review',
+    device: 'iOS · Canada (v1.7.5)',
+    source: 'appstore',
+    stars: 5,
+    highlight: 'Ad free pdf editor & scanner',
+    quote: 'I was searching for a ad free pdf editor and found this. Clearly mentioned about the free pages. I love the developers transparency and smooth editing tools.',
+    verified: true,
+    avatarBg: 'from-cyan-500 to-blue-600',
+    initials: 'ME'
+  },
+  {
+    name: 'dwivediamit84',
+    role: 'Verified App Store Review',
+    device: 'iOS · India (v1.7.5)',
+    source: 'appstore',
+    stars: 5,
+    highlight: 'One word fantastic',
+    quote: 'The app is extremely user-friendly and convenient, and its security features are truly unmatched.',
+    verified: true,
+    avatarBg: 'from-indigo-500 to-violet-600',
+    initials: 'DA'
+  },
+  {
+    name: 'Thanks and the developer',
+    role: 'Verified App Store Review',
+    device: 'iOS · India (v1.7.1)',
+    source: 'appstore',
+    stars: 5,
+    highlight: 'Review for app developer',
+    quote: 'The app is very nice, thank you developer for making my work so easy and secure',
+    verified: true,
+    avatarBg: 'from-teal-500 to-emerald-600',
+    initials: 'TD'
   }
 ];
 
@@ -213,7 +249,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
 
   const filteredTestimonials = TESTIMONIALS.filter((item) => {
     if (filter === 'enterprise') return item.source === 'linkedin';
-    if (filter === 'playstore') return item.source === 'playstore';
+    if (filter === 'playstore') return item.source === 'playstore' || item.source === 'appstore';
     return true;
   });
 
@@ -251,7 +287,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             <div className={`p-4 rounded-2xl ${cardBgClass} border border-emerald-500/30 shadow-md flex flex-col items-center justify-center text-center`}>
               <div className="w-full flex items-center justify-center text-emerald-400 mb-1.5">
                 <Award className="w-4 h-4 shrink-0 mr-1.5" />
-                <span className="text-xl sm:text-2xl font-black text-white tracking-tight leading-none">20 of 20</span>
+                <span className="text-xl sm:text-2xl font-black text-white tracking-tight leading-none">23 of 23</span>
                 <span className="w-4 h-4 shrink-0 ml-1.5 opacity-0 pointer-events-none select-none aria-hidden" aria-hidden="true" />
               </div>
               <span className="text-[11px] font-bold text-emerald-300">100% 5-Star Ratings</span>
@@ -354,6 +390,10 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
                     <span className="p-1.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-lg flex-shrink-0" title="Verified LinkedIn Connection">
                       <Linkedin className="w-4 h-4" />
                     </span>
+                  ) : t.source === 'appstore' ? (
+                    <span className="p-1.5 bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded-lg flex-shrink-0" title="Verified Apple App Store Review">
+                      <Smartphone className="w-4 h-4" />
+                    </span>
                   ) : (
                     <span className="p-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg flex-shrink-0" title="Verified Google Play Review">
                       <Smartphone className="w-4 h-4" />
@@ -383,7 +423,13 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
               <div className="mt-5 pt-3 border-t border-slate-800/40 flex items-center justify-between text-[10px] text-slate-500">
                 <span>{t.device ? `Device: ${t.device}` : 'Enterprise Endorsement'}</span>
                 <span className="font-semibold text-slate-400">
-                  {t.source === 'linkedin' ? 'LinkedIn Verified' : isIOSPlatform() ? 'Verified Store Review' : 'Google Play 5.0 ★'}
+                  {t.source === 'linkedin'
+                    ? 'LinkedIn Verified'
+                    : t.source === 'appstore'
+                    ? 'App Store 5.0 ★'
+                    : isIOSPlatform()
+                    ? 'Verified Store Review'
+                    : 'Google Play 5.0 ★'}
                 </span>
               </div>
             </div>

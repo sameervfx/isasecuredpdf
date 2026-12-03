@@ -13,7 +13,9 @@
     "preview": "vite preview",
     "electron:dev": "set NODE_ENV=development && electron .",
     "electron:build": "vite build && npx electron-builder --win",
-    "electron:build:dir": "vite build && npx electron-builder --win dir"
+    "electron:build:dir": "vite build && npx electron-builder --win dir",
+    "electron:build:enterprise": "set VITE_ENTERPRISE_OFFLINE=true&& npx vite build && npx electron-builder --win",
+    "electron:build:enterprise:dir": "set VITE_ENTERPRISE_OFFLINE=true&& npx vite build && npx electron-builder --win dir"
   },
   "build": {
     "appId": "com.isasecuredpdf.app",

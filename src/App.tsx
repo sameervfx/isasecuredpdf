@@ -16,6 +16,8 @@ import { ExportSaveModal } from './components/ExportSaveModal';
 import { checkAndConsumeMonthlyQuota, canUseMonthlyQuotaFeature, FREE_MONTHLY_DOC_LIMIT } from './utils/monthlyUsageLimit';
 import { isNativeMobileApp, isIOSPlatform } from './utils/platform';
 import { scheduleWelcomeNotificationOnce, cancelWelcomeNotification } from './utils/welcomeNotification';
+import { IS_ENTERPRISE_OFFLINE } from './config/runtimeConfig';
+import { zeroizeBuffer } from './services/securityService';
 
 // Resilient lazy loader: automatically recovers once if a live deploy replaced chunk hashes
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -55,17 +57,31 @@ const WatermarkModal = lazyWithRetry(() => import('./components/WatermarkModal')
 const PremiumExportModal = lazyWithRetry(() => import('./components/PremiumExportModal').then(m => ({ default: m.PremiumExportModal })));
 const ThemeModal = lazyWithRetry(() => import('./components/ThemeModal').then(m => ({ default: m.ThemeModal })));
 const UserGuideModal = lazyWithRetry(() => import('./components/UserGuideModal').then(m => ({ default: m.UserGuideModal })));
-const HelcimCheckoutModal = lazyWithRetry(() => import('./components/HelcimCheckoutModal').then(m => ({ default: m.HelcimCheckoutModal })));
+const HelcimCheckoutModal = IS_ENTERPRISE_OFFLINE
+  ? null
+  : lazyWithRetry(() => import('./components/HelcimCheckoutModal').then(m => ({ default: m.HelcimCheckoutModal })));
 import { PasswordModal } from './components/PasswordModal';
 import { CompressModal } from './components/CompressModal';
 import { ScanModal } from './components/ScanModal';
-const AppDownloadModal = lazyWithRetry(() => import('./components/AppDownloadModal').then(m => ({ default: m.AppDownloadModal })));
-const ReviewModal = lazyWithRetry(() => import('./components/ReviewModal').then(m => ({ default: m.ReviewModal })));
+const AppDownloadModal = IS_ENTERPRISE_OFFLINE
+  ? null
+  : lazyWithRetry(() => import('./components/AppDownloadModal').then(m => ({ default: m.AppDownloadModal })));
+const ReviewModal = IS_ENTERPRISE_OFFLINE
+  ? null
+  : lazyWithRetry(() => import('./components/ReviewModal').then(m => ({ default: m.ReviewModal })));
 const PrintPreviewModal = lazyWithRetry(() => import('./components/PrintPreviewModal').then(m => ({ default: m.PrintPreviewModal })));
-const ISASignModal = lazyWithRetry(() => import('./components/ISASignModal').then(m => ({ default: m.ISASignModal })));
-const ISASignStudio = lazyWithRetry(() => import('./components/ISASignStudio').then(m => ({ default: m.ISASignStudio })));
-const ISASignLandingPage = lazyWithRetry(() => import('./pages/ISASignLandingPage').then(m => ({ default: m.ISASignLandingPage })));
-const ISASignRecipientView = lazyWithRetry(() => import('./components/ISASignRecipientView').then(m => ({ default: m.ISASignRecipientView })));
+const ISASignModal = IS_ENTERPRISE_OFFLINE
+  ? null
+  : lazyWithRetry(() => import('./components/ISASignModal').then(m => ({ default: m.ISASignModal })));
+const ISASignStudio = IS_ENTERPRISE_OFFLINE
+  ? null
+  : lazyWithRetry(() => import('./components/ISASignStudio').then(m => ({ default: m.ISASignStudio })));
+const ISASignLandingPage = IS_ENTERPRISE_OFFLINE
+  ? null
+  : lazyWithRetry(() => import('./pages/ISASignLandingPage').then(m => ({ default: m.ISASignLandingPage })));
+const ISASignRecipientView = IS_ENTERPRISE_OFFLINE
+  ? null
+  : lazyWithRetry(() => import('./components/ISASignRecipientView').then(m => ({ default: m.ISASignRecipientView })));
 import { parseSigningHash } from './lib/crypto/isaEnvelopeCrypto';
 import './types/electron.d';
 import {
@@ -185,11 +201,11 @@ export const App: React.FC = () => {
   const [storageToastMessage, setStorageToastMessage] = useState<string | null>(null);
   const [showFeedbackPrompt, setShowFeedbackPrompt] = useState<boolean>(false);
   const [isProActive, setIsProActive] = useState<boolean>(
-    () => localStorage.getItem('isa_pro_active') === 'true'
+    () => IS_ENTERPRISE_OFFLINE || localStorage.getItem('isa_pro_active') === 'true'
   );
 
   const [themePreset, setThemePreset] = useState<ThemePreset>(
-    () => (localStorage.getItem('isa_theme_preset') as ThemePreset) || 'cyan'
+    () => (IS_ENTERPRISE_OFFLINE ? 'cyan' : ((localStorage.getItem('isa_theme_preset') as ThemePreset) || 'cyan'))
   );
   const activeTheme = getActiveTheme(themePreset);
 
@@ -207,6 +223,7 @@ export const App: React.FC = () => {
 
   // Smart Review Trigger for first PDF Export/Save/Sign/Scan (never interrupts on render)
   const handleTriggerReview = useCallback((reason: 'render' | 'export') => {
+    if (IS_ENTERPRISE_OFFLINE || IS_ELECTRON) return;
     const hasRated = localStorage.getItem('isa_has_rated');
     if (hasRated === 'true') return;
 
@@ -239,6 +256,7 @@ export const App: React.FC = () => {
 
   // 7-Day Free Trial Expiration Evaluator (Runs on App Load & 8th Day Interruption)
   useEffect(() => {
+    if (IS_ENTERPRISE_OFFLINE) return;
     try {
       const isPaid = localStorage.getItem('isa_pro_active') === 'true';
       if (isPaid) return;
@@ -264,6 +282,7 @@ export const App: React.FC = () => {
 
   // Helcim Payment Redirect Listener & Mode Reset / Tester Unlock
   useEffect(() => {
+    if (IS_ENTERPRISE_OFFLINE) return;
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const modeVal = urlParams.get('mode') || urlParams.get('reset') || urlParams.get('vip') || urlParams.get('demo');
@@ -715,6 +734,10 @@ export const App: React.FC = () => {
   };
 
   const handleCloseDocument = () => {
+    // Zero-fill active PDF document buffer & print preview buffer prior to deallocation
+    zeroizeBuffer(docState.fileBytes);
+    zeroizeBuffer(printPreviewPdfBytes);
+    setPrintPreviewPdfBytes(null);
     setDocState(EMPTY_STATE);
     setCurrentPage(1);
     setZoom(1.0); // Reset zoom state to default whenever a document is closed and re-opened
@@ -1558,7 +1581,7 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  if (activeSigningRoute) {
+  if (!IS_ENTERPRISE_OFFLINE && activeSigningRoute && ISASignRecipientView) {
     return (
       <Suspense fallback={null}>
         <ISASignRecipientView
@@ -1573,7 +1596,7 @@ export const App: React.FC = () => {
     );
   }
 
-  if (isISASignStudioOpen) {
+  if (!IS_ENTERPRISE_OFFLINE && isISASignStudioOpen && ISASignStudio) {
     return (
       <Suspense fallback={null}>
         <ISASignStudio
@@ -1594,7 +1617,7 @@ export const App: React.FC = () => {
     );
   }
 
-  if (isISASignLandingOpen) {
+  if (!IS_ENTERPRISE_OFFLINE && isISASignLandingOpen && ISASignLandingPage) {
     return (
       <Suspense fallback={null}>
         <ISASignLandingPage
@@ -1608,7 +1631,7 @@ export const App: React.FC = () => {
     );
   }
 
-  if (currentView === 'landing' && !IS_ELECTRON) {
+  if (!IS_ENTERPRISE_OFFLINE && currentView === 'landing' && !IS_ELECTRON) {
     return (
       <Suspense fallback={null}>
         <input
@@ -1647,7 +1670,7 @@ export const App: React.FC = () => {
             }}
           />
         )}
-        {isHelcimCheckoutOpen && (
+        {!IS_ENTERPRISE_OFFLINE && isHelcimCheckoutOpen && HelcimCheckoutModal && (
           <HelcimCheckoutModal
             isOpen={isHelcimCheckoutOpen}
             initialPlan={checkoutPlan}
@@ -1684,7 +1707,7 @@ export const App: React.FC = () => {
             onClose={() => setIsUserGuideModalOpen(false)}
           />
         )}
-        {!IS_ELECTRON && typeof window !== 'undefined' && window.location.protocol !== 'file:' && isReviewModalOpen && (
+        {!IS_ENTERPRISE_OFFLINE && !IS_ELECTRON && typeof window !== 'undefined' && window.location.protocol !== 'file:' && isReviewModalOpen && ReviewModal && (
           <ReviewModal
             isOpen={isReviewModalOpen}
             onClose={() => setIsReviewModalOpen(false)}
@@ -1718,7 +1741,7 @@ export const App: React.FC = () => {
           onGoToLandingPage={IS_ELECTRON ? undefined : () => setCurrentView('landing')}
           onCloseDocument={handleCloseDocument}
           isProActive={isProActive}
-          onOpenCheckout={() => handleOpenCheckout()}
+          onOpenCheckout={IS_ENTERPRISE_OFFLINE ? undefined : () => handleOpenCheckout()}
           onUndo={handleUndo}
           onRedo={handleRedo}
           canUndo={canUndo}
@@ -1734,10 +1757,14 @@ export const App: React.FC = () => {
           onOpenFile={handleOpenFile}
           onLoadSample={handleLoadSample}
           onOpenSignatureModal={handleOpenSignatureModal}
-          onOpenISASign={(tab = 'send') => {
-            setIsaSignStudioTab(tab === 'verify' ? 'verify' : 'home');
-            setIsISASignStudioOpen(true);
-          }}
+          onOpenISASign={
+            IS_ENTERPRISE_OFFLINE
+              ? undefined
+              : (tab = 'send') => {
+                  setIsaSignStudioTab(tab === 'verify' ? 'verify' : 'home');
+                  setIsISASignStudioOpen(true);
+                }
+          }
           onOpenWatermarkModal={() => setIsWatermarkModalOpen(true)}
           onOpenPageManager={() => setIsPageManagerOpen(true)}
           onOpenCreateModal={() => setIsCreateModalOpen(true)}
@@ -1939,22 +1966,24 @@ export const App: React.FC = () => {
         onOpenCheckout={handleOpenCheckout}
       />
 
-      {/* ISA Sign (DocuSign-Style Send & Verify Seal) */}
-      <ISASignModal
-        isOpen={isISASignModalOpen}
-        onClose={() => setIsISASignModalOpen(false)}
-        initialTab={isaSignTab}
-        pdfBytes={docState.fileBytes}
-        documentTitle={docState.fileName || 'Document.pdf'}
-        onOpenSigningUrl={(signingUrl) => {
-          const hashIdx = signingUrl.indexOf('#');
-          if (hashIdx !== -1) {
-            const hash = signingUrl.slice(hashIdx);
-            window.location.hash = hash;
-            setActiveSigningRoute(parseSigningHash(hash));
-          }
-        }}
-      />
+      {/* ISA Sign (DocuSign-Style Send & Verify Seal — Excluded in Enterprise Offline Build) */}
+      {!IS_ENTERPRISE_OFFLINE && ISASignModal && (
+        <ISASignModal
+          isOpen={isISASignModalOpen}
+          onClose={() => setIsISASignModalOpen(false)}
+          initialTab={isaSignTab}
+          pdfBytes={docState.fileBytes}
+          documentTitle={docState.fileName || 'Document.pdf'}
+          onOpenSigningUrl={(signingUrl) => {
+            const hashIdx = signingUrl.indexOf('#');
+            if (hashIdx !== -1) {
+              const hash = signingUrl.slice(hashIdx);
+              window.location.hash = hash;
+              setActiveSigningRoute(parseSigningHash(hash));
+            }
+          }}
+        />
+      )}
 
       {/* Page Manager Grid Modal */}
       <PageManagerModal
@@ -2035,17 +2064,19 @@ export const App: React.FC = () => {
         onOpenCheckout={handleOpenCheckout}
       />
 
-      {/* Helcim Checkout & License Key Modal */}
-      <HelcimCheckoutModal
-        isOpen={isHelcimCheckoutOpen}
-        initialPlan={checkoutPlan}
-        onClose={() => setIsHelcimCheckoutOpen(false)}
-        onPaymentSuccess={(plan) => {
-          localStorage.setItem('isa_pro_active', 'true');
-          setIsProActive(true);
-          setShowProWelcomeModal(true);
-        }}
-      />
+      {/* Helcim Checkout & License Key Modal (Excluded in Enterprise Offline Build) */}
+      {!IS_ENTERPRISE_OFFLINE && HelcimCheckoutModal && (
+        <HelcimCheckoutModal
+          isOpen={isHelcimCheckoutOpen}
+          initialPlan={checkoutPlan}
+          onClose={() => setIsHelcimCheckoutOpen(false)}
+          onPaymentSuccess={(plan) => {
+            localStorage.setItem('isa_pro_active', 'true');
+            setIsProActive(true);
+            setShowProWelcomeModal(true);
+          }}
+        />
+      )}
 
       {/* Password Security Modal (Add / Remove Password) */}
       <PasswordModal
@@ -2101,14 +2132,16 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* App & Mobile Download Modal */}
-      <AppDownloadModal
-        isOpen={isAppDownloadModalOpen}
-        onClose={() => setIsAppDownloadModalOpen(false)}
-      />
+      {/* App & Mobile Download Modal (Excluded in Enterprise Offline Build) */}
+      {!IS_ENTERPRISE_OFFLINE && AppDownloadModal && (
+        <AppDownloadModal
+          isOpen={isAppDownloadModalOpen}
+          onClose={() => setIsAppDownloadModalOpen(false)}
+        />
+      )}
 
       {/* Smart In-App & Web 5-Star Review Modal (Strictly Suppressed on Desktop) */}
-      {!IS_ELECTRON && typeof window !== 'undefined' && window.location.protocol !== 'file:' && isReviewModalOpen && (
+      {!IS_ENTERPRISE_OFFLINE && !IS_ELECTRON && typeof window !== 'undefined' && window.location.protocol !== 'file:' && isReviewModalOpen && ReviewModal && (
         <ReviewModal
           isOpen={isReviewModalOpen}
           onClose={() => setIsReviewModalOpen(false)}

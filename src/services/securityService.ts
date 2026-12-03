@@ -44,6 +44,27 @@ export interface CompressionResult {
   savedPercentage: number;
 }
 
+export interface RedactionBox {
+  pageIndex: number;
+  /** Top-left display-space coordinates in PDF points (scale 1.0) */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Overwrites an in-memory Uint8Array buffer with zeroes prior to deallocation.
+ */
+export function zeroizeBuffer(buf: Uint8Array | null | undefined): void {
+  if (!buf || buf.byteLength === 0) return;
+  try {
+    buf.fill(0);
+  } catch {
+    // Ignore detached buffers
+  }
+}
+
 export const securityService = {
   /**
    * Pre-warms the MuPDF WebAssembly engine in the background so Protect/Unlock/Compress are instant
@@ -51,6 +72,69 @@ export const securityService = {
    */
   preload(): void {
     getMuPDF().catch(() => {});
+  },
+
+  /**
+   * Performs true destructive byte-level redaction via MuPDF WASM.
+   * Permanently excises underlying PDF text bytes, glyph operators, and raster pixels
+   * beneath each redaction rectangle and compacts orphaned PDF objects.
+   */
+  async applyPermanentRedactions(
+    pdfBytes: Uint8Array,
+    boxes: RedactionBox[]
+  ): Promise<Uint8Array> {
+    if (!boxes || boxes.length === 0) return pdfBytes;
+
+    const mupdf = await getMuPDF();
+    const doc = mupdf.PDFDocument.openDocument(pdfBytes, 'pdf').asPDF();
+    if (!doc) {
+      throw new Error('Failed to open PDF document for permanent redaction.');
+    }
+
+    const pageCount = doc.countPages();
+    const boxesByPage = new Map<number, RedactionBox[]>();
+    for (const box of boxes) {
+      if (box.pageIndex < 0 || box.pageIndex >= pageCount) continue;
+      if (box.width <= 0 || box.height <= 0) continue;
+      const list = boxesByPage.get(box.pageIndex) || [];
+      list.push(box);
+      boxesByPage.set(box.pageIndex, list);
+    }
+
+    if (boxesByPage.size === 0) return pdfBytes;
+
+    for (const [pageIdx, pageBoxes] of boxesByPage.entries()) {
+      const page = doc.loadPage(pageIdx) as import('mupdf').PDFPage;
+      const bounds = page.getBounds(); // [x0, y0, x1, y1]
+      const ox = bounds[0] || 0;
+      const oy = bounds[1] || 0;
+
+      for (const b of pageBoxes) {
+        const annot = page.createAnnotation('Redact');
+        annot.setRect([
+          ox + b.x,
+          oy + b.y,
+          ox + b.x + b.width,
+          oy + b.y + b.height,
+        ]);
+        annot.update();
+      }
+
+      // black_boxes = false: permanently purge text bytes & raster pixels underneath,
+      // allowing pdf-lib to render the user's chosen whiteout/redaction fill & replacement text cleanly.
+      page.applyRedactions(
+        false,
+        mupdf.PDFPage.REDACT_IMAGE_PIXELS,
+        mupdf.PDFPage.REDACT_LINE_ART_REMOVE_IF_COVERED,
+        mupdf.PDFPage.REDACT_TEXT_REMOVE
+      );
+    }
+
+    const redactedBuf = doc.saveToBuffer('garbage=compact,compress=yes,clean=yes');
+    const rawBytes = redactedBuf.asUint8Array();
+    const cleanBytes = new Uint8Array(rawBytes.length);
+    cleanBytes.set(rawBytes);
+    return cleanBytes;
   },
 
   /**

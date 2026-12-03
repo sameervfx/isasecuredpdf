@@ -155,6 +155,57 @@ export class PDFEngineService {
     // 1. Load original document; if owner-password encrypted (common on bank statements like RBC),
     // strip empty-user-password encryption via MuPDF first so pdf-lib never crashes on encrypted ObjStm refs
     let workingBytes = sourceBytes;
+
+    // 1b. True Destructive Byte-Level Redaction via MuPDF WASM:
+    // Collect all redaction/whiteout regions and permanently excise underlying PDF text bytes & raster pixels
+    // before pdf-lib draws clean fills or replacement text on top.
+    const redactionBoxes: { pageIndex: number; x: number; y: number; width: number; height: number }[] = [];
+    for (const drawing of state.drawings || []) {
+      const isWhiteout = drawing.color === '#ffffff' || drawing.color?.toLowerCase() === '#fff';
+      if (!isWhiteout || !drawing.points || drawing.points.length < 1) continue;
+      let minX = drawing.points[0].x;
+      let minY = drawing.points[0].y;
+      let maxX = drawing.points[0].x;
+      let maxY = drawing.points[0].y;
+      for (const p of drawing.points) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const strokeThickness = drawing.thickness || 8;
+      const padding = strokeThickness / 2;
+      const rectX = Math.max(0, minX - padding);
+      const rectY = Math.max(0, minY - padding);
+      redactionBoxes.push({
+        pageIndex: drawing.pageIndex,
+        x: rectX,
+        y: rectY,
+        width: (maxX - minX) + strokeThickness,
+        height: (maxY - minY) + strokeThickness,
+      });
+    }
+    for (const textAnn of state.textAnnotations || []) {
+      if (!textAnn.isRedact) continue;
+      const lineHeight = textAnn.fontSize * 1.15;
+      const estLines = Math.max(1, (textAnn.text || '').split(/\r?\n/).length);
+      redactionBoxes.push({
+        pageIndex: textAnn.pageIndex,
+        x: textAnn.x,
+        y: textAnn.y,
+        width: textAnn.width || 320,
+        height: textAnn.height || Math.max(estLines * lineHeight, lineHeight),
+      });
+    }
+    if (redactionBoxes.length > 0) {
+      try {
+        const { securityService } = await import('./securityService');
+        workingBytes = await securityService.applyPermanentRedactions(workingBytes, redactionBoxes);
+      } catch (redactErr) {
+        console.warn('MuPDF permanent redaction warning (falling back to overlay):', redactErr);
+      }
+    }
+
     let pdfDoc = await PDFDocument.load(workingBytes, { ignoreEncryption: true });
     if (pdfDoc.isEncrypted && !alreadyNormalized) {
       try {
