@@ -10,7 +10,7 @@
       "has": [
         {
           "type": "host",
-          "value": "pdf-editor-suite.vercel.app"
+          "value": "(?<subdomain>.*)\\.vercel\\.app"
         }
       ],
       "destination": "https://www.isasecuredpdf.com/$1",
@@ -28,6 +28,21 @@
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?<subdomain>.*)\\.vercel\\.app"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [
