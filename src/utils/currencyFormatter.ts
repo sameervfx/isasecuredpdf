@@ -198,6 +198,25 @@ export const SUPPORTED_CURRENCIES: Record<string, CurrencyConfig> = {
   },
 };
 
+const EUROZONE_COUNTRIES = new Set([
+  'AT', 'BE', 'HR', 'CY', 'EE', 'FI', 'FR', 'DE', 'GR', 'IE',
+  'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PT', 'SK', 'SI', 'ES',
+  'AD', 'MC', 'SM', 'VA', 'ME', 'XK',
+]);
+
+export function countryCodeToCurrency(countryCode: string): string {
+  const cc = (countryCode || '').trim().toUpperCase();
+  if (cc === 'IN') return 'INR';
+  if (cc === 'CA') return 'CAD';
+  if (cc === 'GB' || cc === 'UK') return 'GBP';
+  if (cc === 'AU' || cc === 'NZ') return 'AUD';
+  if (EUROZONE_COUNTRIES.has(cc)) return 'EUR';
+  return 'USD';
+}
+
+let cachedGeoCurrency: string | null = null;
+let geoFetchPromise: Promise<string | null> | null = null;
+
 /**
  * Automatically detects the user's local currency based on device locale,
  * browser languages, and timezone (e.g., Canadian timezones -> CAD).
@@ -206,9 +225,14 @@ export function detectUserCurrency(): string {
   if (typeof window === 'undefined') return 'USD';
 
   try {
+    const manualSaved = localStorage.getItem('isa_user_currency_manual');
     const saved = localStorage.getItem('isa_user_currency');
-    if (saved && SUPPORTED_CURRENCIES[saved]) {
+    if (manualSaved === '1' && saved && SUPPORTED_CURRENCIES[saved]) {
       return saved;
+    }
+
+    if (cachedGeoCurrency && SUPPORTED_CURRENCIES[cachedGeoCurrency]) {
+      return cachedGeoCurrency;
     }
 
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
@@ -255,20 +279,24 @@ export function detectUserCurrency(): string {
       return 'GBP';
     }
 
-    // Australia detection
-    if (timeZone.includes('Sydney') || timeZone.includes('Melbourne') || timeZone.includes('Brisbane') || timeZone.includes('Perth') || langStr.includes('-AU')) {
+    // Australia & NZ detection
+    if (
+      timeZone.includes('Sydney') ||
+      timeZone.includes('Melbourne') ||
+      timeZone.includes('Brisbane') ||
+      timeZone.includes('Perth') ||
+      timeZone.includes('Adelaide') ||
+      timeZone.includes('Auckland') ||
+      langStr.includes('-AU') ||
+      langStr.includes('-NZ')
+    ) {
       return 'AUD';
     }
 
-    // Eurozone detection
+    // Full Eurozone detection (all 20 Eurozone countries + language tags)
     if (
-      timeZone.includes('Paris') ||
-      timeZone.includes('Berlin') ||
-      timeZone.includes('Rome') ||
-      timeZone.includes('Madrid') ||
-      timeZone.includes('Amsterdam') ||
-      timeZone.includes('Brussels') ||
-      timeZone.includes('Vienna')
+      /Paris|Berlin|Rome|Milan|Madrid|Amsterdam|Brussels|Vienna|Dublin|Lisbon|Athens|Helsinki|Luxembourg|Bratislava|Ljubljana|Tallinn|Riga|Vilnius|Zagreb|Nicosia|Malta/i.test(timeZone) ||
+      /-(IT|FR|DE|ES|NL|BE|AT|IE|PT|FI|GR|LU|SK|SI|EE|LV|LT|HR|CY|MT)\b/i.test(langStr)
     ) {
       return 'EUR';
     }
@@ -280,11 +308,66 @@ export function detectUserCurrency(): string {
 }
 
 /**
- * Saves user currency choice to localStorage
+ * Resolves the visitor's real IP country currency via same-origin Vercel edge header (/api/geo).
+ * Zero third-party trackers; skipped in Enterprise Offline Desktop, Electron, native apps, and localhost.
+ */
+export async function detectUserCurrencyByIP(): Promise<string> {
+  if (typeof window === 'undefined') return 'USD';
+
+  try {
+    const manualSaved = localStorage.getItem('isa_user_currency_manual');
+    const saved = localStorage.getItem('isa_user_currency');
+    if (manualSaved === '1' && saved && SUPPORTED_CURRENCIES[saved]) {
+      return saved;
+    }
+
+    const isOfflineBuild = import.meta.env?.VITE_ENTERPRISE_OFFLINE === 'true';
+    const isElectron = Boolean((window as any).electronAPI?.isElectron || window.location.protocol === 'file:');
+    const host = window.location.hostname || '';
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '';
+    if (isOfflineBuild || isElectron || isLocal) {
+      return detectUserCurrency();
+    }
+
+    if (cachedGeoCurrency && SUPPORTED_CURRENCIES[cachedGeoCurrency]) {
+      return cachedGeoCurrency;
+    }
+
+    if (!geoFetchPromise) {
+      geoFetchPromise = fetch('/api/geo', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.currency && SUPPORTED_CURRENCIES[data.currency]) {
+            cachedGeoCurrency = data.currency;
+            return cachedGeoCurrency;
+          }
+          if (data?.country) {
+            cachedGeoCurrency = countryCodeToCurrency(data.country);
+            return cachedGeoCurrency;
+          }
+          return null;
+        })
+        .catch(() => null);
+    }
+
+    const geoCurr = await geoFetchPromise;
+    if (geoCurr && SUPPORTED_CURRENCIES[geoCurr]) {
+      return geoCurr;
+    }
+  } catch {
+    // fallback to local detection
+  }
+
+  return detectUserCurrency();
+}
+
+/**
+ * Saves user currency choice to localStorage (explicit manual selection overrides IP auto-detect)
  */
 export function saveUserCurrency(currencyCode: string): void {
   if (SUPPORTED_CURRENCIES[currencyCode]) {
     localStorage.setItem('isa_user_currency', currencyCode);
+    localStorage.setItem('isa_user_currency_manual', '1');
   }
 }
 

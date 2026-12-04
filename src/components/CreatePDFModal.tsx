@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, FilePlus, Check, BookOpen, FileText, Receipt, Shield, Building, Home, Car, FileCheck, Crown, Lock, Sparkles, ShieldCheck } from 'lucide-react';
 import { CreatePDFOptions, TemplateType } from '../utils/blankPdf';
-import { SUPPORTED_CURRENCIES, detectUserCurrency } from '../utils/currencyFormatter';
+import { SUPPORTED_CURRENCIES, detectUserCurrency, detectUserCurrencyByIP } from '../utils/currencyFormatter';
 import { isAndroidPlatform, isNativeMobileApp } from '../utils/platform';
 import { launchNativeGooglePlayBilling } from '../utils/playBilling';
 
@@ -25,15 +25,22 @@ export const CreatePDFModal: React.FC<CreatePDFModalProps> = ({
   const [jurisdiction, setJurisdiction] = useState<'US' | 'CA'>('US');
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [pendingProTemplate, setPendingProTemplate] = useState<TemplateType | null>(null);
-  const [currencyCode, setCurrencyCode] = useState<string>('CAD');
+  const [currencyCode, setCurrencyCode] = useState<string>(() => detectUserCurrency());
 
   useEffect(() => {
     setCurrencyCode(detectUserCurrency());
+    let cancelled = false;
+    detectUserCurrencyByIP().then((ipCurr) => {
+      if (!cancelled && ipCurr && SUPPORTED_CURRENCIES[ipCurr]) {
+        setCurrencyCode(ipCurr);
+      }
+    });
+    return () => { cancelled = true; };
   }, []);
 
   if (!isOpen) return null;
 
-  const currentPricing = SUPPORTED_CURRENCIES[currencyCode] || SUPPORTED_CURRENCIES.CAD;
+  const currentPricing = SUPPORTED_CURRENCIES[currencyCode] || SUPPORTED_CURRENCIES.USD;
 
   const isProActive =
     localStorage.getItem('isasecuredpdf_pro_active') === 'true' ||

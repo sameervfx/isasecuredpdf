@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, CheckCircle2, Zap, Lock, CreditCard, Sparkles, Key, ArrowRight, Check, ExternalLink } from 'lucide-react';
 import { trackEvent } from '../utils/analytics';
-import { SUPPORTED_CURRENCIES, detectUserCurrency, getLocalizedPricing, saveUserCurrency } from '../utils/currencyFormatter';
+import { SUPPORTED_CURRENCIES, detectUserCurrency, detectUserCurrencyByIP, getLocalizedPricing, saveUserCurrency } from '../utils/currencyFormatter';
 import { isIOSPlatform, isNativeMobileApp, isAndroidPlatform } from '../utils/platform';
 import { handleNativePurchase, launchNativeGooglePlayBilling, restoreNativePurchases, PLAY_PRODUCT_IDS, subscribeToPriceUpdates, initPlayStore, PlanType } from '../utils/playBilling';
 
@@ -47,6 +47,20 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
   useEffect(() => {
     const curr = detectUserCurrency();
     setCurrencyCode(curr);
+    let cancelled = false;
+    detectUserCurrencyByIP().then((ipCurr) => {
+      if (!cancelled && ipCurr && SUPPORTED_CURRENCIES[ipCurr]) {
+        setCurrencyCode(ipCurr);
+        if (!isAndroidPlatform() && !isNativeMobileApp() && !isIOSPlatform()) {
+          const p = SUPPORTED_CURRENCIES[ipCurr];
+          setLivePrices({
+            [PLAY_PRODUCT_IDS.monthly]: p.monthly,
+            [PLAY_PRODUCT_IDS.annual]: p.annual,
+            [PLAY_PRODUCT_IDS.lifetime]: p.lifetime,
+          });
+        }
+      }
+    });
     const verifyPlatform = () => {
       if (isAndroidPlatform() || isNativeMobileApp() || isIOSPlatform()) {
         setIsNativeApp(true);
@@ -54,7 +68,10 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
     };
     verifyPlatform();
     const t = setTimeout(verifyPlatform, 200);
-    return () => clearTimeout(t);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, []);
 
   useEffect(() => {

@@ -33,7 +33,7 @@ import {
   Smartphone
 } from 'lucide-react';
 import { ThemePreset, ThemeConfig } from '../utils/themeManager';
-import { SUPPORTED_CURRENCIES, detectUserCurrency } from '../utils/currencyFormatter';
+import { SUPPORTED_CURRENCIES, detectUserCurrency, detectUserCurrencyByIP } from '../utils/currencyFormatter';
 import { isIOSPlatform, isNativeMobileApp, isAndroidPlatform, isNativeStoreApp } from '../utils/platform';
 import { handleNativePurchase, restoreNativePurchases, PLAY_PRODUCT_IDS, subscribeToPriceUpdates, initPlayStore, PlanType } from '../utils/playBilling';
 
@@ -93,6 +93,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   useEffect(() => {
     const curr = detectUserCurrency();
     setCurrencyCode(curr);
+    let cancelled = false;
+    detectUserCurrencyByIP().then((ipCurr) => {
+      if (!cancelled && ipCurr && SUPPORTED_CURRENCIES[ipCurr]) {
+        setCurrencyCode(ipCurr);
+        if (!isAndroidPlatform() && !isNativeMobileApp() && !isIOSPlatform()) {
+          const p = SUPPORTED_CURRENCIES[ipCurr];
+          setLivePrices({
+            [PLAY_PRODUCT_IDS.monthly]: p.monthly,
+            [PLAY_PRODUCT_IDS.annual]: p.annual,
+            [PLAY_PRODUCT_IDS.lifetime]: p.lifetime,
+          });
+        }
+      }
+    });
     const verifyPlatform = () => {
       if (isAndroidPlatform() || isNativeMobileApp() || isIOSPlatform()) {
         setIsNativeApp(true);
@@ -100,7 +114,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     };
     verifyPlatform();
     const t = setTimeout(verifyPlatform, 200);
-    return () => clearTimeout(t);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, []);
 
   useEffect(() => {
