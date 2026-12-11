@@ -41,6 +41,8 @@ import appLogo from '../assets/app_logo.jpg';
 import { ReviewsSection } from '../components/ReviewsSection';
 import { MobileAppShowcase } from '../components/MobileAppShowcase';
 import { LandingLaptopShowcase } from '../components/LandingLaptopShowcase';
+import { EmailVerifySignUpModal, readVerifiedWebUser } from '../components/EmailVerifySignUpModal';
+import { EnterpriseDemoModal } from '../components/EnterpriseDemoModal';
 
 interface LandingPageProps {
   onLaunchEditor: () => void;
@@ -79,12 +81,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [isEnterpriseModalOpen, setIsEnterpriseModalOpen] = useState(false);
-  const [enterpriseName, setEnterpriseName] = useState('');
-  const [enterpriseEmail, setEnterpriseEmail] = useState('');
-  const [enterpriseCompany, setEnterpriseCompany] = useState('');
-  const [enterpriseSeats, setEnterpriseSeats] = useState('10–50 seats');
-  const [enterpriseNotes, setEnterpriseNotes] = useState('');
-  const [enterpriseSent, setEnterpriseSent] = useState(false);
+  const [isStarterVerifyOpen, setIsStarterVerifyOpen] = useState(false);
   const detectedCurr = detectUserCurrency();
   const initialPricing = SUPPORTED_CURRENCIES[detectedCurr] || SUPPORTED_CURRENCIES.USD;
   const [currencyCode, setCurrencyCode] = useState<string>(() => detectedCurr);
@@ -457,15 +454,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
 
             {/* Hero CTAs */}
-            <div className={`mt-7 flex flex-col sm:flex-row items-center gap-3 w-full ${isNativeApp ? 'justify-center max-w-2xl mx-auto mt-10 gap-4' : 'justify-center lg:justify-start'}`}>
+            <div className={`mt-7 flex flex-wrap items-center gap-3 w-full ${isNativeApp ? 'justify-center max-w-2xl mx-auto mt-10 gap-4' : 'justify-center lg:justify-start'}`}>
               {/* Primary CTA */}
               <button
                 onClick={handleGateCheckAndLaunch}
-                className={`w-full sm:w-auto sm:flex-1 flex items-center justify-center space-x-2 px-5 py-3.5 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/40 whitespace-nowrap`}
+                className={`w-full sm:w-auto flex items-center justify-center space-x-2 px-5 py-3.5 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/40 whitespace-nowrap`}
               >
                 <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
                 <span>{isNativeApp ? 'Open Free Editor →' : 'Open Free Web Editor →'}</span>
               </button>
+
+              {/* ISA Sign™ CTA (Web Hero) */}
+              {!isNativeApp && onOpenISASignLanding && (
+                <button
+                  type="button"
+                  onClick={onOpenISASignLanding}
+                  className="w-full sm:w-auto flex items-center justify-center space-x-2 px-5 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-emerald-500/25 border border-emerald-300/60 transition transform active:scale-95 whitespace-nowrap"
+                >
+                  <PenTool className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                  <span>ISA Sign™</span>
+                </button>
+              )}
 
               {/* Camera Scanner CTA */}
               <button
@@ -749,7 +758,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 onClick={() => {
                   setIsPricingModalOpen(false);
-                  handleGateCheckAndLaunch();
+                  if (!isNativeApp && !readVerifiedWebUser()) {
+                    setIsStarterVerifyOpen(true);
+                  } else {
+                    handleGateCheckAndLaunch();
+                  }
                 }}
                 className={`mt-8 w-full py-3 ${isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700/80'} text-xs font-bold rounded-xl transition border hover:border-cyan-500/50`}
               >
@@ -953,7 +966,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 type="button"
                 onClick={() => {
                   setIsPricingModalOpen(false);
-                  setEnterpriseSent(false);
                   setIsEnterpriseModalOpen(true);
                 }}
                 className="mt-8 w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 text-xs font-extrabold rounded-xl shadow-lg shadow-emerald-500/20 transition text-center block"
@@ -991,122 +1003,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       )}
 
-      {/* 5.2 Enterprise Inquiry Modal ("Let's Discuss") */}
-      {isEnterpriseModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto"
-          onClick={() => setIsEnterpriseModalOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-lg rounded-3xl border border-emerald-500/35 bg-[#090e1c] p-6 sm:p-8 shadow-2xl text-slate-100"
-          >
-            <button
-              type="button"
-              onClick={() => setIsEnterpriseModalOpen(false)}
-              aria-label="Close Enterprise Inquiry"
-              className="absolute top-4 right-4 p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition"
-            >
-              <X className="w-4 h-4" />
-            </button>
+      {/* 5.2 Enterprise Inquiry Modal ("Let's Discuss" / "Request a Demo" — via Resend API) */}
+      <EnterpriseDemoModal
+        isOpen={isEnterpriseModalOpen}
+        onClose={() => setIsEnterpriseModalOpen(false)}
+        source="main_landing_page"
+      />
 
-            <div className="mb-5">
-              <span className="inline-block text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 mb-2">
-                Enterprise &amp; Regulated Teams
-              </span>
-              <h3 className="text-2xl font-extrabold text-white">Let&apos;s Discuss Your Deployment</h3>
-              <p className="text-xs text-slate-400 mt-1.5">
-                Air-gapped Windows &amp; Mac offline installers, site-wide ISA Sign™ licensing, and dedicated IT security review.
-              </p>
-            </div>
-
-            {enterpriseSent ? (
-              <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/35 p-5 text-center space-y-2.5">
-                <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-                <p className="text-sm font-bold text-white">Your email client is ready to send!</p>
-                <p className="text-xs text-slate-300">
-                  Or email us directly anytime at{' '}
-                  <a href="mailto:support@isasecuredpdf.com" className="text-emerald-300 underline font-semibold">
-                    support@isasecuredpdf.com
-                  </a>
-                  . We respond within 1 business day.
-                </p>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const subject = encodeURIComponent(`Enterprise Inquiry — ${enterpriseCompany || 'Team Deployment'} (${enterpriseSeats})`);
-                  const body = encodeURIComponent(
-                    `Name: ${enterpriseName}\nWork Email: ${enterpriseEmail}\nCompany: ${enterpriseCompany}\nEstimated Seats: ${enterpriseSeats}\n\nRequirements / Notes:\n${enterpriseNotes || 'Interested in Air-Gapped Desktop & ISA Sign Enterprise licensing.'}`
-                  );
-                  window.location.href = `mailto:support@isasecuredpdf.com?subject=${subject}&body=${body}`;
-                  setEnterpriseSent(true);
-                }}
-                className="space-y-3"
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Your Name"
-                    value={enterpriseName}
-                    onChange={(e) => setEnterpriseName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none"
-                  />
-                  <input
-                    type="email"
-                    required
-                    placeholder="Work Email"
-                    value={enterpriseEmail}
-                    onChange={(e) => setEnterpriseEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Company / Organization"
-                    value={enterpriseCompany}
-                    onChange={(e) => setEnterpriseCompany(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none"
-                  />
-                  <select
-                    value={enterpriseSeats}
-                    onChange={(e) => setEnterpriseSeats(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none"
-                  >
-                    <option value="3–10 seats">3–10 seats (Pilot)</option>
-                    <option value="10–50 seats">10–50 seats</option>
-                    <option value="50–250 seats">50–250 seats</option>
-                    <option value="250+ seats (Site-Wide)">250+ seats (Site-Wide)</option>
-                  </select>
-                </div>
-                <textarea
-                  rows={3}
-                  placeholder="Tell us about your team, offline/air-gapped desktop needs, or compliance goals..."
-                  value={enterpriseNotes}
-                  onChange={(e) => setEnterpriseNotes(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none resize-none"
-                />
-                <button
-                  type="submit"
-                  className="w-full py-3 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg transition"
-                >
-                  Send Enterprise Inquiry →
-                </button>
-                <p className="text-[11px] text-slate-400 text-center">
-                  Direct contact:{' '}
-                  <a href="mailto:support@isasecuredpdf.com" className="text-emerald-300 underline font-medium">
-                    support@isasecuredpdf.com
-                  </a>
-                </p>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+      {/* 5.3 Starter Free Email Verification Modal (6-Digit OTP via Resend) */}
+      <EmailVerifySignUpModal
+        isOpen={isStarterVerifyOpen}
+        onClose={() => setIsStarterVerifyOpen(false)}
+        onVerified={() => {
+          setIsStarterVerifyOpen(false);
+          handleGateCheckAndLaunch();
+        }}
+        title="Start Free on Web (3 Free ISA Sign™ Docs)"
+        subtitle="Verify your email once — no credit card required."
+        source="pricing_starter_web"
+      />
 
       {/* 5.4 Enterprise Volume Banner ("Tell us your volume") — Web Only */}
       {!isNativeApp && (
@@ -1125,10 +1040,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => {
-                setEnterpriseSent(false);
-                setIsEnterpriseModalOpen(true);
-              }}
+              onClick={() => setIsEnterpriseModalOpen(true)}
               className="px-6 py-3.5 rounded-2xl bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-sm shadow-xl whitespace-nowrap transition"
             >
               Request a Demo →

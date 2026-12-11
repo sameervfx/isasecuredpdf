@@ -30,6 +30,8 @@ import type { ISASignStudioTab } from '../components/ISASignStudio';
 import { isAndroidPlatform, isIOSPlatform, isNativeMobileApp } from '../utils/platform';
 import { CONTRACT_TEMPLATES, generateContractTemplatePdf, type ContractTemplateDef } from '../utils/contractTemplates';
 import { ISASignLiveDemoModal } from '../components/ISASignLiveDemoModal';
+import { EmailVerifySignUpModal, readVerifiedWebUser, clearVerifiedWebUser, type VerifiedWebUser } from '../components/EmailVerifySignUpModal';
+import { EnterpriseDemoModal } from '../components/EnterpriseDemoModal';
 
 interface ISASignLandingPageProps {
   onBack: () => void;
@@ -185,7 +187,9 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showSealTooltip, setShowSealTooltip] = useState(false);
   const [enrollment, setEnrollment] = useState<TrialEnrollment | null>(() => readTrialEnrollment());
+  const [verifiedWebUser, setVerifiedWebUser] = useState<VerifiedWebUser | null>(() => readVerifiedWebUser());
   const [showSignInModal, setShowSignInModal] = useState(false);
+  const [showEnterpriseModal, setShowEnterpriseModal] = useState(false);
   const [showLiveDemo, setShowLiveDemo] = useState(false);
   const [templateSearch, setTemplateSearch] = useState('');
   const [templateCategory, setTemplateCategory] = useState<'All' | ContractTemplateDef['category']>('All');
@@ -199,23 +203,25 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
   const isProUnlocked =
     typeof window !== 'undefined' && localStorage.getItem('isa_pro_active') === 'true';
 
+  // On Web, require verified email sign-in before entering ISA Sign Studio (even if isa_pro_active was set locally)
+  const isWebSignedIn = Boolean(verifiedWebUser);
+
   const daysRemaining = enrollment
     ? Math.max(0, Math.ceil((enrollment.trialEndsAt - Date.now()) / (1000 * 60 * 60 * 24)))
     : 0;
   const isTrialActive = Boolean(enrollment && Date.now() <= enrollment.trialEndsAt);
 
   const handleRequestISignAccess = () => {
-    if (isProUnlocked) {
-      onLaunchStudio('home');
-      return;
-    }
     if (!isNativeMobile) {
-      if (enrollment) {
+      if (verifiedWebUser) {
         onLaunchStudio('home');
       } else {
-        setSignInError(null);
         setShowSignInModal(true);
       }
+      return;
+    }
+    if (isProUnlocked) {
+      onLaunchStudio('home');
       return;
     }
     if (onOpenCheckout) {
@@ -331,6 +337,19 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
           </nav>
 
           <div className="flex items-center space-x-2 shrink-0">
+            {!isNativeMobile && isWebSignedIn && (
+              <button
+                type="button"
+                onClick={() => {
+                  clearVerifiedWebUser();
+                  setVerifiedWebUser(null);
+                }}
+                className="hidden sm:inline-flex items-center px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-300 hover:text-white transition whitespace-nowrap"
+                title={`Signed in as ${verifiedWebUser?.email}`}
+              >
+                Sign Out
+              </button>
+            )}
             <button
               onClick={onBack}
               className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 text-xs font-extrabold text-cyan-300 transition whitespace-nowrap"
@@ -343,7 +362,11 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
               className="hidden sm:flex px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-500/20 items-center space-x-1.5 transition whitespace-nowrap"
             >
               <PenTool className="w-3.5 h-3.5 shrink-0" />
-              <span>{isProUnlocked ? 'Open ISA Sign™' : (!isNativeMobile ? '3 Free Docs' : TRIAL_LABEL)}</span>
+              <span>
+                {!isNativeMobile
+                  ? (isWebSignedIn ? 'Open ISA Sign™' : 'Sign In · 3 Free Docs')
+                  : (isProUnlocked ? 'Open ISA Sign™' : TRIAL_LABEL)}
+              </span>
             </button>
           </div>
         </div>
@@ -395,11 +418,9 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
                 className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm sm:text-base shadow-xl shadow-emerald-500/25 flex items-center space-x-2 transition"
               >
                 <span>
-                  {isProUnlocked
-                    ? 'Open ISA Sign™ Studio'
-                    : !isNativeMobile
-                      ? (enrollment ? 'Open ISA Sign™ Studio (3 Free)' : 'Start 3 Free Docs (No Card)')
-                      : `Start ${TRIAL_LABEL}`}
+                  {!isNativeMobile
+                    ? (isWebSignedIn ? 'Open ISA Sign™ Studio' : 'Start 3 Free Docs (No Card)')
+                    : (isProUnlocked ? 'Open ISA Sign™ Studio' : `Start ${TRIAL_LABEL}`)}
                 </span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
@@ -622,10 +643,12 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
               <span>All-in-One With ISA Secured PDF</span>
             </span>
             <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              Try ISA Sign™ Free for {TRIAL_DAYS} Days
+              {!isNativeMobile ? 'Start Free With 3 ISA Sign™ Documents' : `Try ISA Sign™ Free for ${TRIAL_DAYS} Days`}
             </h2>
             <p className="text-sm sm:text-base text-slate-400">
-              No separate e-signature subscription required. Try ISA Sign™ free for {TRIAL_DAYS} days — and keep both the full PDF Suite + ISA Sign™ together under one unified Pro plan.
+              {!isNativeMobile
+                ? 'Verify your email with a 6-digit code (no credit card required) to send 3 free documents — or upgrade anytime to Founder ($9/mo) or Growth Unlimited ($99/yr).'
+                : `No separate e-signature subscription required. Try ISA Sign™ free for ${TRIAL_DAYS} days — and keep both the full PDF Suite + ISA Sign™ together under one unified Pro plan.`}
             </p>
           </div>
 
@@ -633,16 +656,18 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-5">
               <div>
                 <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                  {TRIAL_LABEL} · Full Access
+                  {!isNativeMobile ? 'Web Starter · No Credit Card Required' : `${TRIAL_LABEL} · Full Access`}
                 </span>
                 <div className="mt-1 text-3xl sm:text-4xl font-black text-white">
-                  {TRIAL_DAYS} Days Free
+                  {!isNativeMobile ? '3 Free Docs · $0' : `${TRIAL_DAYS} Days Free`}
                 </div>
                 <p className="text-xs text-slate-300 mt-1">
-                  Choose Monthly or Yearly All-in-One plan · Cancel anytime before renewal
+                  {!isNativeMobile
+                    ? 'Upgrade anytime: Founder $9/mo (30 docs + 1 App) · Growth Unlimited $99/yr (Unlimited/user + 1 App)'
+                    : 'Choose Monthly or Yearly All-in-One plan · Cancel anytime before renewal'}
                 </p>
               </div>
-              {isTrialActive && (
+              {isNativeMobile && isTrialActive && (
                 <span className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>{daysRemaining} Days Remaining</span>
@@ -651,14 +676,24 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
             </div>
 
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-200">
-              {[
-                `Full ${TRIAL_DAYS}-day access to ISA Sign™ Studio`,
-                'Automated signing & completed-PDF emails',
-                'Tamper-Proof Seal + 2-Page Legal Certificate',
-                'ESIGN, UETA, PIPEDA & eIDAS compliant',
-                'Included All-in-One with ISA Secured PDF Pro',
-                'Full local PDF Editor, Scanner & Redaction',
-              ].map((f) => (
+              {(isNativeMobile
+                ? [
+                    `Full ${TRIAL_DAYS}-day access to ISA Sign™ Studio`,
+                    'Automated signing & completed-PDF emails',
+                    'Tamper-Proof Seal + 2-Page Legal Certificate',
+                    'ESIGN, UETA, PIPEDA & eIDAS compliant',
+                    'Included All-in-One with ISA Secured PDF Pro',
+                    'Full local PDF Editor, Scanner & Redaction',
+                  ]
+                : [
+                    '3 Free ISA Sign™ documents on Web Starter ($0)',
+                    'Founder: $9/mo for 30 docs + 1 Offline App',
+                    'Growth Unlimited: $99/yr Unlimited/user + 1 App',
+                    'Tamper-Proof Seal + 2-Page Legal Certificate',
+                    'ESIGN, UETA, PIPEDA & eIDAS compliant',
+                    'Full local PDF Editor, Scanner & Redaction included',
+                  ]
+              ).map((f) => (
                 <li key={f} className="flex items-start space-x-2">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span>{f}</span>
@@ -671,14 +706,18 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
                 onClick={handleRequestISignAccess}
                 className="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center space-x-2"
               >
-                <span>{isProUnlocked ? 'Open ISA Sign™ Studio →' : `Start ${TRIAL_LABEL} →`}</span>
+                <span>
+                  {!isNativeMobile
+                    ? (isWebSignedIn ? 'Open ISA Sign™ Studio →' : 'Start 3 Free Docs (No Card) →')
+                    : (isProUnlocked ? 'Open ISA Sign™ Studio →' : `Start ${TRIAL_LABEL} →`)}
+                </span>
               </button>
               {onOpenCheckout && (
                 <button
                   onClick={() => onOpenCheckout('annual')}
                   className="py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 font-bold text-xs sm:text-sm transition"
                 >
-                  View All-in-One Plans
+                  {!isNativeMobile ? 'View Paid Plans ($9 / $99)' : 'View All-in-One Plans'}
                 </button>
               )}
             </div>
@@ -941,13 +980,14 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
                   Schedule a walkthrough for air-gapped Windows &amp; Mac Desktop deployment, custom ISA Sign™ volume, SSO, and compliance review.
                 </p>
               </div>
-              <a
-                href="mailto:support@isasecuredpdf.com?subject=ISA%20Sign%20Enterprise%20Volume%20%26%20Demo%20Request"
+              <button
+                type="button"
+                onClick={() => setShowEnterpriseModal(true)}
                 className="px-6 py-3.5 rounded-2xl bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-sm shadow-xl whitespace-nowrap inline-flex items-center gap-2 transition"
               >
                 <span>Request a Demo</span>
                 <ArrowRight className="w-4 h-4" />
-              </a>
+              </button>
             </div>
           </div>
         </section>
@@ -973,7 +1013,11 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
                 className="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm sm:text-base shadow-xl shadow-emerald-500/25 flex items-center space-x-2 transition"
               >
                 <FileText className="w-4 h-4 shrink-0" />
-                <span>{isProUnlocked ? 'Open ISA Sign™ Studio' : (!isNativeMobile ? 'Start 3 Free Docs (No Card)' : `Start ${TRIAL_LABEL}`)}</span>
+                <span>
+                  {!isNativeMobile
+                    ? (isWebSignedIn ? 'Open ISA Sign™ Studio' : 'Start 3 Free Docs (No Card)')
+                    : (isProUnlocked ? 'Open ISA Sign™ Studio' : `Start ${TRIAL_LABEL}`)}
+                </span>
               </button>
               <button
                 onClick={onBack}
@@ -993,76 +1037,26 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
         onStartFree={handleRequestISignAccess}
       />
 
-      {/* Web Free 3-Doc Email Sign-Up Modal (No Credit Card Required) */}
-      {showSignInModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl bg-slate-900 border border-emerald-500/40 shadow-2xl p-6 space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center space-x-2.5">
-                <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shrink-0">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="inline-block text-[9.5px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/35 mb-1">
-                    No Credit Card Required
-                  </span>
-                  <h3 className="text-base font-extrabold text-white">Start with 3 Free ISA Sign™ Docs</h3>
-                  <p className="text-xs text-slate-400">Your name &amp; email appear on the legal audit certificate</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowSignInModal(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* Enterprise Demo / Volume Modal (Same Resend-powered modal as Landing Page) */}
+      <EnterpriseDemoModal
+        isOpen={showEnterpriseModal}
+        onClose={() => setShowEnterpriseModal(false)}
+        source="isa_sign_page"
+      />
 
-            <form onSubmit={handleConfirmTrialSignIn} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={signInName}
-                  onChange={(e) => setSignInName(e.target.value)}
-                  placeholder="Enter your full name"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white placeholder-slate-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Work Email</label>
-                <input
-                  type="email"
-                  required
-                  value={signInEmail}
-                  onChange={(e) => setSignInEmail(e.target.value)}
-                  placeholder="you@company.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white placeholder-slate-500"
-                />
-              </div>
-
-              {signInError && (
-                <p className="text-xs font-semibold text-rose-400">{signInError}</p>
-              )}
-
-              <button
-                type="submit"
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-1.5 whitespace-nowrap"
-              >
-                <span>Unlock 3 Free ISA Sign™ Documents</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
-              </button>
-
-              <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-                Zero plaintext cloud storage. Upgrade anytime to Founder ($9/mo) or Growth Unlimited ($99/yr).
-              </p>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Web Free 3-Doc 6-Digit Email OTP Sign-Up Modal (No Credit Card Required) */}
+      <EmailVerifySignUpModal
+        isOpen={showSignInModal}
+        onClose={() => setShowSignInModal(false)}
+        onVerified={(user) => {
+          setVerifiedWebUser(user);
+          setShowSignInModal(false);
+          onLaunchStudio('home');
+        }}
+        title="Start with 3 Free ISA Sign™ Docs"
+        subtitle="Enter your name & email — we'll send a 6-digit verification code."
+        source="isa_sign_web_starter"
+      />
     </div>
   );
 };
