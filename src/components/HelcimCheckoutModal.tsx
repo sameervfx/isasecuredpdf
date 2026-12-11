@@ -76,9 +76,13 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
 
   useEffect(() => {
     if (isOpen && initialPlan) {
-      setSelectedPlan(initialPlan);
+      if (!isNativeApp && initialPlan === 'lifetime') {
+        setSelectedPlan('annual');
+      } else {
+        setSelectedPlan(initialPlan);
+      }
     }
-  }, [isOpen, initialPlan]);
+  }, [isOpen, initialPlan, isNativeApp]);
 
   useEffect(() => {
     if (isNativeApp || isAndroidPlatform()) {
@@ -94,17 +98,20 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
 
   const currentPricing = SUPPORTED_CURRENCIES[currencyCode] || SUPPORTED_CURRENCIES.CAD;
 
-  // Dynamic Helcim URL Builder passing exact localized USD equivalent amount
-  const getDynamicPayUrl = (plan: 'monthly' | 'annual' | 'lifetime', currency: string) => {
+  // Dynamic Helcim URL Builder passing exact Web USD plan amounts ($9/mo Founder, $99/yr Growth Unlimited)
+  const getDynamicPayUrl = (plan: 'monthly' | 'annual' | 'lifetime', _currency: string) => {
     if (isNativeApp) return '';
-    const priceInfo = getLocalizedPricing(plan, currency);
-    const baseTokens: Record<string, string> = {
+    const resolvedPlan = plan === 'monthly' ? 'monthly' : 'annual';
+    const baseTokens: Record<'monthly' | 'annual', string> = {
       monthly: '8cab3b693d79e2929b76f9',
       annual: '7c45c83a1f97e5346967ea',
-      lifetime: '6deee5a8794d0282a8c3b2',
     };
-    const token = baseTokens[plan];
-    return `https://isasecuredpdf.myhelcim.com/hosted/?token=${token}&amount=${priceInfo.usdAmountNum}`;
+    const webAmounts: Record<'monthly' | 'annual', number> = {
+      monthly: 9,
+      annual: 99,
+    };
+    const token = baseTokens[resolvedPlan];
+    return `https://isasecuredpdf.myhelcim.com/hosted/?token=${token}&amount=${webAmounts[resolvedPlan]}`;
   };
 
   const handleHelcimCheckout = () => {
@@ -195,18 +202,24 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center space-x-2">
                 <h3 className="text-base sm:text-lg font-extrabold text-white leading-tight">
-                  {paymentTab === 'key' ? 'Activate Enterprise & Pro License' : 'Unlock ISA Secure PDF Pro'}
+                  {paymentTab === 'key'
+                    ? 'Activate Enterprise & Pro License'
+                    : isNativeApp
+                      ? 'Unlock PDF Pro + ISA Sign™'
+                      : 'Unlock ISA Secure PDF Pro'}
                 </h3>
               </div>
               <p className="text-[11px] text-slate-400 leading-tight mt-1">
                 {paymentTab === 'key'
                   ? '100% Client-Side Air-Gapped PDF Suite • On-Device License Verification'
-                  : '100% Client-Side Air-Gapped PDF Suite • Official Store Pricing'}
+                  : isNativeApp
+                    ? 'All-in-One Air-Gapped PDF Suite & Legally Binding eSignatures'
+                    : '100% Client-Side Air-Gapped PDF Suite • Official Store Pricing'}
               </p>
               <p className="text-[10.5px] font-semibold text-emerald-400 leading-tight mt-0.5">
                 {paymentTab === 'key'
                   ? 'Authorized Commercial & Enterprise License'
-                  : (isNativeApp ? 'Secure In-App Purchase' : 'Official Helcim Merchant Gateway')}
+                  : (isNativeApp ? `Limited-Time Introductory Offer** • ${isIOSPlatform() ? '14-Day' : '18-Day'} Free Trial` : 'Official Helcim Merchant Gateway')}
               </p>
             </div>
           </div>
@@ -260,9 +273,9 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                         </div>
                         <div className="mt-2 pt-1">
                           <div className="text-xs sm:text-sm font-extrabold text-cyan-300 whitespace-nowrap leading-tight">
-                            {livePrices[PLAY_PRODUCT_IDS.monthly] || initialPricing.monthly}<span className="text-[9px] font-medium text-slate-400">/mo</span>
+                            {livePrices[PLAY_PRODUCT_IDS.monthly] || '$5'}<span className="text-[9px] font-medium text-slate-400">/mo</span>
                           </div>
-                          <p className="text-[9.5px] sm:text-[10px] text-slate-400 font-medium mt-0.5 whitespace-nowrap">Billed Monthly</p>
+                          <p className="text-[9px] sm:text-[10px] text-slate-400 font-semibold mt-0.5 whitespace-nowrap">5 ISign / mo</p>
                         </div>
                       </div>
                     </div>
@@ -285,9 +298,9 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                         </div>
                         <div className="mt-2 pt-1">
                           <div className="text-xs sm:text-sm font-extrabold text-emerald-300 whitespace-nowrap leading-tight">
-                            {livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual}<span className="text-[9px] font-medium text-emerald-400">/yr</span>
+                            {livePrices[PLAY_PRODUCT_IDS.annual] || '$59'}<span className="text-[9px] font-medium text-emerald-400">/yr</span>
                           </div>
-                          <p className="text-[9.5px] sm:text-[10px] text-emerald-400 font-semibold mt-0.5 whitespace-nowrap">Billed Annually</p>
+                          <p className="text-[9px] sm:text-[10px] text-emerald-400 font-semibold mt-0.5 whitespace-nowrap">84 ISign / yr</p>
                         </div>
                       </div>
                     </div>
@@ -310,103 +323,79 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                         </div>
                         <div className="mt-2 pt-1">
                           <div className="text-xs sm:text-sm font-extrabold text-purple-300 whitespace-nowrap leading-tight">
-                            {livePrices[PLAY_PRODUCT_IDS.lifetime] || initialPricing.lifetime}
+                            {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$199'}
                           </div>
-                          <p className="text-[9.5px] sm:text-[10px] text-purple-300 font-semibold mt-0.5 whitespace-nowrap">One-Time Access</p>
+                          <p className="text-[9px] sm:text-[10px] text-purple-300 font-semibold mt-0.5 whitespace-nowrap">120 ISign / yr</p>
                         </div>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  /* 2. WEB BROWSER PLAN CARDS (With Localized Currency Display) */
-                  <div className="grid grid-cols-3 gap-2 sm:gap-3 items-stretch">
-                    {/* Monthly Plan */}
-                    <div
-                      onClick={() => setSelectedPlan('monthly')}
-                      className={`cursor-pointer p-2.5 sm:p-3 rounded-2xl border transition flex flex-col justify-between relative overflow-hidden ${
-                        selectedPlan === 'monthly'
-                          ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-500/30'
-                          : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
-                      }`}
-                    >
-                      <div className="flex flex-col h-full justify-between">
-                        <div className="flex flex-col items-start gap-1">
-                          <h4 className="font-bold text-white text-[11px] sm:text-xs leading-tight whitespace-nowrap">Monthly Pass</h4>
-                          <span className="inline-flex items-center justify-center bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-extrabold text-[8px] leading-none px-2 py-1 rounded-md whitespace-nowrap">
-                            {currentPricing.monthlyDiscountPercent || '50% OFF'}
-                          </span>
-                        </div>
-                        <div className="mt-2 pt-1">
-                          <div className="text-xs sm:text-base font-extrabold text-white whitespace-nowrap leading-tight">
-                            {currentPricing.monthly}<span className="text-[9px] font-medium text-slate-400">/mo</span>
+                  /* 2. WEB BROWSER PLAN CARDS (Founder $9/mo & Growth Unlimited $99/yr — No Lifetime on Web) */
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-2 gap-3 items-stretch">
+                      {/* Founder ($9/mo) */}
+                      <div
+                        onClick={() => setSelectedPlan('monthly')}
+                        className={`cursor-pointer p-3.5 rounded-2xl border transition flex flex-col justify-between relative overflow-hidden ${
+                          selectedPlan === 'monthly'
+                            ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-500/30'
+                            : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex flex-col h-full justify-between">
+                          <div className="flex items-center justify-between gap-1">
+                            <h4 className="font-bold text-white text-xs sm:text-sm leading-tight">Founder</h4>
+                            <span className="inline-flex items-center justify-center bg-amber-500/20 text-amber-300 border border-amber-500/35 font-extrabold text-[8.5px] leading-none px-1.5 py-1 rounded-md whitespace-nowrap">
+                              Intro Offer**
+                            </span>
                           </div>
-                          <div className="flex items-center justify-between text-[9.5px] mt-0.5 gap-1 whitespace-nowrap">
-                            <span className="line-through text-slate-500 font-medium">{currentPricing.originalMonthly || 'CA$7.99'}</span>
-                            <span className="text-slate-400 font-semibold">{currentPricing.code}</span>
+                          <div className="mt-2.5 pt-1">
+                            <div className="text-lg sm:text-xl font-extrabold text-white whitespace-nowrap leading-tight">
+                              $9<span className="text-[10px] font-semibold text-cyan-400 ml-1">USD/mo</span>
+                            </div>
+                            <p className="text-[10px] text-emerald-300 font-semibold mt-1">30 ISA Sign™ / mo + 1 App</p>
                           </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Annual Plan (Best Value) */}
-                    <div
-                      onClick={() => setSelectedPlan('annual')}
-                      className={`cursor-pointer p-2.5 sm:p-3 rounded-2xl border transition flex flex-col justify-between relative overflow-hidden ${
-                        selectedPlan === 'annual'
-                          ? 'bg-gradient-to-b from-cyan-950/60 to-emerald-950/60 border-emerald-400 ring-2 ring-emerald-500/40 shadow-lg shadow-emerald-500/10'
-                          : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
-                      }`}
-                    >
-                      <div className="flex flex-col h-full justify-between">
-                        <div className="flex flex-col items-start gap-1">
-                          <h4 className="font-bold text-white text-[11px] sm:text-xs leading-tight whitespace-nowrap">Annual Pass</h4>
-                          <div className="flex items-center gap-1 flex-wrap">
-                            <span className="inline-flex items-center justify-center bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-extrabold text-[8px] leading-none px-1.5 py-1 rounded-md shadow-sm whitespace-nowrap">
+                      {/* Growth Unlimited ($99/yr - Best Value) */}
+                      <div
+                        onClick={() => setSelectedPlan('annual')}
+                        className={`cursor-pointer p-3.5 rounded-2xl border transition flex flex-col justify-between relative overflow-hidden ${
+                          selectedPlan !== 'monthly'
+                            ? 'bg-gradient-to-b from-cyan-950/60 to-emerald-950/60 border-emerald-400 ring-2 ring-emerald-500/40 shadow-lg shadow-emerald-500/10'
+                            : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex flex-col h-full justify-between">
+                          <div className="flex items-center justify-between gap-1">
+                            <h4 className="font-bold text-white text-xs sm:text-sm leading-tight">Growth Unlimited</h4>
+                            <span className="inline-flex items-center justify-center bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-extrabold text-[8.5px] leading-none px-1.5 py-1 rounded-md whitespace-nowrap">
                               Best Value
                             </span>
-                            <span className="hidden sm:inline-flex items-center justify-center bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-extrabold text-[8px] leading-none px-1.5 py-1 rounded-md whitespace-nowrap">
-                              {currentPricing.annualDiscountPercent || '58% OFF'}
-                            </span>
                           </div>
-                        </div>
-                        <div className="mt-2 pt-1">
-                          <div className="text-xs sm:text-base font-extrabold text-emerald-300 whitespace-nowrap leading-tight">
-                            {currentPricing.annual}<span className="text-[9px] font-medium text-emerald-400">/yr</span>
-                          </div>
-                          <div className="flex items-center justify-between text-[9.5px] mt-0.5 gap-1 whitespace-nowrap">
-                            <span className="line-through text-slate-500 font-medium">{currentPricing.originalAnnual || 'CA$95.88'}</span>
-                            <span className="text-emerald-400 font-semibold">{currentPricing.code}</span>
+                          <div className="mt-2.5 pt-1">
+                            <div className="text-lg sm:text-xl font-extrabold text-emerald-300 whitespace-nowrap leading-tight">
+                              $99<span className="text-[10px] font-semibold text-emerald-400 ml-1">USD/yr</span>
+                            </div>
+                            <p className="text-[10px] text-emerald-300 font-semibold mt-1">Unlimited ISA Sign™ + 1 App</p>
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Lifetime License */}
-                    <div
-                      onClick={() => setSelectedPlan('lifetime')}
-                      className={`cursor-pointer p-2.5 sm:p-3 rounded-2xl border transition flex flex-col justify-between relative overflow-hidden ${
-                        selectedPlan === 'lifetime'
-                          ? 'bg-purple-950/40 border-purple-400 ring-2 ring-purple-500/30'
-                          : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
-                      }`}
-                    >
-                      <div className="flex flex-col h-full justify-between">
-                        <div className="flex flex-col items-start gap-1">
-                          <h4 className="font-bold text-white text-[11px] sm:text-xs leading-tight whitespace-nowrap">Lifetime VIP</h4>
-                          <span className="inline-flex items-center justify-center bg-purple-500/20 text-purple-300 border border-purple-500/30 font-extrabold text-[8px] leading-none px-2 py-1 rounded-md whitespace-nowrap">
-                            VIP Access
-                          </span>
-                        </div>
-                        <div className="mt-2 pt-1">
-                          <div className="text-xs sm:text-base font-extrabold text-purple-300 whitespace-nowrap leading-tight">
-                            {currentPricing.lifetime}
-                          </div>
-                          <div className="flex items-center justify-between text-[9.5px] mt-0.5 gap-1 whitespace-nowrap">
-                            <span className="line-through text-slate-500 font-medium">{currentPricing.originalLifetime || 'CA$249.99'}</span>
-                            <span className="text-purple-300 font-semibold">{currentPricing.code}</span>
-                          </div>
-                        </div>
-                      </div>
+                    {/* Enterprise Let's Discuss Strip */}
+                    <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-emerald-500/25 text-[11px]">
+                      <span className="text-slate-300">
+                        <strong className="text-white">Enterprise Teams?</strong> Air-gapped Desktop &amp; volume seats.
+                      </span>
+                      <a
+                        href="mailto:support@isasecuredpdf.com?subject=ISA%20Secured%20PDF%20Enterprise%20Inquiry"
+                        className="text-emerald-300 hover:text-emerald-200 font-extrabold whitespace-nowrap underline"
+                      >
+                        Let&apos;s Discuss →
+                      </a>
                     </div>
                   </div>
                 )}
@@ -416,45 +405,59 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
               {/* Condition 1: Native Mobile App (Google Play Billing / Apple In-App Purchase) */}
               {isNativeApp ? (
                 <div className="space-y-3.5 my-3">
-                  {/* Pro Feature Highlights */}
-                  <div className="bg-slate-950/70 p-3 sm:p-3.5 rounded-2xl border border-slate-800 space-y-2">
-                    <div className="flex items-center justify-between pb-1.5 border-b border-slate-800/80">
+                  {/* Pro Feature Highlights (Both ISA Sign™ + Full PDF Suite) */}
+                  <div className="bg-slate-950/70 p-3 sm:p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-slate-800/80 gap-2">
                       <span className="text-[11px] font-bold text-white flex items-center space-x-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                         <span>{selectedPlan === 'monthly' ? 'Monthly Pass Includes:' : selectedPlan === 'annual' ? 'Annual Pass Includes:' : 'Lifetime VIP Includes:'}</span>
                       </span>
-                      <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                        Unlimited Access
+                      <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/35 px-2 py-0.5 rounded-full whitespace-nowrap">
+                        Introductory Offer**
                       </span>
                     </div>
+
+                    {/* Highlighted ISA Sign™ Quota Banner */}
+                    <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/35 px-3 py-2.5 flex items-start space-x-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <div className="text-[11px] leading-snug">
+                        <div className="font-extrabold text-emerald-300">
+                          {selectedPlan === 'monthly'
+                            ? 'ISA Sign™: 5 Documents / Month**'
+                            : selectedPlan === 'annual'
+                              ? 'ISA Sign™: 84 Documents / Year**'
+                              : 'ISA Sign™: 120 Documents / Year Forever**'}
+                        </div>
+                        <div className="text-slate-300 text-[10.5px] mt-0.5">
+                          Tamper-Proof Sealed PDFs, auto-email invitations &amp; 2-page Legal Certificate (ESIGN, UETA, PIPEDA, eIDAS)
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-300">
                       <div className="flex items-center space-x-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>Unlimited Watermark & Add password AES-128 Security</span>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <span>Unlimited Watermark &amp; AES-256 Password Security</span>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>Unlimited Digital Signatures, save multiple signature as jpg png & Stamps</span>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <span>Unlimited Local Signatures, JPG/PNG Seals &amp; Stamps</span>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                         <span>Unlimited Export to Word, Excel, PowerPoint</span>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>Unlimited Split PDF & Add Image / Logo</span>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <span>Unlimited Split, Merge, Redact &amp; AcroForm Fill</span>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>Unlimited Redact, Overwrite & AcroForm Fill</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>Unlimited PDF Exports & Conversions</span>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <span>Unlimited PDF Scanner, Exports &amp; Conversions</span>
                       </div>
                       <div className="flex items-center space-x-2 sm:col-span-2 text-cyan-300 font-semibold pt-0.5">
                         <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                        <span>No ads & Early Access to Upcoming Pro Resume & CV Builder</span>
+                        <span>No ads &amp; Early Access to Upcoming Pro Resume &amp; CV Builder</span>
                       </div>
                     </div>
                   </div>
@@ -493,15 +496,19 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                         <span>Connecting to store...</span>
                       </span>
                     ) : (
-                      <span>🔒 {selectedPlan === 'lifetime' ? 'Unlock Lifetime VIP' : 'Subscribe Now'}</span>
+                      <span>🔒 {selectedPlan === 'lifetime' ? 'Unlock Lifetime VIP (One-Time)' : (isIOSPlatform() ? 'Start 14-Day Free Trial' : 'Start 18-Day Free Trial')}</span>
                     )}
                   </button>
 
                   {/* Single Clean Store Billing Subtext */}
                   <p className="text-[10px] text-slate-400 text-center leading-normal px-2">
-                    {isIOSPlatform()
-                      ? 'Billed to your Apple ID. Auto-renews unless cancelled in Apple Account Settings at least 24h before renewal.'
-                      : 'Billed to your Google Play account. Auto-renews unless cancelled in Play Store settings.'}
+                    {selectedPlan === 'lifetime'
+                      ? (isIOSPlatform()
+                          ? 'One-time purchase billed to your Apple ID. No recurring charges. **Limited-time introductory bundle offer; terms & quotas subject to change for new signups.'
+                          : 'One-time purchase billed to your Google Play account. No recurring charges. **Limited-time introductory bundle offer; terms & quotas subject to change for new signups.')
+                      : (isIOSPlatform()
+                          ? '14-day (2-week) free trial if eligible, then auto-renews via Apple ID unless cancelled at least 24h before renewal. **Limited-time introductory bundle offer.'
+                          : '18-day free trial (if eligible), then auto-renews via Google Play unless cancelled anytime in Play Store settings. **Limited-time introductory bundle offer.')}
                   </p>
 
                   {/* Single Row Footer: Restore Purchases • Terms of Use (EULA) • Privacy Policy */}
@@ -588,21 +595,40 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           <div className="flex items-center space-x-1.5 min-w-0">
                             <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                             <h5 className="font-bold text-white text-[11px] sm:text-xs tracking-tight whitespace-nowrap">
-                              {selectedPlan === 'monthly' ? 'Monthly Pass Includes:' : selectedPlan === 'annual' ? 'Annual Pass Includes:' : 'Lifetime VIP Includes:'}
+                              {selectedPlan === 'monthly' ? 'Founder Plan Includes:' : 'Growth Unlimited Includes:'}
                             </h5>
                           </div>
                           <span className="inline-flex items-center justify-center text-[9.5px] sm:text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 leading-tight">
-                            {selectedPlan === 'monthly' ? 'Full Access • 1 Mo' : selectedPlan === 'annual' ? 'Full Access • 1 Yr' : 'Full Access • VIP'}
+                            {selectedPlan === 'monthly' ? '$9 USD / Mo' : '$99 USD / Yr'}
                           </span>
                         </div>
+
+                        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/35 px-3 py-2 flex items-start space-x-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <div className="text-[11px] leading-snug">
+                            <div className="font-extrabold text-emerald-300">
+                              {selectedPlan === 'monthly'
+                                ? 'ISA Sign™: 30 Documents / Month**'
+                                : 'ISA Sign™: Unlimited Documents / User**'}
+                            </div>
+                            <div className="text-slate-300 text-[10.5px] mt-0.5">
+                              Tamper-Proof Sealed PDFs, auto-email invitations &amp; 2-page Legal Certificate (ESIGN, UETA, PIPEDA, eIDAS)
+                            </div>
+                          </div>
+                        </div>
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-300">
-                          <div className="flex items-center space-x-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                            <span>Apply Watermark & AES-128 Security</span>
+                          <div className="flex items-center space-x-2 sm:col-span-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
+                            <span className="font-bold text-cyan-200">Includes 1 Offline App Access (Windows/Mac Desktop or Mobile)</span>
                           </div>
                           <div className="flex items-center space-x-2">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                            <span>Unlimited Digital Signatures & Stamps</span>
+                            <span>Apply Watermark &amp; AES-256 Security</span>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                            <span>Unlimited Digital Signatures &amp; Stamps</span>
                           </div>
                           <div className="flex items-center space-x-2">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
@@ -610,32 +636,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           </div>
                           <div className="flex items-center space-x-2">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                            <span>Unlimited Split PDF & Add Image / Logo</span>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                            <span>Unlimited Redact, Overwrite & AcroForm Fill</span>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                            <span>Unlimited PDF Exports & Conversions</span>
-                          </div>
-                          {selectedPlan === 'monthly' ? (
-                            <div className="flex items-center space-x-2 sm:col-span-2 text-slate-400 pt-0.5">
-                              <span className="text-[10.5px] text-amber-300/90 font-medium flex items-center space-x-1.5">
-                                <span className="shrink-0">🔒</span>
-                                <span>Windows & Mac Offline Desktop Apps (Annual & Lifetime Pass only)</span>
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="flex items-center space-x-2 sm:col-span-2 pt-0.5">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                              <span className="font-bold text-emerald-300">Windows & Mac Offline Desktop Apps Included</span>
-                            </div>
-                          )}
-                          <div className="flex items-center space-x-2 sm:col-span-2 pt-0.5 text-cyan-300 font-semibold text-[11px]">
-                            <Sparkles className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-                            <span>Early Access Included: Upcoming Pro Resume & CV Builder</span>
+                            <span>Unlimited Redact, Compress &amp; Split</span>
                           </div>
                         </div>
                       </div>
@@ -647,7 +648,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           <span>Official Helcim Hosted Payment Gateway:</span>
                         </p>
                         <p>
-                          You will be redirected to our verified 256-bit SSL encrypted Helcim merchant gateway to complete your payment securely. Subscriptions renew at the end of each billing cycle ({selectedPlan === 'monthly' ? currentPricing.monthly + ' ' + currentPricing.code + '/month' : selectedPlan === 'annual' ? currentPricing.annual + ' ' + currentPricing.code + '/year' : currentPricing.lifetime + ' ' + currentPricing.code + ' one-time'}). All major credit & debit cards accepted.
+                          You will be redirected to our verified 256-bit SSL encrypted Helcim merchant gateway to complete your payment securely ({selectedPlan === 'monthly' ? '$9 USD/month — Founder' : '$99 USD/year — Growth Unlimited'}). All major credit &amp; debit cards accepted.
                         </p>
                       </div>
 
@@ -659,7 +660,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                       >
                         <Lock className="w-4 h-4 text-slate-950" />
                         <span>
-                          Proceed to Helcim Secure Checkout ({selectedPlan === 'monthly' ? currentPricing.monthly : selectedPlan === 'annual' ? currentPricing.annual : currentPricing.lifetime} {currentPricing.code})
+                          Proceed to Helcim Secure Checkout ({selectedPlan === 'monthly' ? '$9 USD/mo' : '$99 USD/yr'})
                         </span>
                         <ExternalLink className="w-4 h-4 text-slate-950" />
                       </button>

@@ -79,7 +79,7 @@ const TESTIMONIALS: Testimonial[] = [
     source: 'linkedin',
     stars: 5,
     highlight: 'Studio-Grade On-Device Privacy',
-    quote: 'Really liked ISA Secure PDF. The privacy-first approach is a big plus, especially keeping sensitive PDFs on-device. Loved the range of features too—editing, signing, scanning, encryption, compression, and form filling, all in one place. Clean and useful product. Great work Sameer!',
+    quote: 'Really liked ISA Secure PDF. The privacy-first approach is a big plus, especially keeping sensitive PDFs on-device. Loved the range of features too—editing, signing, scanning, encryption, compression, and form filling, all in one place. Clean and useful product. Great work!',
     verified: true,
     avatarBg: 'from-blue-600 to-indigo-700',
     initials: 'AP'
@@ -90,7 +90,7 @@ const TESTIMONIALS: Testimonial[] = [
     source: 'linkedin',
     stars: 5,
     highlight: 'Enterprise Usability & Workflow Agility',
-    quote: 'The usability is really good. Will be using the same. Thanks Sameer Malik',
+    quote: 'The usability is really good. Will be using this regularly. Great job!',
     verified: true,
     avatarBg: 'from-teal-600 to-cyan-700',
     initials: 'HE'
@@ -148,7 +148,7 @@ const TESTIMONIALS: Testimonial[] = [
     source: 'linkedin',
     stars: 5,
     highlight: 'Exceptional UX with Social Purpose',
-    quote: "Really impressive work, Sameer Bhai. It's great to see you transforming a personal need into a meaningful and practical solution, while keeping privacy and social impact at the core. The overall usability and user experience are exceptionally well thought out.",
+    quote: "Really impressive work. It's great to see a personal need transformed into a meaningful and practical solution, while keeping privacy and social impact at the core. The overall usability and user experience are exceptionally well thought out.",
     verified: true,
     avatarBg: 'from-emerald-600 to-teal-700',
     initials: 'SM'
@@ -159,7 +159,7 @@ const TESTIMONIALS: Testimonial[] = [
     source: 'linkedin',
     stars: 5,
     highlight: 'Genuinely Useful with True Privacy',
-    quote: 'Really impressive, Sameer! Great to see you turning a personal need into something genuinely useful, with privacy and a great cause behind it. 👏',
+    quote: 'Really impressive! Great to see a personal need turned into something genuinely useful, with privacy and a great cause behind it. 👏',
     verified: true,
     avatarBg: 'from-purple-600 to-indigo-800',
     initials: 'AD'
@@ -182,7 +182,7 @@ const TESTIMONIALS: Testimonial[] = [
     source: 'linkedin',
     stars: 5,
     highlight: 'Built for Production Workflows',
-    quote: 'Amazing Sameer Malik! The usability and purpose behind this is nothing but praiseworthy. Keep up the great work!',
+    quote: 'Amazing! The usability and purpose behind this is nothing but praiseworthy. Keep up the great work!',
     verified: true,
     avatarBg: 'from-teal-600 to-emerald-700',
     initials: 'AR'

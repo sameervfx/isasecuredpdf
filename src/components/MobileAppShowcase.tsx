@@ -16,6 +16,7 @@ import {
 import appLogo from '../assets/app_logo.jpg';
 import { DeviceMockup3D } from './DeviceMockup3D';
 import { WetInkSignatureSVG } from './WetInkSignatureSVG';
+import { isAndroidPlatform, isIOSPlatform, isNativeMobileApp } from '../utils/platform';
 
 interface MobileAppShowcaseProps {
   isLight?: boolean;
@@ -100,10 +101,13 @@ export const MobileAppShowcase: React.FC<MobileAppShowcaseProps> = ({
   isLight = false,
   onLaunchEditor,
 }) => {
+  const isNativeApp = isNativeMobileApp() || isAndroidPlatform() || isIOSPlatform();
   const [activeIdx, setActiveIdx] = useState(0);
   const [subStep, setSubStep] = useState<0 | 1 | 2>(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [deviceOS, setDeviceOS] = useState<'ios' | 'android'>('ios');
+  const [deviceOS, setDeviceOS] = useState<'ios' | 'android'>(() =>
+    isAndroidPlatform() ? 'android' : 'ios'
+  );
 
   // Auto-cycle tools every 4.5s
   useEffect(() => {
@@ -144,7 +148,7 @@ export const MobileAppShowcase: React.FC<MobileAppShowcaseProps> = ({
         <div className="lg:col-span-6 space-y-6">
           <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold tracking-wide">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            <span>NOW LIVE ON ANDROID &amp; iOS</span>
+            <span>{isNativeApp ? '100% ON-DEVICE MOBILE STUDIO' : 'NOW LIVE ON ANDROID & iOS'}</span>
           </div>
 
           <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.1] ${headingCls}`}>
@@ -173,35 +177,39 @@ export const MobileAppShowcase: React.FC<MobileAppShowcaseProps> = ({
               </div>
             </div>
 
-            <a
-              href="https://apps.apple.com/us/app/isa-secured-pdf-editor-scanner/id6808373104"
-              target="_blank"
-              rel="noopener noreferrer"
-              onMouseEnter={() => setDeviceOS('ios')}
-              onClick={() => setDeviceOS('ios')}
-              className={`px-4 py-2.5 rounded-2xl border text-xs font-bold flex items-center space-x-2 shadow-lg transition transform active:scale-95 ${
-                deviceOS === 'ios'
-                  ? 'bg-slate-800 border-cyan-400 text-white ring-1 ring-cyan-400/40'
-                  : 'bg-slate-900 hover:bg-slate-800 border-white/15 text-white'
-              }`}
-            >
-              <Smartphone className="w-4 h-4 text-cyan-400" />
-              <span>App Store (iOS)</span>
-            </a>
+            {!isNativeApp && (
+              <>
+                <a
+                  href="https://apps.apple.com/us/app/isa-secured-pdf-editor-scanner/id6808373104"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onMouseEnter={() => setDeviceOS('ios')}
+                  onClick={() => setDeviceOS('ios')}
+                  className={`px-4 py-2.5 rounded-2xl border text-xs font-bold flex items-center space-x-2 shadow-lg transition transform active:scale-95 ${
+                    deviceOS === 'ios'
+                      ? 'bg-slate-800 border-cyan-400 text-white ring-1 ring-cyan-400/40'
+                      : 'bg-slate-900 hover:bg-slate-800 border-white/15 text-white'
+                  }`}
+                >
+                  <Smartphone className="w-4 h-4 text-cyan-400" />
+                  <span>App Store (iOS)</span>
+                </a>
 
-            <a
-              href="https://play.google.com/store/apps/details?id=com.isasecuredpdf.app"
-              target="_blank"
-              rel="noopener noreferrer"
-              onMouseEnter={() => setDeviceOS('android')}
-              onClick={() => setDeviceOS('android')}
-              className={`px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-extrabold flex items-center space-x-2 shadow-lg transition transform active:scale-95 ${
-                deviceOS === 'android' ? 'ring-2 ring-emerald-300/70' : ''
-              }`}
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Google Play (Android)</span>
-            </a>
+                <a
+                  href="https://play.google.com/store/apps/details?id=com.isasecuredpdf.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onMouseEnter={() => setDeviceOS('android')}
+                  onClick={() => setDeviceOS('android')}
+                  className={`px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-extrabold flex items-center space-x-2 shadow-lg transition transform active:scale-95 ${
+                    deviceOS === 'android' ? 'ring-2 ring-emerald-300/70' : ''
+                  }`}
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Google Play (Android)</span>
+                </a>
+              </>
+            )}
           </div>
 
           {/* Interactive Walkthrough Steps with Live Progress Bar */}
@@ -260,27 +268,29 @@ export const MobileAppShowcase: React.FC<MobileAppShowcaseProps> = ({
 
         {/* Right: Real iPhone / Android Hardware Frame with Gentle 3D Rotation & Live Screen */}
         <div className="lg:col-span-6 flex flex-col items-center relative">
-          {/* Device OS Switcher Pill */}
-          <div className="mb-4 inline-flex items-center p-1 rounded-full bg-slate-900/90 border border-white/15 shadow-lg z-30">
-            <button
-              type="button"
-              onClick={() => setDeviceOS('ios')}
-              className={`px-3.5 py-1 rounded-full text-[11px] font-extrabold transition ${
-                deviceOS === 'ios' ? 'bg-white text-slate-950 shadow' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              iPhone (iOS)
-            </button>
-            <button
-              type="button"
-              onClick={() => setDeviceOS('android')}
-              className={`px-3.5 py-1 rounded-full text-[11px] font-extrabold transition ${
-                deviceOS === 'android' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              Android
-            </button>
-          </div>
+          {/* Device OS Switcher Pill (Web only — hidden inside native mobile apps) */}
+          {!isNativeApp && (
+            <div className="mb-4 inline-flex items-center p-1 rounded-full bg-slate-900/90 border border-white/15 shadow-lg z-30">
+              <button
+                type="button"
+                onClick={() => setDeviceOS('ios')}
+                className={`px-3.5 py-1 rounded-full text-[11px] font-extrabold transition ${
+                  deviceOS === 'ios' ? 'bg-white text-slate-950 shadow' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                iPhone (iOS)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeviceOS('android')}
+                className={`px-3.5 py-1 rounded-full text-[11px] font-extrabold transition ${
+                  deviceOS === 'android' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Android
+              </button>
+            </div>
+          )}
 
           {/* Floating Glassmorphic Pill Left */}
           <div className="hidden sm:flex animate-isa-float-slow absolute -left-2 lg:left-2 top-24 z-30 px-3.5 py-2 rounded-2xl bg-slate-900/85 backdrop-blur-xl border border-white/15 shadow-2xl items-center space-x-2">

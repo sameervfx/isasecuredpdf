@@ -29,6 +29,7 @@ export const ThemeModal: React.FC<ThemeModalProps> = ({
   if (!isOpen) return null;
 
   const isProActive =
+    import.meta.env.VITE_ENTERPRISE_OFFLINE === 'true' ||
     localStorage.getItem('isasecuredpdf_pro_active') === 'true' ||
     localStorage.getItem('isa_pro_active') === 'true' ||
     localStorage.getItem('isa_pro_annual_active') === 'true' ||

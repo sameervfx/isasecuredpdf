@@ -78,6 +78,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [isLifetimeModalOpen, setIsLifetimeModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
+  const [isEnterpriseModalOpen, setIsEnterpriseModalOpen] = useState(false);
+  const [enterpriseName, setEnterpriseName] = useState('');
+  const [enterpriseEmail, setEnterpriseEmail] = useState('');
+  const [enterpriseCompany, setEnterpriseCompany] = useState('');
+  const [enterpriseSeats, setEnterpriseSeats] = useState('10–50 seats');
+  const [enterpriseNotes, setEnterpriseNotes] = useState('');
+  const [enterpriseSent, setEnterpriseSent] = useState(false);
   const detectedCurr = detectUserCurrency();
   const initialPricing = SUPPORTED_CURRENCIES[detectedCurr] || SUPPORTED_CURRENCIES.USD;
   const [currencyCode, setCurrencyCode] = useState<string>(() => detectedCurr);
@@ -274,24 +281,35 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </button>
           )}
 
-          {onOpenISASignLanding && (
+          {!isNativeApp && onOpenISASignLanding && (
             <button
               onClick={onOpenISASignLanding}
-              title="ISA Sign™ — Zero-Knowledge eSignature Studio & DocuSign Alternative"
+              title="ISign — Zero-Knowledge eSignature Studio & DocuSign Alternative"
               className="hidden sm:flex items-center space-x-1 px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 rounded-xl text-[11px] sm:text-xs font-extrabold text-emerald-300 transition active:scale-95 shadow whitespace-nowrap"
             >
               <PenTool className="w-3.5 h-3.5 text-emerald-400" />
-              <span>ISA Sign™</span>
+              <span>ISign</span>
             </button>
           )}
 
-          <button
-            onClick={handleGateCheckAndLaunch}
-            className={`flex items-center space-x-1 sm:space-x-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 bg-gradient-to-r ${primaryBtnClass} text-[11px] sm:text-xs font-extrabold rounded-xl shadow-lg border transition transform active:scale-95 whitespace-nowrap`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-            <span>Open Free Editor →</span>
-          </button>
+          {isNativeApp && onOpenISASignLanding ? (
+            <button
+              onClick={onOpenISASignLanding}
+              title="ISign — Zero-Knowledge eSignature Studio"
+              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-extrabold rounded-xl shadow-lg shadow-emerald-500/25 border border-emerald-400/40 transition transform active:scale-95 whitespace-nowrap"
+            >
+              <PenTool className="w-3.5 h-3.5 text-white" />
+              <span>ISign</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleGateCheckAndLaunch}
+              className={`flex items-center space-x-1 sm:space-x-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 bg-gradient-to-r ${primaryBtnClass} text-[11px] sm:text-xs font-extrabold rounded-xl shadow-lg border transition transform active:scale-95 whitespace-nowrap`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
+              <span>Open Free Editor →</span>
+            </button>
+          )}
 
           {/* Mobile Hamburger Toggle */}
           <button
@@ -303,9 +321,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </button>
         </div>
 
-        {/* Mobile Dropdown Navigation Drawer with Solid Backdrops */}
+        {/* Mobile Dropdown Navigation Drawer with Solid Opaque Backdrop */}
         {isMobileMenuOpen && (
-          <div className="xl:hidden absolute top-full left-0 right-0 bg-slate-950/98 border-b-2 border-slate-800 p-4 space-y-2.5 shadow-2xl backdrop-blur-xl animate-fadeIn z-50">
+          <div
+            style={{ backgroundColor: '#020617' }}
+            className="xl:hidden absolute top-full left-0 right-0 bg-slate-950 border-b-2 border-slate-800 p-4 space-y-2.5 shadow-2xl animate-fadeIn z-50"
+          >
             <div className="flex flex-col space-y-2 font-extrabold text-sm text-slate-100">
               {onOpenISASignLanding && (
                 <button
@@ -314,9 +335,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     setIsMobileMenuOpen(false);
                     onOpenISASignLanding();
                   }}
-                  className="w-full p-3 bg-emerald-500/15 border border-emerald-500/40 rounded-xl hover:bg-emerald-500/25 text-emerald-300 transition flex items-center justify-between shadow-md active:scale-98 text-left"
+                  className="w-full p-3 bg-emerald-950 border border-emerald-500/50 rounded-xl hover:bg-emerald-900 text-emerald-300 transition flex items-center justify-between shadow-md active:scale-98 text-left"
                 >
-                  <span>✍️ ISA Sign™ (eSignature Suite)</span>
+                  <span>✍️ ISign (eSignature Suite)</span>
                   <span className="text-xs text-emerald-400 font-mono">→</span>
                 </button>
               )}
@@ -417,7 +438,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section className="relative pt-8 sm:pt-12 pb-12 sm:pb-14 px-4 lg:px-8 max-w-[1380px] mx-auto flex-1 w-full max-lg:overflow-x-auto lg:overflow-x-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Left Column */}
-          <div className="lg:col-span-5 text-center lg:text-left">
+          <div className={isNativeApp ? 'lg:col-span-12 text-center' : 'lg:col-span-5 text-center lg:text-left'}>
             <div className={`inline-flex items-center space-x-2 px-3 py-1.5 sm:px-3.5 sm:py-1.5 bg-slate-900/80 border ${activeTheme?.accentBorder || 'border-cyan-500/30'} rounded-full text-[10px] sm:text-xs font-semibold ${accentTextClass} mb-5 max-w-full text-center justify-center lg:justify-start shadow`}>
               <Lock className="w-3.5 h-3.5 flex-shrink-0" />
               <span>Client-Side Only • Zero Server Uploads • Phone, Tablet &amp; Desktop Ready</span>
@@ -475,12 +496,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <span className="text-slate-200 font-bold whitespace-nowrap">Verified 5-Star Reviews</span>
               <span className="text-slate-600 hidden sm:inline">•</span>
               <span className="text-emerald-400 font-medium whitespace-nowrap">
-                {isNativeApp ? 'Trusted by 3,000+ Global Users' : '3,000+ Global Users • Google Play & App Store'}
+                {isNativeApp ? 'Trusted by 6,000+ Global Users' : '6,000+ Downloads • Google Play & Web'}
               </span>
             </div>
 
-            {/* Compact Interactive Drag-and-Drop Dropzone */}
-            <div className={`mt-6 relative ${isNativeApp ? 'max-w-3xl mx-auto mt-9' : ''}`}>
+            {/* Compact Interactive Drag-and-Drop Dropzone (Web only — hidden on native mobile apps) */}
+            {!isNativeApp && (
+            <div className="mt-6 relative">
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -517,12 +539,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                     <div>
                       <h3 className={`text-sm sm:text-base font-extrabold ${cardTitleClass} group-hover:text-cyan-600 transition`}>
-                        {isNativeApp ? 'Tap or Drop PDF to edit privately in-app' : 'Drop your PDF here to edit privately in-browser'}
+                        Drop your PDF here to edit privately in-browser
                       </h3>
                       <p className={`text-[11px] ${cardDescClass}`}>
-                        {isNativeApp
-                          ? 'Processed strictly on-device • zero cloud uploads'
-                          : 'Processed strictly in browser RAM • zero cloud uploads'}
+                        Processed strictly in browser RAM • zero cloud uploads
                       </p>
                     </div>
                   </div>
@@ -533,12 +553,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               </div>
             </div>
+            )}
           </div>
 
-          {/* Right Column: Creative 2.5D Z-Depth Breakout MacBook Pro */}
+          {/* Right Column: Creative 2.5D Z-Depth Breakout MacBook Pro (Web only — mobile keeps Phone UI only) */}
+          {!isNativeApp && (
           <div className="lg:col-span-7">
             <LandingLaptopShowcase embeddedInHero onLaunchEditor={handleGateCheckAndLaunch} />
           </div>
+          )}
         </div>
       </section>
 
@@ -697,84 +720,84 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-            {/* Free Starter */}
+            {/* Starter (Free) */}
             <div className={`${cardBgClass} rounded-3xl p-6 flex flex-col justify-between hover:border-slate-400 transition h-full`}>
               <div className="flex flex-col flex-1 justify-between">
                 <div>
                   <div className="flex items-center justify-between min-h-[32px] mb-1">
-                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap`}>Free Starter</h3>
+                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap`}>{isNativeApp ? 'Free Starter' : 'Starter'}</h3>
                   </div>
-                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>For casual web viewing & editing.</p>
+                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>{isNativeApp ? 'For casual viewing & editing.' : 'Try ISA Sign™ & offline PDF tools free.'}</p>
                   
                   <div className="min-h-[64px] flex flex-col justify-end mb-6">
                     <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
-                      {SUPPORTED_CURRENCIES[currencyCode]?.symbol || '$'}0 <span className={`text-xs ${cardDescClass} font-normal`}>/ forever</span>
+                      $0 <span className={`text-xs ${cardDescClass} font-normal`}>/ forever</span>
                     </div>
                   </div>
 
                   <ul className={`space-y-3 text-xs ${cardDescClass}`}>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" /><span>Essential Web PDF Editing Tools**</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" /><span>Smart AcroForm Filling & Annotation</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" /><span>Zero Registration Barrier</span></li>
-                  </ul>
-                </div>
-              </div>
-
-              <button
-                onClick={handleGateCheckAndLaunch}
-                className={`mt-8 w-full py-3 ${isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700/80'} text-xs font-bold rounded-xl transition border hover:border-cyan-500/50`}
-              >
-                {isNativeApp ? 'Use Free App Editor' : 'Use Free Web Editor'}
-              </button>
-            </div>
-
-            {/* Pro Monthly */}
-            <div className={`${cardBgClass} rounded-3xl p-6 flex flex-col justify-between hover:border-cyan-500/50 transition h-full`}>
-              <div className="flex flex-col flex-1 justify-between">
-                <div>
-                  <div className="flex items-center justify-between min-h-[32px] mb-1">
-                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap`}>Pro Monthly</h3>
-                    {currencyCode === 'INR' && (
-                      <span className="text-[10px] font-bold text-cyan-400 bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 rounded-full shrink-0">Introductory Offer</span>
+                    {!isNativeApp && (
+                      <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">ISA Sign™ Included: 3 Free Documents</span></li>
                     )}
-                  </div>
-                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>For active power users & creators.</p>
-                  
-                  <div className="min-h-[64px] flex flex-col justify-end mb-6">
-                    {isNativeApp ? (
-                      <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
-                        {livePrices[PLAY_PRODUCT_IDS.monthly] || initialPricing.monthly} <span className={`text-xs ${cardDescClass} font-normal`}>/ month</span>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex items-center space-x-2 mb-0.5 text-xs">
-                          <span className="line-through text-slate-400 font-semibold">{initialPricing.originalMonthly || '$5.99'}</span>
-                          <span className="text-[10px] font-extrabold text-cyan-300 bg-cyan-500/20 border border-cyan-500/40 px-1.5 py-0.5 rounded">
-                            {initialPricing.monthlyDiscountPercent || '50% OFF'}
-                          </span>
-                        </div>
-                        <div className={`text-2xl xl:text-3xl font-extrabold ${cardTitleClass} flex items-baseline flex-wrap gap-x-1`}>
-                          <span>{livePrices[PLAY_PRODUCT_IDS.monthly] || initialPricing.monthly}</span>
-                          <span className="whitespace-nowrap text-xs font-normal">
-                            <span className="text-sm font-bold text-cyan-400 mr-1">{initialPricing.code}</span>
-                            <span className={`${cardDescClass} whitespace-nowrap`}>/ month</span>
-                          </span>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Export to Word, Excel, PowerPoint</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Upload JPG / PNG Signature & Seals</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Unlimited Redact, Overwrite & AcroForm Fill</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Apply Custom Watermarks & Passwords</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" /><span>Essential Offline PDF Editing Tools**</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" /><span>Smart AcroForm Filling &amp; Annotation</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" /><span>No Sign-Up for PDF Editor &bull; Free Email for ISA Sign™</span></li>
                   </ul>
                 </div>
               </div>
 
               <button
                 onClick={() => {
+                  setIsPricingModalOpen(false);
+                  handleGateCheckAndLaunch();
+                }}
+                className={`mt-8 w-full py-3 ${isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700/80'} text-xs font-bold rounded-xl transition border hover:border-cyan-500/50`}
+              >
+                {isNativeApp ? 'Use Free App Editor' : 'Start Free on Web'}
+              </button>
+            </div>
+
+            {/* Founder (Web Monthly) / Pro Monthly (Native) */}
+            <div className={`${cardBgClass} rounded-3xl p-6 flex flex-col justify-between hover:border-cyan-500/50 transition h-full`}>
+              <div className="flex flex-col flex-1 justify-between">
+                <div>
+                  <div className="flex items-center justify-between min-h-[32px] mb-1">
+                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap`}>{isNativeApp ? 'Pro Monthly' : 'Founder'}</h3>
+                    <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/35 px-2 py-0.5 rounded-full shrink-0">Introductory Offer**</span>
+                  </div>
+                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>{isNativeApp ? 'For active power users & creators.' : 'For solo founders, lawyers & realtors.'}</p>
+                  
+                  <div className="min-h-[64px] flex flex-col justify-end mb-6">
+                    {isNativeApp ? (
+                      <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
+                        {livePrices[PLAY_PRODUCT_IDS.monthly] || '$5'} <span className={`text-xs ${cardDescClass} font-normal`}>/ month</span>
+                      </div>
+                    ) : (
+                      <div className={`text-3xl font-extrabold ${cardTitleClass} flex items-baseline gap-1.5`}>
+                        <span>$9</span>
+                        <span className="text-xs font-normal whitespace-nowrap">
+                          <span className="text-sm font-bold text-cyan-400 mr-1">USD</span>
+                          <span className={cardDescClass}>/ month</span>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">{isNativeApp ? 'ISA Sign™ Included: 5 Documents / Month**' : 'ISA Sign™ Included: 30 Documents / Month**'}</span></li>
+                    {!isNativeApp && (
+                      <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-cyan-200">Includes 1 Offline App Access (Desktop or Mobile)</span></li>
+                    )}
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Export to Word, Excel, PowerPoint</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Unlimited Redact, Compress &amp; AES-256 Lock</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Custom Watermarks, JPG/PNG Seals &amp; Stamps</span></li>
+                  </ul>
+                </div>
+              </div>
+
+              <button
+                onClick={() => {
+                  setIsPricingModalOpen(false);
                   if (onOpenCheckout) {
                     onOpenCheckout('monthly');
                   } else {
@@ -783,11 +806,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 }}
                 className={`mt-8 w-full py-3 ${isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'} text-xs font-bold rounded-xl border hover:border-cyan-500/50 transition text-center block`}
               >
-                Start Monthly Plan {isNativeApp ? (livePrices[PLAY_PRODUCT_IDS.monthly] ? `(${livePrices[PLAY_PRODUCT_IDS.monthly]}/mo)` : '') : `(${livePrices[PLAY_PRODUCT_IDS.monthly] || initialPricing.monthly}/mo)`}
+                {isNativeApp
+                  ? `Start Monthly Plan ${livePrices[PLAY_PRODUCT_IDS.monthly] ? `(${livePrices[PLAY_PRODUCT_IDS.monthly]}/mo)` : ''}`
+                  : 'Start Founder Plan ($9/mo)'}
               </button>
             </div>
 
-            {/* Pro Annual */}
+            {/* Growth Unlimited (Web Annual) / Pro Annual (Native) */}
             <div className={`${cardBgClass} border-2 border-cyan-500 rounded-3xl p-6 flex flex-col justify-between relative shadow-xl shadow-cyan-500/10 h-full`}>
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-[10px] font-extrabold uppercase tracking-widest rounded-full shadow-lg whitespace-nowrap">
                 Most Popular
@@ -796,30 +821,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="flex flex-col flex-1 justify-between">
                 <div>
                   <div className="flex items-center justify-between min-h-[32px] mb-1">
-                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap`}>Pro Annual</h3>
+                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap`}>{isNativeApp ? 'Pro Annual' : 'Growth Unlimited'}</h3>
                     <span className="text-[9px] font-extrabold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-full shrink-0">
                       Best Value
                     </span>
                   </div>
-                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>Complete web & desktop freedom.</p>
+                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>{isNativeApp ? 'Complete web & desktop freedom.' : 'Unlimited eSignatures & full offline freedom.'}</p>
                   
                   <div className="min-h-[64px] flex flex-col justify-end mb-6">
                     {isNativeApp ? (
                       <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
-                        {livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/ year</span>
+                        {livePrices[PLAY_PRODUCT_IDS.annual] || '$59'} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/ year</span>
                       </div>
                     ) : (
                       <>
                         <div className="flex items-center space-x-2 mb-0.5 text-xs">
-                          <span className="line-through text-slate-400 font-semibold">{initialPricing.originalAnnual || '$71.88'}</span>
+                          <span className="line-through text-slate-400 font-semibold">$108</span>
                           <span className="text-[10px] font-extrabold text-emerald-300 bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.5 rounded">
-                            {initialPricing.annualDiscountPercent || '58% OFF'}
+                            UNLIMITED ESIGN
                           </span>
                         </div>
-                        <div className={`text-2xl xl:text-3xl font-extrabold ${cardTitleClass} flex items-baseline flex-wrap gap-x-1`}>
-                          <span>{livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual}</span>
+                        <div className={`text-3xl font-extrabold ${cardTitleClass} flex items-baseline gap-1.5`}>
+                          <span>$99</span>
                           <span className="whitespace-nowrap text-xs font-normal">
-                            <span className="text-sm font-bold text-cyan-400 mr-1">{initialPricing.code}</span>
+                            <span className="text-sm font-bold text-cyan-400 mr-1">USD</span>
                             <span className={`${cardDescClass} whitespace-nowrap`}>/ year</span>
                           </span>
                         </div>
@@ -828,16 +853,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
 
                   <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Everything in Monthly Plan</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Windows & Mac Offline Desktop Apps Included</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Unlimited PDF Exports & Conversions</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Full Offline Standalone / PWA Execution</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">{isNativeApp ? 'ISA Sign™ Included: 84 Documents / Year**' : 'ISA Sign™: Unlimited Documents / User**'}</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" /><span className={!isNativeApp ? 'font-semibold text-cyan-200' : ''}>{isNativeApp ? 'Windows & Mac Offline Desktop Apps Included' : 'Includes 1 Offline App Access (Desktop or Mobile)'}</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Everything in {isNativeApp ? 'Monthly' : 'Founder'} Plan + Unlimited Exports</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Priority Email &amp; Onboarding Support</span></li>
                   </ul>
                 </div>
               </div>
 
               <button
                 onClick={() => {
+                  setIsPricingModalOpen(false);
                   if (onOpenCheckout) {
                     onOpenCheckout('annual');
                   } else {
@@ -846,11 +872,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 }}
                 className="mt-8 w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-cyan-500/25 transition text-center block"
               >
-                Get Annual Plan {isNativeApp ? (livePrices[PLAY_PRODUCT_IDS.annual] ? `(${livePrices[PLAY_PRODUCT_IDS.annual]}/yr)` : '') : `(${livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual}/yr)`}
+                {isNativeApp
+                  ? `Get Annual Plan ${livePrices[PLAY_PRODUCT_IDS.annual] ? `(${livePrices[PLAY_PRODUCT_IDS.annual]}/yr)` : ''}`
+                  : 'Get Growth Unlimited ($99/yr)'}
               </button>
             </div>
 
-            {/* Lifetime License */}
+            {/* Enterprise (Web) / Lifetime License (Native Mobile Only) */}
+            {isNativeApp ? (
             <div className={`${cardBgClass} rounded-3xl p-6 flex flex-col justify-between hover:border-purple-500/50 transition h-full`}>
               <div className="flex flex-col flex-1 justify-between">
                 <div>
@@ -863,40 +892,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>One-time investment forever.</p>
                   
                   <div className="min-h-[64px] flex flex-col justify-end mb-6">
-                    {isNativeApp ? (
-                      <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
-                        {livePrices[PLAY_PRODUCT_IDS.lifetime] || initialPricing.lifetime} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/&nbsp;one&#8209;time</span>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex items-center space-x-2 mb-0.5 text-xs">
-                          <span className="line-through text-slate-400 font-semibold">{initialPricing.originalLifetime || '$199.99'}</span>
-                          <span className="text-[10px] font-extrabold text-purple-300 bg-purple-500/20 border border-purple-500/40 px-1.5 py-0.5 rounded">
-                            {initialPricing.lifetimeDiscountPercent || '50% OFF'}
-                          </span>
-                        </div>
-                        <div className={`text-2xl xl:text-3xl font-extrabold ${cardTitleClass} flex items-baseline flex-wrap gap-x-1`}>
-                          <span>{livePrices[PLAY_PRODUCT_IDS.lifetime] || initialPricing.lifetime}</span>
-                          <span className="whitespace-nowrap text-xs font-normal">
-                            <span className="text-sm font-bold text-purple-300 mr-1">{initialPricing.code}</span>
-                            <span className={`${cardDescClass} whitespace-nowrap`}>one&#8209;time</span>
-                          </span>
-                        </div>
-                      </>
-                    )}
+                    <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
+                      {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$199'} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/&nbsp;one&#8209;time</span>
+                    </div>
                   </div>
 
                   <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">ISA Sign™ Included: 120 Documents / Year Forever**</span></li>
                     <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>One-time payment, zero recurring fees forever</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>Windows & Mac Offline Desktop Apps Included</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>All future Pro Web & Desktop App updates included**</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>Priority IT & Compliance Support</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>Windows &amp; Mac Offline Desktop Apps Included</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>All future Pro Web &amp; Desktop App updates included**</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>Priority IT &amp; Compliance Support</span></li>
                   </ul>
                 </div>
               </div>
 
               <button
                 onClick={() => {
+                  setIsPricingModalOpen(false);
                   if (onOpenCheckout) {
                     onOpenCheckout('lifetime');
                   } else {
@@ -905,14 +918,57 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 }}
                 className={`mt-8 w-full py-3 ${isLight ? 'bg-purple-100 hover:bg-purple-200 text-purple-900 border-purple-300' : 'bg-slate-800 hover:bg-purple-950/80 text-purple-300 hover:text-white border-slate-700'} text-xs font-bold rounded-xl border hover:border-purple-500/60 transition text-center block`}
               >
-                Buy Lifetime License {isNativeApp ? (livePrices[PLAY_PRODUCT_IDS.lifetime] ? `(${livePrices[PLAY_PRODUCT_IDS.lifetime]})` : '') : `(${livePrices[PLAY_PRODUCT_IDS.lifetime] || initialPricing.lifetime})`}
+                Buy Lifetime License {livePrices[PLAY_PRODUCT_IDS.lifetime] ? `(${livePrices[PLAY_PRODUCT_IDS.lifetime]})` : ''}
               </button>
             </div>
+            ) : (
+            <div className={`${cardBgClass} rounded-3xl p-6 flex flex-col justify-between border border-emerald-500/35 hover:border-emerald-400/70 transition h-full`}>
+              <div className="flex flex-col flex-1 justify-between">
+                <div>
+                  <div className="flex items-center justify-between min-h-[32px] mb-1">
+                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap shrink-0`}>Enterprise</h3>
+                    <span className="text-[9px] font-extrabold text-emerald-300 bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.5 rounded-full shrink-0 ml-1">
+                      Custom Seats
+                    </span>
+                  </div>
+                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>Air-gapped security for regulated teams.</p>
+                  
+                  <div className="min-h-[64px] flex flex-col justify-end mb-6">
+                    <div className={`text-2xl xl:text-3xl font-extrabold ${cardTitleClass}`}>
+                      Let&apos;s Discuss
+                    </div>
+                    <p className={`text-[11px] ${cardDescClass} mt-1`}>Tailored site &amp; volume licensing</p>
+                  </div>
+
+                  <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">Air-Gapped Windows &amp; Mac Desktop Suite</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span>Zero-Telemetry MSI / EXE IT Deployment</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span>Unlimited Team ISA Sign™ &amp; Audit Trails</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span>Dedicated IT Security &amp; Compliance Review</span></li>
+                  </ul>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPricingModalOpen(false);
+                  setEnterpriseSent(false);
+                  setIsEnterpriseModalOpen(true);
+                }}
+                className="mt-8 w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 text-xs font-extrabold rounded-xl shadow-lg shadow-emerald-500/20 transition text-center block"
+              >
+                Let&apos;s Discuss →
+              </button>
+            </div>
+            )}
           </div>
 
           {/* Footnote for Promotional Offer & Terms of Service** */}
           <p className="text-[11px] text-slate-400 text-center mt-5 font-normal max-w-3xl mx-auto leading-relaxed">
-            ** Promotional Offer: Introductory discounted rates are valid for a limited time and subject to Terms of Service (terms, usage limits, and pricing may be updated at any time). Lifetime License includes all future core application updates and standard software maintenance; optional premium add-on services or external cloud APIs may be offered separately.
+            {isNativeApp
+              ? '** Promotional Offer: Introductory discounted rates are valid for a limited time and subject to Terms of Service (terms, usage limits, and pricing may be updated at any time). Lifetime License includes all future core application updates and standard software maintenance; optional premium add-on services or external cloud APIs may be offered separately.'
+              : '** Promotional Offer: Introductory web rates are valid for a limited time and subject to Terms of Service. Unlimited ISA Sign™ applies per individual user under standard fair-use (non-automated bulk API). Each paid Web plan includes access to 1 Offline App (Desktop or Mobile).'}
           </p>
 
           {/* Subscription Policy Terms Disclosure Footer (Only in native Google Play / App Store apps, hidden on website) */}
@@ -933,6 +989,152 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           </div>
         </div>
+      )}
+
+      {/* 5.2 Enterprise Inquiry Modal ("Let's Discuss") */}
+      {isEnterpriseModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto"
+          onClick={() => setIsEnterpriseModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-lg rounded-3xl border border-emerald-500/35 bg-[#090e1c] p-6 sm:p-8 shadow-2xl text-slate-100"
+          >
+            <button
+              type="button"
+              onClick={() => setIsEnterpriseModalOpen(false)}
+              aria-label="Close Enterprise Inquiry"
+              className="absolute top-4 right-4 p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="mb-5">
+              <span className="inline-block text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 mb-2">
+                Enterprise &amp; Regulated Teams
+              </span>
+              <h3 className="text-2xl font-extrabold text-white">Let&apos;s Discuss Your Deployment</h3>
+              <p className="text-xs text-slate-400 mt-1.5">
+                Air-gapped Windows &amp; Mac offline installers, site-wide ISA Sign™ licensing, and dedicated IT security review.
+              </p>
+            </div>
+
+            {enterpriseSent ? (
+              <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/35 p-5 text-center space-y-2.5">
+                <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
+                <p className="text-sm font-bold text-white">Your email client is ready to send!</p>
+                <p className="text-xs text-slate-300">
+                  Or email us directly anytime at{' '}
+                  <a href="mailto:support@isasecuredpdf.com" className="text-emerald-300 underline font-semibold">
+                    support@isasecuredpdf.com
+                  </a>
+                  . We respond within 1 business day.
+                </p>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const subject = encodeURIComponent(`Enterprise Inquiry — ${enterpriseCompany || 'Team Deployment'} (${enterpriseSeats})`);
+                  const body = encodeURIComponent(
+                    `Name: ${enterpriseName}\nWork Email: ${enterpriseEmail}\nCompany: ${enterpriseCompany}\nEstimated Seats: ${enterpriseSeats}\n\nRequirements / Notes:\n${enterpriseNotes || 'Interested in Air-Gapped Desktop & ISA Sign Enterprise licensing.'}`
+                  );
+                  window.location.href = `mailto:support@isasecuredpdf.com?subject=${subject}&body=${body}`;
+                  setEnterpriseSent(true);
+                }}
+                className="space-y-3"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Your Name"
+                    value={enterpriseName}
+                    onChange={(e) => setEnterpriseName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="Work Email"
+                    value={enterpriseEmail}
+                    onChange={(e) => setEnterpriseEmail(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Company / Organization"
+                    value={enterpriseCompany}
+                    onChange={(e) => setEnterpriseCompany(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                  <select
+                    value={enterpriseSeats}
+                    onChange={(e) => setEnterpriseSeats(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  >
+                    <option value="3–10 seats">3–10 seats (Pilot)</option>
+                    <option value="10–50 seats">10–50 seats</option>
+                    <option value="50–250 seats">50–250 seats</option>
+                    <option value="250+ seats (Site-Wide)">250+ seats (Site-Wide)</option>
+                  </select>
+                </div>
+                <textarea
+                  rows={3}
+                  placeholder="Tell us about your team, offline/air-gapped desktop needs, or compliance goals..."
+                  value={enterpriseNotes}
+                  onChange={(e) => setEnterpriseNotes(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none resize-none"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-3 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg transition"
+                >
+                  Send Enterprise Inquiry →
+                </button>
+                <p className="text-[11px] text-slate-400 text-center">
+                  Direct contact:{' '}
+                  <a href="mailto:support@isasecuredpdf.com" className="text-emerald-300 underline font-medium">
+                    support@isasecuredpdf.com
+                  </a>
+                </p>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 5.4 Enterprise Volume Banner ("Tell us your volume") — Web Only */}
+      {!isNativeApp && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="rounded-3xl bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-300 p-7 sm:p-10 text-slate-950 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl">
+            <div className="max-w-xl space-y-2">
+              <div className="text-[11px] font-black uppercase tracking-widest text-emerald-950/80">
+                Enterprise &amp; Regulated Teams
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+                Tell us your volume. We will give you your rate.
+              </h2>
+              <p className="text-sm font-medium text-slate-800">
+                Schedule a walkthrough for air-gapped Windows &amp; Mac offline installers, site-wide ISA Sign™ licensing, and dedicated IT security review.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEnterpriseSent(false);
+                setIsEnterpriseModalOpen(true);
+              }}
+              className="px-6 py-3.5 rounded-2xl bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-sm shadow-xl whitespace-nowrap transition"
+            >
+              Request a Demo →
+            </button>
+          </div>
+        </section>
       )}
 
       {/* 5.5 Verified Reviews & Social Proof */}
@@ -994,16 +1196,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </section>
 
       {/* 7. Comprehensive Footer */}
-      <footer className={`mt-auto ${isLight ? 'bg-white border-t border-slate-200 text-slate-800' : 'bg-slate-950 border-t border-slate-800/80 text-slate-400'} px-4 lg:px-8 py-10`}>
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs font-normal">
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="flex items-center space-x-3">
-              <div className="p-1.5 bg-cyan-500/10 text-cyan-500 rounded-lg">
+      <footer className={`mt-auto ${isLight ? 'bg-white border-t border-slate-200 text-slate-800' : 'bg-slate-950 border-t border-slate-800/80 text-slate-400'} px-4 lg:px-8 pt-8 ${isNativeApp ? 'pb-[max(3.5rem,env(safe-area-inset-bottom)+2rem)]' : 'pb-10'}`}>
+        <div className={`max-w-7xl mx-auto flex flex-col ${isNativeApp ? 'items-center text-center gap-5' : 'md:flex-row items-center justify-between gap-6'} text-xs font-normal`}>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <div className="inline-flex items-center justify-center space-x-2.5">
+              <div className="p-1.5 bg-cyan-500/10 text-cyan-500 rounded-lg shrink-0">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <div className="flex items-center space-x-2">
-                <span className={`font-semibold ${isLight ? 'text-slate-900' : 'text-slate-200'}`}>ISASecuredPDF © 2026</span>
-              </div>
+              <span className={`font-semibold whitespace-nowrap ${isLight ? 'text-slate-900' : 'text-slate-200'}`}>ISASecuredPDF © 2026</span>
             </div>
 
             {/* App Store Badges (Rendered on Web; hidden on iOS native app per Guideline 2.3.10) */}
@@ -1049,8 +1249,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             )}
           </div>
 
-          <div className={`flex flex-wrap items-center justify-center gap-6 font-medium ${isLight ? 'text-slate-700' : 'text-slate-400'}`}>
-            <button type="button" onClick={() => setIsPricingModalOpen(true)} className="hover:text-cyan-400 transition">Pricing</button>
+          <div className={`flex flex-wrap items-center justify-center gap-x-5 gap-y-3 font-medium ${isLight ? 'text-slate-700' : 'text-slate-400'}`}>
+            {!isNativeApp && (
+              <button type="button" onClick={() => setIsPricingModalOpen(true)} className="hover:text-cyan-400 transition">Pricing</button>
+            )}
             {isNativeApp && (
               <button
                 onClick={async () => {

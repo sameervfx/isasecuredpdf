@@ -256,6 +256,17 @@ function enterpriseOfflineHtmlPlugin(isEnterpriseOffline: boolean): Plugin {
       cleaned = cleaned.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    ${cspMeta}`);
       return cleaned;
     },
+    closeBundle() {
+      if (!isEnterpriseOffline) return;
+      // Purge web-only marketing static files from dist/ so zero external font CDN references remain
+      const distDir = path.resolve(process.cwd(), 'dist');
+      for (const extra of ['global_pricing.html', 'showcase.html', 'video.html', 'unicorn_and_yeti_coloring_page.jpg', 'unicorn_and_yeti_printable.pdf']) {
+        const p = path.join(distDir, extra);
+        try {
+          if (fs.existsSync(p)) fs.unlinkSync(p);
+        } catch {}
+      }
+    },
   };
 }
 

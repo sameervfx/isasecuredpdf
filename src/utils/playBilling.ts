@@ -19,32 +19,13 @@ export interface PurchaseResult {
   cancelled?: boolean;
 }
 
-export function normalizePrice(rawPrice: string, currency?: string, productId?: string): string {
+export function normalizePrice(rawPrice: string, _currency?: string, _productId?: string): string {
   if (!rawPrice) return rawPrice;
   const p = rawPrice.trim();
   const userCurr = detectUserCurrency();
-  const config = SUPPORTED_CURRENCIES[userCurr] || SUPPORTED_CURRENCIES.USD;
 
-  // Detect Apple TestFlight Sandbox USD default tier metadata
-  // In sandbox, SKProductsRequest returns USD base tiers ($2.99, $29.99, $99.99),
-  // regardless of the tester's Canadian/Indian/British/Australian Apple ID storefront.
-  const cleanNum = p.replace(/[^0-9.]/g, '');
-  const isUsdIndicator =
-    currency === 'USD' ||
-    (!p.includes('CA$') && !p.includes('A$') && !p.includes('£') && !p.includes('₹') && !p.includes('€') && p.includes('$'));
-  const isSandboxUsdTier = cleanNum === '2.99' || cleanNum === '29.99' || cleanNum === '99.99';
-
-  const isSandboxUsd = (currency === 'USD' || isUsdIndicator) && (isSandboxUsdTier || currency === 'USD');
-
-  // If the user's device is in Canada (CAD) or any non-USD region,
-  // do NOT allow the Apple Sandbox USD tier to overwrite their local country pricing!
-  if (userCurr !== 'USD' && isSandboxUsd) {
-    if (productId === PLAY_PRODUCT_IDS.monthly) return config.monthly;
-    if (productId === PLAY_PRODUCT_IDS.annual) return config.annual;
-    if (productId === PLAY_PRODUCT_IDS.lifetime) return config.lifetime;
-  }
-
-  // If already formatted with Canadian or other local currency, keep it clean
+  // Always trust the exact live price returned by Apple StoreKit / Google Play Billing
+  // so the offer card matches the native payment sheet 100% (Guideline 3.1.2).
   if (userCurr === 'CAD' && p.startsWith('$') && !p.startsWith('CA$')) {
     return `CA${p}`;
   }
@@ -187,34 +168,59 @@ export const initPlayStore = (onPricesLoaded?: (prices: Record<string, string>) 
         },
       ]);
 
+      const extractPaidPriceFromProduct = (prod: any): { price: string | null; currency: string } => {
+        const offers: any[] = Array.isArray(prod?.offers) ? prod.offers : [];
+        const defaultOffer = typeof prod?.getOffer === 'function' ? prod.getOffer() : offers[0];
+        const candidateOffers = defaultOffer ? [defaultOffer, ...offers] : offers;
+
+        for (const off of candidateOffers) {
+          const phases: any[] = Array.isArray(off?.pricingPhases) ? off.pricingPhases : [];
+          // Prefer the paid recurring/one-time phase (priceMicros > 0) so a Free Trial phase ($0) never masks the recurring price
+          const paidPhase =
+            phases.find((ph: any) => typeof ph?.priceMicros === 'number' && ph.priceMicros > 0) ||
+            phases[phases.length - 1];
+          if (paidPhase?.price && typeof paidPhase.price === 'string' && paidPhase.price.trim()) {
+            return {
+              price: paidPhase.price.trim(),
+              currency: paidPhase.currency || prod?.pricing?.currency || detectUserCurrency(),
+            };
+          }
+        }
+
+        const fallbackPrice =
+          prod?.pricing?.price ||
+          prod?.raw?.oneTimePurchaseOfferDetails?.formattedPrice ||
+          prod?.price ||
+          (prod?.pricing && typeof prod.pricing === 'string' ? prod.pricing : null);
+        const fallbackCurrency =
+          prod?.pricing?.currency ||
+          prod?.raw?.oneTimePurchaseOfferDetails?.priceCurrencyCode ||
+          prod?.currency ||
+          detectUserCurrency();
+        return {
+          price: typeof fallbackPrice === 'string' && fallbackPrice.trim() ? fallbackPrice.trim() : null,
+          currency: fallbackCurrency,
+        };
+      };
+
       const extractPrices = () => {
         const newPrices: Record<string, string> = {};
+        const activePlatform = isIOSPlatform() ? applePlatform : googlePlatform;
         [PLAY_PRODUCT_IDS.monthly, PLAY_PRODUCT_IDS.annual, PLAY_PRODUCT_IDS.lifetime].forEach((id) => {
           const prod =
-            (store.get && (store.get(id, applePlatform) || store.get(id, googlePlatform) || store.get(id))) ||
+            (store.get && (store.get(id, activePlatform) || store.get(id))) ||
+            (store.products && store.products.find((p: any) => p.id === id && (!p.platform || p.platform === activePlatform))) ||
             (store.products && store.products.find((p: any) => p.id === id));
           if (prod) {
-            const offer = typeof prod.getOffer === 'function' ? prod.getOffer() : (prod.offers && prod.offers[0]);
-            const currency =
-              offer?.pricingPhases?.[0]?.currency ||
-              prod?.pricing?.currency ||
-              prod?.raw?.oneTimePurchaseOfferDetails?.priceCurrencyCode ||
-              prod?.currency ||
-              detectUserCurrency();
-            const priceVal =
-              offer?.pricingPhases?.[0]?.price ||
-              prod?.pricing?.price ||
-              prod?.raw?.oneTimePurchaseOfferDetails?.formattedPrice ||
-              prod?.price ||
-              (prod?.pricing && typeof prod.pricing === 'string' ? prod.pricing : null);
-            if (priceVal) {
-              newPrices[id] = normalizePrice(priceVal, currency, id);
+            const { price, currency } = extractPaidPriceFromProduct(prod);
+            if (price) {
+              newPrices[id] = normalizePrice(price, currency, id);
             }
           }
         });
 
         if (Object.keys(newPrices).length > 0) {
-          console.log('[StoreKit/PlayBilling] Extracted live Apple StoreKit prices:', newPrices);
+          console.log('[StoreKit/PlayBilling] Extracted live store prices:', newPrices);
           livePricesMap = { ...livePricesMap, ...newPrices };
           notifyPriceListeners();
         }
@@ -239,10 +245,9 @@ export const initPlayStore = (onPricesLoaded?: (prices: Record<string, string>) 
           store.when().productUpdated((p: any) => {
             console.log('[StoreKit/PlayBilling] productUpdated event triggered for:', p?.id);
             if (p?.id && (p.id === PLAY_PRODUCT_IDS.monthly || p.id === PLAY_PRODUCT_IDS.annual || p.id === PLAY_PRODUCT_IDS.lifetime)) {
-              const livePrice = p.pricing?.price || p.offers?.[0]?.pricingPhases?.[0]?.price || p.price;
-              const currency = p.pricing?.currency || p.offers?.[0]?.pricingPhases?.[0]?.currency || p.currency;
-              if (livePrice && typeof livePrice === 'string' && livePrice.trim()) {
-                livePricesMap[p.id] = normalizePrice(livePrice.trim(), currency, p.id);
+              const { price, currency } = extractPaidPriceFromProduct(p);
+              if (price) {
+                livePricesMap[p.id] = normalizePrice(price, currency, p.id);
                 notifyPriceListeners();
               }
             }
@@ -342,7 +347,20 @@ export const handleNativePurchase = async (plan: PlanType): Promise<PurchaseResu
   const product = store.get 
     ? (store.get(productId, targetPlatform) || store.get(productId, applePlatform) || store.get(productId, googlePlatform) || store.get(productId)) 
     : (store.products && store.products.find((p: any) => p.id === productId));
-  const offer = product && typeof product.getOffer === 'function' ? product.getOffer() : (product?.offers && product.offers[0]);
+  // Prefer an eligible Free Trial offer (e.g., 18-day free trial in Google Play Console) when available,
+  // falling back cleanly to the default base plan offer.
+  const allOffers: any[] = Array.isArray(product?.offers) ? product.offers : [];
+  const freeTrialOffer = allOffers.find((o: any) =>
+    Array.isArray(o?.pricingPhases) &&
+    o.pricingPhases.some(
+      (ph: any) =>
+        ph?.priceMicros === 0 ||
+        String(ph?.paymentMode || '').toLowerCase() === 'freetrial'
+    )
+  );
+  const offer =
+    freeTrialOffer ||
+    (product && typeof product.getOffer === 'function' ? product.getOffer() : allOffers[0]);
 
   const targetToOrder = offer || product;
 

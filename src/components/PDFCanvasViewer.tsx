@@ -9,7 +9,7 @@ import { DrawingCanvasOverlay } from './DrawingCanvasOverlay';
 import { ShapeOverlay } from './ShapeOverlay';
 import { ImageStampOverlay } from './ImageStampOverlay';
 import { ShapeAnnotation, ImageStampAnnotation } from '../types/pdf';
-import { Upload, FileCheck2, ShieldCheck, Sparkles, FilePlus, Combine, Download, ZoomIn, ZoomOut, Maximize2, Minimize2, RotateCcw, XCircle, X, Camera, Minus, Plus, Bold, Underline, Type, Palette, Eye, EyeOff, Trash2, Clipboard, Hand } from 'lucide-react';
+import { Upload, FileCheck2, ShieldCheck, Sparkles, FilePlus, Combine, Download, ZoomIn, ZoomOut, Maximize2, Minimize2, RotateCcw, XCircle, X, Camera, Minus, Plus, Bold, Underline, Type, Palette, Eye, EyeOff, Trash2, Clipboard, Hand, Image as ImageIcon } from 'lucide-react';
 import appLogo from '../assets/app_logo.jpg';
 
 interface PDFCanvasViewerProps {
@@ -40,6 +40,7 @@ interface PDFCanvasViewerProps {
   onOpenCreateModal?: () => void;
   onOpenMergeModal?: () => void;
   onOpenScanModal?: () => void;
+  onConvertImagesToPdf?: (files: File[]) => void;
   isLoading?: boolean;
   textColor?: string;
   setTextColor?: (color: string) => void;
@@ -112,6 +113,7 @@ export const PDFCanvasViewer: React.FC<PDFCanvasViewerProps> = ({
   onOpenCreateModal,
   onOpenMergeModal,
   onOpenScanModal,
+  onConvertImagesToPdf,
   isLoading = false,
   textColor,
   setTextColor,
@@ -138,6 +140,7 @@ export const PDFCanvasViewer: React.FC<PDFCanvasViewerProps> = ({
   const [pageDims, setPageDims] = useState<Record<number, PageDims>>({});
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const renderingRef = useRef(false);
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
   const inViewRef = useRef<Set<number>>(new Set());
@@ -1164,7 +1167,7 @@ export const PDFCanvasViewer: React.FC<PDFCanvasViewerProps> = ({
         <div className="absolute w-[600px] h-[600px] bg-cyan-500/5 rounded-full blur-3xl pointer-events-none -top-40 -left-40" />
         <div className="absolute w-[500px] h-[500px] bg-blue-500/5 rounded-full blur-3xl pointer-events-none -bottom-40 -right-40" />
 
-        <div className={`relative max-w-xl w-full p-10 rounded-3xl border-2 border-dashed flex flex-col items-center text-center backdrop-blur-xl transition-all ${
+        <div className={`relative ${onConvertImagesToPdf ? 'max-w-2xl' : 'max-w-xl'} w-full p-10 rounded-3xl border-2 border-dashed flex flex-col items-center text-center backdrop-blur-xl transition-all ${
           isDragOver
             ? 'border-cyan-400 bg-cyan-950/50 scale-105 shadow-2xl shadow-cyan-500/30 ring-2 ring-cyan-400/50'
             : isLight
@@ -1180,8 +1183,24 @@ export const PDFCanvasViewer: React.FC<PDFCanvasViewerProps> = ({
           </p>
 
           <input type="file" ref={fileInputRef} onChange={onOpenFile} accept="application/pdf" className="hidden" />
+          {onConvertImagesToPdf && (
+            <input
+              type="file"
+              ref={imageInputRef}
+              onChange={(e) => {
+                const picked = e.target.files ? Array.from(e.target.files) : [];
+                e.target.value = '';
+                if (picked.length > 0) {
+                  onConvertImagesToPdf(picked);
+                }
+              }}
+              accept="image/png,image/jpeg,image/webp,image/bmp,image/gif"
+              multiple
+              className="hidden"
+            />
+          )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+          <div className={`grid grid-cols-2 ${onConvertImagesToPdf ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-3 w-full`}>
             <button
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center justify-center space-x-1.5 px-3 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-cyan-500/25 transition active:scale-95"
@@ -1217,6 +1236,17 @@ export const PDFCanvasViewer: React.FC<PDFCanvasViewerProps> = ({
               >
                 <Combine className="w-4 h-4 text-cyan-400" />
                 <span>Combine</span>
+              </button>
+            )}
+
+            {onConvertImagesToPdf && (
+              <button
+                onClick={() => imageInputRef.current?.click()}
+                className="flex items-center justify-center space-x-1.5 px-3 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-xl border border-slate-700 transition"
+                title="Convert one or more images (PNG, JPG, WebP) directly to a PDF"
+              >
+                <ImageIcon className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>Image to PDF</span>
               </button>
             )}
           </div>

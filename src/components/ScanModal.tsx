@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { IS_ENTERPRISE_OFFLINE } from '../config/runtimeConfig';
+const IS_DESKTOP_APP = IS_ENTERPRISE_OFFLINE || (typeof window !== 'undefined' && Boolean((window as any).electronAPI));
 import { 
   X, Camera, RefreshCw, Trash2, Check, Download, Image as ImageIcon, Sparkles, Sliders, 
   ShieldCheck, ArrowRight, RotateCw, QrCode, Smartphone, Crop, Scissors, Wand2, Maximize2, 
@@ -1795,6 +1796,15 @@ export const ScanModal: React.FC<ScanModalProps> = ({
   };
 
   const handleLaunchNativeHdCamera = () => {
+    // Keep click() 100% synchronous inside user tap gesture so Android WebView never drops
+    // user activation or locks the camera hardware with a duplicate getUserMedia() call.
+    // Only block if camera permission was explicitly denied.
+    if (cameraError && /denied|permission/i.test(cameraError)) {
+      setCameraError(
+        'Camera permission is denied. Please allow Camera access in your phone Settings, or tap Image to PDF to import a photo.'
+      );
+      return;
+    }
     stopCamera();
     cameraInputRef.current?.click();
   };
@@ -2011,8 +2021,20 @@ export const ScanModal: React.FC<ScanModalProps> = ({
     if (updated.length === 0) {
       setCurrentStep('camera');
     } else {
-      setActivePageIndex(Math.max(0, index - 1));
+      const nextIdx = Math.max(0, Math.min(index - 1, updated.length - 1));
+      setActivePageIndex(nextIdx);
+      if (updated[nextIdx]?.corners) {
+        setCorners(updated[nextIdx].corners!);
+      }
     }
+  };
+
+  // Discard the currently captured picture on the Crop screen and return to camera to retake
+  const handleDiscardAndRetake = (index: number) => {
+    const updated = pages.filter((_, idx) => idx !== index);
+    setPages(updated);
+    setActivePageIndex(Math.max(0, updated.length - 1));
+    setCurrentStep('camera');
   };
 
   const handleRotatePage = (index: number) => {
@@ -2393,29 +2415,33 @@ export const ScanModal: React.FC<ScanModalProps> = ({
               </p>
 
               <div className="flex items-end justify-around w-full max-w-lg mx-auto">
-                {/* 1. Flip Camera */}
-                <button
-                  onClick={toggleCameraFacing}
-                  className="flex flex-col items-center justify-center space-y-1 group active:scale-95 transition"
-                  title="Switch between front and back camera"
-                >
-                  <div className="p-3 sm:p-3.5 bg-slate-900/90 hover:bg-slate-800 text-slate-200 rounded-2xl border border-slate-700 shadow-xl backdrop-blur-md">
-                    <RefreshCw className="w-5 h-5 text-cyan-300 group-hover:rotate-180 transition-transform duration-300" />
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-300 tracking-tight">Flip Cam</span>
-                </button>
+                {/* 1. Flip Camera (Mobile / Web only — hidden on Desktop) */}
+                {!IS_DESKTOP_APP && (
+                  <button
+                    onClick={toggleCameraFacing}
+                    className="flex flex-col items-center justify-center space-y-1 group active:scale-95 transition"
+                    title="Switch between front and back camera"
+                  >
+                    <div className="p-3 sm:p-3.5 bg-slate-900/90 hover:bg-slate-800 text-slate-200 rounded-2xl border border-slate-700 shadow-xl backdrop-blur-md">
+                      <RefreshCw className="w-5 h-5 text-cyan-300 group-hover:rotate-180 transition-transform duration-300" />
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-300 tracking-tight">Flip Cam</span>
+                  </button>
+                )}
 
-                {/* 2. HD Camera Launcher */}
-                <button
-                  onClick={handleLaunchNativeHdCamera}
-                  className="flex flex-col items-center justify-center space-y-1 group active:scale-95 transition"
-                  title="Capture high-resolution photo with device native camera"
-                >
-                  <div className="p-3 sm:p-3.5 bg-gradient-to-tr from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white rounded-2xl border border-emerald-300/50 shadow-xl shadow-emerald-500/25 backdrop-blur-md">
-                    <Camera className="w-5 h-5 text-white" />
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-400 tracking-tight">HD Cam</span>
-                </button>
+                {/* 2. HD Camera Launcher (Mobile / Web only — hidden on Desktop) */}
+                {!IS_DESKTOP_APP && (
+                  <button
+                    onClick={handleLaunchNativeHdCamera}
+                    className="flex flex-col items-center justify-center space-y-1 group active:scale-95 transition"
+                    title="Capture high-resolution photo with device native camera"
+                  >
+                    <div className="p-3 sm:p-3.5 bg-gradient-to-tr from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white rounded-2xl border border-emerald-300/50 shadow-xl shadow-emerald-500/25 backdrop-blur-md">
+                      <Camera className="w-5 h-5 text-white" />
+                    </div>
+                    <span className="text-[10px] font-bold text-emerald-400 tracking-tight">HD Cam</span>
+                  </button>
+                )}
 
                 {/* 3. Main Shutter Snap Button */}
                 <button
@@ -2524,13 +2550,25 @@ export const ScanModal: React.FC<ScanModalProps> = ({
               )}
             </div>
 
-            <button
-              onClick={applyCropAndProceed}
-              className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center space-x-1.5 transition transform active:scale-95"
-            >
-              <span>Next</span>
-              <ArrowRight className="w-4 h-4 text-slate-950" />
-            </button>
+            <div className="flex items-center space-x-1.5">
+              <button
+                onClick={applyCropAndProceed}
+                className="px-3.5 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center space-x-1.5 transition transform active:scale-95"
+              >
+                <span>Next</span>
+                <ArrowRight className="w-4 h-4 text-slate-950" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDiscardAndRetake(activePageIndex)}
+                className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/40 text-red-300 hover:text-white transition flex items-center justify-center active:scale-95"
+                title="Cancel & discard this photo to retake"
+                aria-label="Discard photo and retake"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* Multi-Page Quick Navigation Strip */}
@@ -2541,18 +2579,37 @@ export const ScanModal: React.FC<ScanModalProps> = ({
               </span>
               <div className="flex items-center space-x-1.5">
                 {pages.map((p, idx) => (
-                  <button
+                  <div
                     key={p.id || idx}
-                    type="button"
-                    onClick={() => navigateToPageInCurrentStep(idx)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition flex items-center space-x-1 ${
+                    className={`rounded-lg text-xs font-bold transition flex items-center ${
                       idx === activePageIndex
                         ? 'bg-cyan-500 text-slate-950 shadow-md ring-2 ring-cyan-400/50'
                         : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60'
                     }`}
                   >
-                    <span>Page {idx + 1}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateToPageInCurrentStep(idx)}
+                      className="pl-3 pr-1.5 py-1 flex items-center"
+                    >
+                      <span>Page {idx + 1}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeletePage(idx);
+                      }}
+                      className={`p-1 mr-1 rounded-md transition ${
+                        idx === activePageIndex
+                          ? 'hover:bg-slate-950/20 text-slate-950'
+                          : 'hover:bg-red-500/25 text-slate-400 hover:text-red-300'
+                      }`}
+                      title={`Remove Page ${idx + 1}`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>

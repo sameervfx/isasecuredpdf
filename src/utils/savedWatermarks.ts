@@ -1,3 +1,5 @@
+import { IS_ENTERPRISE_OFFLINE } from '../config/runtimeConfig';
+
 export interface SavedWatermark {
   id: string;
   name: string;
@@ -11,8 +13,10 @@ export interface SavedWatermark {
 }
 
 const STORAGE_KEY = 'isa_saved_watermarks_v1';
+let sessionWatermarks: SavedWatermark[] = [];
 
 export function getSavedWatermarks(): SavedWatermark[] {
+  if (IS_ENTERPRISE_OFFLINE) return [...sessionWatermarks];
   try {
     const json = localStorage.getItem(STORAGE_KEY);
     if (!json) return [];
@@ -32,6 +36,10 @@ export function saveWatermarkToStorage(wm: Omit<SavedWatermark, 'id' | 'createdA
       createdAt: Date.now(),
     };
     const updated = [newItem, ...list].slice(0, 15);
+    if (IS_ENTERPRISE_OFFLINE) {
+      sessionWatermarks = updated;
+      return [...sessionWatermarks];
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     return updated;
   } catch (e) {
@@ -44,6 +52,10 @@ export function deleteSavedWatermark(id: string): SavedWatermark[] {
   try {
     const list = getSavedWatermarks();
     const updated = list.filter((w) => w.id !== id);
+    if (IS_ENTERPRISE_OFFLINE) {
+      sessionWatermarks = updated;
+      return [...sessionWatermarks];
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     return updated;
   } catch (e) {

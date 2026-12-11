@@ -43,6 +43,7 @@ export const CreatePDFModal: React.FC<CreatePDFModalProps> = ({
   const currentPricing = SUPPORTED_CURRENCIES[currencyCode] || SUPPORTED_CURRENCIES.USD;
 
   const isProActive =
+    import.meta.env.VITE_ENTERPRISE_OFFLINE === 'true' ||
     localStorage.getItem('isasecuredpdf_pro_active') === 'true' ||
     localStorage.getItem('isa_pro_active') === 'true' ||
     localStorage.getItem('isa_pro_annual_active') === 'true' ||

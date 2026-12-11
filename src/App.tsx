@@ -622,22 +622,27 @@ export const App: React.FC = () => {
         setIsSidebarOpen(false);
       }
 
-      setDocState({
-        fileName,
-        fileBytes: data,
-        numPages,
-        pages,
-        pageRotations: {},
-        deletedPages: new Set<number>(),
-        pageOrder,
-        textAnnotations: [],
-        signatures: [],
-        stamps: [],
-        shapes: [],
-        imageStamps: [],
-        strikeouts: [],
-        drawings: [],
-        formFields: [],
+      setDocState((prev) => {
+        if (prev.fileBytes && prev.fileBytes !== data) {
+          zeroizeBuffer(prev.fileBytes);
+        }
+        return {
+          fileName,
+          fileBytes: data,
+          numPages,
+          pages,
+          pageRotations: {},
+          deletedPages: new Set<number>(),
+          pageOrder,
+          textAnnotations: [],
+          signatures: [],
+          stamps: [],
+          shapes: [],
+          imageStamps: [],
+          strikeouts: [],
+          drawings: [],
+          formFields: [],
+        };
       });
       setCurrentPage(1);
       setToolMode('select');
@@ -722,6 +727,79 @@ export const App: React.FC = () => {
     e.target.value = '';
   };
 
+  const handleConvertImagesToPdf = async (files: File[]) => {
+    if (!files || files.length === 0) return;
+    setIsLoading(true);
+    try {
+      const { PDFDocument } = await import('pdf-lib');
+      const { applyStandardMetadata } = await import('./utils/pdfMetadata');
+      const pdfDoc = await PDFDocument.create();
+
+      for (const file of files) {
+        const rawBytes = new Uint8Array(await file.arrayBuffer());
+        const mime = (file.type || '').toLowerCase();
+        let embeddedImg: any = null;
+
+        try {
+          if (mime === 'image/jpeg' || mime === 'image/jpg' || /\.jpe?g$/i.test(file.name)) {
+            embeddedImg = await pdfDoc.embedJpg(rawBytes);
+          } else if (mime === 'image/png' || /\.png$/i.test(file.name)) {
+            embeddedImg = await pdfDoc.embedPng(rawBytes);
+          }
+        } catch {
+          embeddedImg = null;
+        }
+
+        // Universal canvas fallback for WebP, BMP, GIF, or mislabeled images
+        if (!embeddedImg) {
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.naturalWidth || img.width || 1200;
+              canvas.height = img.naturalHeight || img.height || 1600;
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+              }
+              URL.revokeObjectURL(url);
+              resolve(canvas.toDataURL('image/png'));
+            };
+            img.onerror = (err) => {
+              URL.revokeObjectURL(url);
+              reject(err);
+            };
+            img.src = url;
+          });
+          embeddedImg = await pdfDoc.embedPng(dataUrl);
+        }
+
+        const imgW = embeddedImg.width;
+        const imgH = embeddedImg.height;
+        // Scale cleanly to standard Letter width (612pt) while preserving exact aspect ratio
+        const targetW = 612;
+        const targetH = Math.max(100, Math.round((imgH / Math.max(1, imgW)) * targetW));
+        const page = pdfDoc.addPage([targetW, targetH]);
+        page.drawImage(embeddedImg, { x: 0, y: 0, width: targetW, height: targetH });
+      }
+
+      applyStandardMetadata(pdfDoc);
+      const pdfBytes = await pdfDoc.save();
+      const firstBase = (files[0].name || 'Converted_Image').replace(/\.[^/.]+$/, '');
+      const outName = files.length === 1 ? `${firstBase}.pdf` : `${firstBase}_and_${files.length - 1}_more.pdf`;
+      await loadPDFData(pdfBytes, outName);
+      setToolMode('select');
+    } catch (err) {
+      console.error('Image to PDF conversion failed:', err);
+      alert('Unable to convert image to PDF: ' + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleLoadSample = async () => {
     const bytes = await createSamplePDF();
     await loadPDFData(bytes, 'Sample_Agreement.pdf');
@@ -752,7 +830,6 @@ export const App: React.FC = () => {
 
   const handleMergeComplete = async (mergedBytes: Uint8Array, fileName: string) => {
     await loadPDFData(mergedBytes, fileName);
-    handleTriggerExportReview();
   };
 
   const handleUnlockPasswordDoc = async (e: React.FormEvent) => {
@@ -902,7 +979,6 @@ export const App: React.FC = () => {
     if (!isProActive) {
       notifyMonthlyQuotaStatus(quota.used, quota.limit);
     }
-    handleTriggerExportReview();
   };
 
   const handleUpdateSignature = (id: string, updated: Partial<SignatureAnnotation>) => {
@@ -1132,8 +1208,10 @@ export const App: React.FC = () => {
           const writeResult = await window.electronAPI.writeFile(result.filePath, base64);
           if (!writeResult.success) throw new Error(writeResult.error);
           trackEvent('export_downloaded');
-          setShowFeedbackPrompt(true);
-          handleTriggerExportReview();
+          if (!IS_ENTERPRISE_OFFLINE && !IS_ELECTRON) {
+            setShowFeedbackPrompt(true);
+            handleTriggerExportReview();
+          }
         }
       } else {
         // Universal Export Dialog with editable filename (Save to Phone vs Share / Cloud Drive)
@@ -1626,7 +1704,22 @@ export const App: React.FC = () => {
             setIsaSignStudioTab(tab === 'verify' ? 'verify' : 'home');
             setIsISASignStudioOpen(true);
           }}
+          onOpenCheckout={handleOpenCheckout}
         />
+        {isHelcimCheckoutOpen && HelcimCheckoutModal && (
+          <HelcimCheckoutModal
+            isOpen={isHelcimCheckoutOpen}
+            initialPlan={checkoutPlan}
+            onClose={() => setIsHelcimCheckoutOpen(false)}
+            onPaymentSuccess={() => {
+              try {
+                localStorage.setItem('isa_pro_active', 'true');
+              } catch (e) {}
+              setIsProActive(true);
+              setShowProWelcomeModal(true);
+            }}
+          />
+        )}
       </Suspense>
     );
   }
@@ -1666,7 +1759,6 @@ export const App: React.FC = () => {
             onScanComplete={(pdfBytes, fileName) => {
               loadPDFData(pdfBytes, fileName);
               setCurrentView('editor');
-              handleTriggerExportReview();
             }}
           />
         )}
@@ -1881,6 +1973,7 @@ export const App: React.FC = () => {
           onOpenCreateModal={() => setIsCreateModalOpen(true)}
           onOpenMergeModal={() => setIsMergeModalOpen(true)}
           onOpenScanModal={() => setIsScanModalOpen(true)}
+          onConvertImagesToPdf={IS_ELECTRON ? handleConvertImagesToPdf : undefined}
           onOpenSignatureModal={handleOpenSignatureModal}
           isLoading={isLoading}
           textColor={textColor}
@@ -1913,8 +2006,10 @@ export const App: React.FC = () => {
         onSaveSuccess={(msg) => {
           setStorageToastMessage(msg);
           setTimeout(() => setStorageToastMessage(null), 4000);
-          setShowFeedbackPrompt(true);
-          handleTriggerExportReview();
+          if (!IS_ENTERPRISE_OFFLINE && !IS_ELECTRON) {
+            setShowFeedbackPrompt(true);
+            handleTriggerExportReview();
+          }
         }}
       />
 
@@ -1926,8 +2021,8 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Non-Intrusive Feedback Prompt after Export */}
-      {showFeedbackPrompt && (
+      {/* Non-Intrusive Feedback Prompt after Export (Web/Mobile only — disabled on Desktop) */}
+      {!IS_ENTERPRISE_OFFLINE && !IS_ELECTRON && showFeedbackPrompt && (
         <div className="fixed bottom-6 right-4 sm:right-6 max-w-sm bg-slate-900/95 border border-cyan-500/40 text-slate-100 rounded-2xl shadow-2xl p-4 z-50 flex items-start space-x-3 backdrop-blur-xl animate-fadeIn">
           <div className="p-2 bg-cyan-500/10 rounded-xl text-cyan-400 shrink-0">
             <Sparkles className="w-5 h-5 text-cyan-400" />
@@ -2127,7 +2222,6 @@ export const App: React.FC = () => {
           onScanComplete={(pdfBytes, fileName) => {
             loadPDFData(pdfBytes, fileName);
             setCurrentView('editor');
-            handleTriggerExportReview();
           }}
         />
       )}

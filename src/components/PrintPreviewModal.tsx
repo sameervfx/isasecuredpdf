@@ -116,6 +116,35 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   const handlePrint = async () => {
     setIsSendingToPrinter(true);
     try {
+      const electronAPI = typeof window !== 'undefined' ? (window as any).electronAPI : null;
+      if (electronAPI?.printHtmlNative && rendererRef.current) {
+        const pageIndices =
+          printRange === 'current'
+            ? [currentPage]
+            : Array.from({ length: totalPages }, (_, idx) => idx);
+
+        const pageImages: string[] = [];
+        for (const pIdx of pageIndices) {
+          const offCanvas = document.createElement('canvas');
+          await rendererRef.current.renderPageToCanvas(pIdx, offCanvas, 2.0, 0, pdfBytes);
+          pageImages.push(offCanvas.toDataURL('image/png'));
+        }
+
+        const imgsHtml = pageImages
+          .map(
+            (src, i) =>
+              `<div class="page${i === pageImages.length - 1 ? ' last' : ''}"><img src="${src}" /></div>`
+          )
+          .join('');
+        const printHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{margin:0;}html,body{margin:0;padding:0;background:#fff;}.page{width:100%;page-break-after:always;break-after:page;display:flex;justify-content:center;align-items:center;}.page.last{page-break-after:auto;break-after:auto;}img{max-width:100%;height:auto;display:block;}</style></head><body>${imgsHtml}</body></html>`;
+
+        const res = await electronAPI.printHtmlNative(printHtml);
+        if (res && !res.success && res.error && res.error !== 'cancelled') {
+          alert('Unable to print document: ' + res.error);
+        }
+        return;
+      }
+
       const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' });
       await printPdfBlob(blob, fileName);
     } catch (err) {
@@ -130,9 +159,13 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     if (typeof window !== 'undefined' && (window as any).electronAPI?.openPdfInSystemViewer) {
       try {
         const base64 = bytesToBase64(pdfBytes);
-        await (window as any).electronAPI.openPdfInSystemViewer(base64, fileName);
+        const res = await (window as any).electronAPI.openPdfInSystemViewer(base64, fileName);
+        if (res && !res.success) {
+          alert('Unable to open in Windows PDF Viewer: ' + (res.error || 'Unknown error'));
+        }
       } catch (e) {
         console.error('Failed to open in system viewer:', e);
+        alert('Unable to open in Windows PDF Viewer: ' + (e instanceof Error ? e.message : String(e)));
       }
     } else {
       // Fallback for web: open blob URL in new window/tab
