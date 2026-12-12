@@ -63,6 +63,8 @@ const HelcimCheckoutModal = IS_ENTERPRISE_OFFLINE
 import { PasswordModal } from './components/PasswordModal';
 import { CompressModal } from './components/CompressModal';
 import { ScanModal } from './components/ScanModal';
+import { ISA_VERIFIED_USER_KEY } from './components/EmailVerifySignUpModal';
+import { FirstTimeSignatureModal } from './components/FirstTimeSignatureModal';
 const AppDownloadModal = IS_ENTERPRISE_OFFLINE
   ? null
   : lazyWithRetry(() => import('./components/AppDownloadModal').then(m => ({ default: m.AppDownloadModal })));
@@ -211,6 +213,46 @@ export const App: React.FC = () => {
 
   const [showProWelcomeModal, setShowProWelcomeModal] = useState<boolean>(false);
   const [showTrialExpiredModal, setShowTrialExpiredModal] = useState<boolean>(false);
+  const [pendingSigSetupUser, setPendingSigSetupUser] = useState<{ name: string; email: string } | null>(null);
+
+  // Handle 1-click "Verify your email" link (?isa_verify=<token>) from ISA Sign sign-up email
+  useEffect(() => {
+    if (IS_ENTERPRISE_OFFLINE || IS_ELECTRON || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const verifyToken = params.get('isa_verify');
+    if (!verifyToken) return;
+
+    // Clean the query param from URL immediately
+    params.delete('isa_verify');
+    const cleanSearch = params.toString();
+    const cleanUrl = window.location.pathname + (cleanSearch ? `?${cleanSearch}` : '') + window.location.hash;
+    window.history.replaceState(null, '', cleanUrl);
+
+    (async () => {
+      try {
+        const resp = await fetch('/api/auth/verify-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'verify_link', token: verifyToken }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data?.verified && data?.email) {
+          const verifiedUser = {
+            name: String(data.name || ''),
+            email: String(data.email),
+            verified: true,
+            verifiedAt: Date.now(),
+          };
+          try {
+            localStorage.setItem(ISA_VERIFIED_USER_KEY, JSON.stringify(verifiedUser));
+          } catch {}
+          setPendingSigSetupUser({ name: verifiedUser.name, email: verifiedUser.email });
+        }
+      } catch {
+        // Ignore network errors silently
+      }
+    })();
+  }, []);
 
   // In-App Password-Protected PDF Handling State (replaces prompt() for desktop & web)
   const [passwordPromptDoc, setPasswordPromptDoc] = useState<{
@@ -1682,6 +1724,7 @@ export const App: React.FC = () => {
           workspacePdfBytes={docState.fileBytes}
           workspaceTitle={docState.fileName}
           onBack={() => setIsISASignStudioOpen(false)}
+          onOpenUpgrade={() => handleOpenCheckout('annual')}
           onOpenSigningUrl={(signingUrl) => {
             const hashIdx = signingUrl.indexOf('#');
             if (hashIdx !== -1) {
@@ -1691,6 +1734,20 @@ export const App: React.FC = () => {
             }
           }}
         />
+        {isHelcimCheckoutOpen && HelcimCheckoutModal && (
+          <HelcimCheckoutModal
+            isOpen={isHelcimCheckoutOpen}
+            initialPlan={checkoutPlan}
+            onClose={() => setIsHelcimCheckoutOpen(false)}
+            onPaymentSuccess={() => {
+              try {
+                localStorage.setItem('isa_pro_active', 'true');
+              } catch (e) {}
+              setIsProActive(true);
+              setShowProWelcomeModal(true);
+            }}
+          />
+        )}
       </Suspense>
     );
   }
@@ -1749,6 +1806,19 @@ export const App: React.FC = () => {
           isProActive={isProActive}
           onOpenCheckout={handleOpenCheckout}
         />
+        {pendingSigSetupUser && (
+          <FirstTimeSignatureModal
+            isOpen={true}
+            defaultName={pendingSigSetupUser.name}
+            onClose={() => setPendingSigSetupUser(null)}
+            onComplete={() => {
+              setPendingSigSetupUser(null);
+              setIsISASignLandingOpen(false);
+              setIsaSignStudioTab('home');
+              setIsISASignStudioOpen(true);
+            }}
+          />
+        )}
         {isScanModalOpen && (
           <ScanModal
             isOpen={isScanModalOpen}

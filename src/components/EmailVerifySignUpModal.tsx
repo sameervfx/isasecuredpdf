@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Mail, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, ShieldCheck, X } from 'lucide-react';
 
 export const ISA_VERIFIED_USER_KEY = 'isa_sign_verified_user';
 
@@ -44,26 +44,29 @@ interface EmailVerifySignUpModalProps {
 export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
   isOpen,
   onClose,
-  onVerified,
-  title = 'Start with 3 Free ISA Sign™ Docs',
-  subtitle = 'Verify your email once — no credit card required.',
+  onVerified: _onVerified,
+  title = 'Create Your Free ISA Sign™ Account',
+  subtitle = 'Start with 3 free documents — no credit card required.',
   source = 'web_starter',
 }) => {
-  const [step, setStep] = useState<'form' | 'otp'>('form');
+  const [step, setStep] = useState<'form' | 'check_inbox'>('form');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [challengeToken, setChallengeToken] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleSendCode = async (e?: React.FormEvent) => {
+  const passwordScore =
+    (password.length >= 8 ? 1 : 0) +
+    (/[A-Z]/.test(password) ? 1 : 0) +
+    (/[0-9]/.test(password) ? 1 : 0);
+
+  const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setError(null);
-    setInfoMsg(null);
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
     if (cleanName.length < 2) {
@@ -74,73 +77,32 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
       setError('Please enter a valid work or personal email address.');
       return;
     }
-    setLoading(true);
-    try {
-      const resp = await fetch('/api/auth/verify-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send_code', name: cleanName, email: cleanEmail, source }),
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.ok || !data.token) {
-        setError(data.error || 'Unable to send verification code. Please check your email and try again.');
-        return;
-      }
-      setChallengeToken(data.token);
-      setStep('otp');
-      setInfoMsg(`We sent a 6-digit code to ${cleanEmail}. Check your inbox (and spam folder).`);
-    } catch {
-      setError('Network error while sending code. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    const cleanCode = code.replace(/\D/g, '');
-    if (cleanCode.length !== 6) {
-      setError('Please enter the 6-digit verification code.');
+    if (password.length < 6) {
+      setError('Please create a password of at least 6 characters.');
       return;
     }
     setLoading(true);
     try {
-      const cleanName = name.trim();
-      const cleanEmail = email.trim().toLowerCase();
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.isasecuredpdf.com';
       const resp = await fetch('/api/auth/verify-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'verify_code',
+          action: 'send_link',
           name: cleanName,
           email: cleanEmail,
-          code: cleanCode,
-          token: challengeToken,
+          origin,
           source,
         }),
       });
       const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.verified) {
-        setError(data.error || 'Invalid or expired 6-digit code. Please try again.');
+      if (!resp.ok || !data.ok) {
+        setError(data.error || 'Unable to send verification email. Please double-check your address.');
         return;
       }
-      const record: VerifiedWebUser = {
-        name: cleanName,
-        email: cleanEmail,
-        verified: true,
-        verifiedAt: Date.now(),
-      };
-      try {
-        localStorage.setItem(ISA_VERIFIED_USER_KEY, JSON.stringify(record));
-      } catch {
-        // ignore
-      }
-      setStep('form');
-      setCode('');
-      onVerified(record);
+      setStep('check_inbox');
     } catch {
-      setError('Network error while verifying code. Please try again.');
+      setError('Network error while sending verification email. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -158,16 +120,18 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center space-x-2.5">
             <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shrink-0">
-              {step === 'otp' ? <Mail className="w-5 h-5" /> : <ShieldCheck className="w-5 h-5" />}
+              {step === 'check_inbox' ? <Mail className="w-5 h-5" /> : <ShieldCheck className="w-5 h-5" />}
             </div>
             <div>
               <span className="inline-block text-[9.5px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/35 mb-1">
                 No Credit Card Required
               </span>
               <h3 className="text-base font-extrabold text-white">
-                {step === 'otp' ? 'Enter 6-Digit Verification Code' : title}
+                {step === 'check_inbox' ? 'Please Confirm Your Email' : title}
               </h3>
-              <p className="text-xs text-slate-400">{subtitle}</p>
+              <p className="text-xs text-slate-400">
+                {step === 'check_inbox' ? 'One click in your inbox activates your account' : subtitle}
+              </p>
             </div>
           </div>
           <button
@@ -181,7 +145,7 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
         </div>
 
         {step === 'form' ? (
-          <form onSubmit={handleSendCode} className="space-y-3.5">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-1">Full Name</label>
               <input
@@ -206,6 +170,38 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">Create Password</label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white placeholder-slate-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label="Toggle password visibility"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5 mt-1.5 text-[10.5px] text-slate-400">
+                <Lock className="w-3 h-3" />
+                <span>
+                  Password strength:{' '}
+                  <strong className={passwordScore >= 3 ? 'text-emerald-400' : passwordScore === 2 ? 'text-cyan-300' : 'text-amber-300'}>
+                    {password.length === 0 ? '—' : passwordScore >= 3 ? 'Strong' : passwordScore === 2 ? 'Good' : 'Fair'}
+                  </strong>
+                </span>
+              </div>
+            </div>
+
             {error && <p className="text-xs font-semibold text-rose-400">{error}</p>}
 
             <button
@@ -213,54 +209,32 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
               disabled={loading}
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-60 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-1.5 whitespace-nowrap"
             >
-              <span>{loading ? 'Sending Verification Code...' : 'Send 6-Digit Verification Code'}</span>
+              <span>{loading ? 'Sending Confirmation Email...' : 'Start Free (3 ISA Sign™ Docs)'}</span>
               {!loading && <ArrowRight className="w-4 h-4 shrink-0" />}
             </button>
 
             <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-              We verify real emails to prevent spam and stamp your verified identity on legal audit certificates.
+              We&apos;ll send a 1-click confirmation link to your email so you can start signing right away.
             </p>
           </form>
         ) : (
-          <form onSubmit={handleVerifyCode} className="space-y-3.5">
-            {infoMsg && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 leading-relaxed">
-                {infoMsg}
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">6-Digit Code</label>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="000000"
-                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none text-center text-xl font-black tracking-[0.35em] text-emerald-300 placeholder-slate-600"
-              />
+          <div className="space-y-4 text-center py-2">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8 text-emerald-400" />
             </div>
-
-            {error && <p className="text-xs font-semibold text-rose-400">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={loading || code.length !== 6}
-              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-60 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-1.5"
-            >
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{loading ? 'Verifying...' : 'Verify & Unlock Free Access'}</span>
-            </button>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+            <div className="space-y-1.5">
+              <p className="text-sm font-bold text-white">Confirmation email sent to:</p>
+              <p className="text-sm font-extrabold text-emerald-300 break-all">{email}</p>
+              <p className="text-xs text-slate-400 leading-relaxed pt-1">
+                Open your inbox and click <strong className="text-white">&ldquo;Verify your email&rdquo;</strong> to automatically unlock your 3 Free ISA Sign™ documents and set up your signature.
+              </p>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-3 border-t border-slate-800">
               <button
                 type="button"
                 onClick={() => {
                   setStep('form');
                   setError(null);
-                  setCode('');
                 }}
                 className="hover:text-white underline"
               >
@@ -269,13 +243,13 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => handleSendCode()}
+                onClick={() => handleSubmit()}
                 className="text-cyan-300 hover:text-cyan-200 underline font-semibold"
               >
-                Resend code
+                {loading ? 'Resending...' : 'Resend confirmation email'}
               </button>
             </div>
-          </form>
+          </div>
         )}
       </div>
     </div>

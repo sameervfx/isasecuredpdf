@@ -84,6 +84,7 @@ interface ISASignStudioProps {
   workspaceTitle?: string;
   onBack: () => void;
   onOpenSigningUrl: (signingUrl: string) => void;
+  onOpenUpgrade?: () => void;
 }
 
 export const ISASignStudio: React.FC<ISASignStudioProps> = ({
@@ -92,9 +93,12 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   workspaceTitle,
   onBack,
   onOpenSigningUrl,
+  onOpenUpgrade,
 }) => {
   const [navTab, setNavTab] = useState<ISASignStudioTab>(initialTab);
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [dismissedPostSendUpgrade, setDismissedPostSendUpgrade] = useState(false);
+  const isProStudio = typeof window !== 'undefined' && localStorage.getItem('isa_pro_active') === 'true';
 
   // Active document bytes (either from workspace or multi-format upload / template)
   const [activePdfBytes, setActivePdfBytes] = useState<Uint8Array | null>(workspacePdfBytes ?? null);
@@ -1230,12 +1234,33 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                   {sf.type === 'name' ? senderName : new Date().toISOString().slice(0, 10)}
                                 </span>
                               )}
-                              <button
-                                onClick={() => setSenderFields((prev) => prev.filter((f) => f.id !== sf.id))}
-                                className="absolute top-0.5 right-0.5 p-0.5 rounded bg-rose-600 text-white shadow"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
+                              <div className="absolute -top-6 right-0 flex items-center gap-1 bg-slate-900/95 border border-indigo-400/50 rounded-md px-1 py-0.5 shadow-lg">
+                                <button
+                                  type="button"
+                                  title="Duplicate field"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSenderFields((prev) => [
+                                      ...prev,
+                                      { ...sf, id: `sf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, xPct: Math.min(0.8, sf.xPct + 0.03), yPct: Math.min(0.85, sf.yPct + 0.03) },
+                                    ]);
+                                  }}
+                                  className="p-0.5 rounded bg-slate-700 hover:bg-indigo-600 text-white"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Delete field"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSenderFields((prev) => prev.filter((f) => f.id !== sf.id));
+                                  }}
+                                  className="p-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
                               <div
                                 onMouseDown={(e) => {
                                   e.stopPropagation();
@@ -1251,9 +1276,11 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                     hPct: sf.hPct,
                                   };
                                 }}
-                                className="absolute -bottom-1 -right-1 w-3 h-3 bg-indigo-500 border border-white rounded-sm cursor-nwse-resize"
-                                title="Drag to resize"
-                              />
+                                className="absolute -bottom-2 -right-2 w-4 h-4 bg-indigo-500 hover:bg-indigo-400 border-2 border-white rounded-sm cursor-nwse-resize shadow-md flex items-center justify-center text-[9px] text-white font-black leading-none"
+                                title="Drag corner to resize"
+                              >
+                                ↘
+                              </div>
                             </div>
                           ))}
 
@@ -1306,12 +1333,33 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                               ? 'Text'
                               : '☑'}
                           </span>
-                          <button
-                            onClick={() => setFields((prev) => prev.filter((f) => f.id !== field.id))}
-                            className="p-0.5 rounded bg-rose-600 text-white"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
+                          <div className="absolute -top-6 right-0 flex items-center gap-1 bg-slate-900/95 border border-cyan-400/50 rounded-md px-1 py-0.5 shadow-lg">
+                            <button
+                              type="button"
+                              title="Duplicate field"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFields((prev) => [
+                                  ...prev,
+                                  { ...field, id: `rf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, xPct: Math.min(0.8, field.xPct + 0.03), yPct: Math.min(0.85, field.yPct + 0.03) },
+                                ]);
+                              }}
+                              className="p-0.5 rounded bg-slate-700 hover:bg-cyan-600 text-white"
+                            >
+                              <Copy className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Delete field"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFields((prev) => prev.filter((f) => f.id !== field.id));
+                              }}
+                              className="p-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
                           <div
                             onMouseDown={(e) => {
                               e.stopPropagation();
@@ -1327,9 +1375,11 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                 hPct: field.hPct,
                               };
                             }}
-                            className="absolute -bottom-1 -right-1 w-3 h-3 bg-cyan-400 border border-slate-950 rounded-sm cursor-nwse-resize"
-                            title="Drag to resize"
-                          />
+                            className="absolute -bottom-2 -right-2 w-4 h-4 bg-cyan-400 hover:bg-cyan-300 border-2 border-slate-950 rounded-sm cursor-nwse-resize shadow-md flex items-center justify-center text-[9px] text-slate-950 font-black leading-none"
+                            title="Drag corner to resize"
+                          >
+                            ↘
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1434,6 +1484,39 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                     <span>Send Another Document</span>
                   </button>
                 </div>
+
+                {/* Smart Post-First-Sign Upgrade Prompt */}
+                {!isProStudio && !dismissedPostSendUpgrade && onOpenUpgrade && (
+                  <div className="rounded-2xl bg-gradient-to-r from-emerald-950/80 via-slate-900 to-cyan-950/80 border border-emerald-500/40 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">
+                        Unlock Full ISA Sign™ + Offline PDF Pro
+                      </div>
+                      <h4 className="text-sm font-extrabold text-white">
+                        Need more than 3 free documents? Upgrade for $6/mo ($72/yr) or Unlimited at $9/mo ($108/yr).
+                      </h4>
+                      <p className="text-xs text-slate-300">
+                        Includes 1 Offline App (Desktop or Mobile), full PDF Editor, permanent redaction, and zero plaintext cloud storage.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                      <button
+                        type="button"
+                        onClick={onOpenUpgrade}
+                        className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-black text-xs shadow-lg whitespace-nowrap"
+                      >
+                        Upgrade Plan →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDismissedPostSendUpgrade(true)}
+                        className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold whitespace-nowrap"
+                      >
+                        Later
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Live Return Tracker */}
                 <div className={`p-4 rounded-2xl border ${completedDoc ? 'bg-emerald-500/15 border-emerald-500/50' : 'bg-slate-950/70 border-slate-800'}`}>

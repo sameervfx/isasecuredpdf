@@ -647,7 +647,7 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
             </h2>
             <p className="text-sm sm:text-base text-slate-400">
               {!isNativeMobile
-                ? 'Verify your email with a 6-digit code (no credit card required) to send 3 free documents — or upgrade anytime to Founder ($9/mo) or Growth Unlimited ($99/yr).'
+                ? 'Verify your email with 1 click (no credit card required) to send 3 free documents — or upgrade anytime to Founder ($6/mo billed $72/yr) or Growth Unlimited ($9/mo billed $108/yr).'
                 : `No separate e-signature subscription required. Try ISA Sign™ free for ${TRIAL_DAYS} days — and keep both the full PDF Suite + ISA Sign™ together under one unified Pro plan.`}
             </p>
           </div>
@@ -1044,7 +1044,7 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
         source="isa_sign_page"
       />
 
-      {/* Web Free 3-Doc 6-Digit Email OTP Sign-Up Modal (No Credit Card Required) */}
+      {/* Web Free 3-Doc 1-Click Email Verification Sign-Up Modal (No Credit Card Required) */}
       <EmailVerifySignUpModal
         isOpen={showSignInModal}
         onClose={() => setShowSignInModal(false)}
@@ -1054,7 +1054,7 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
           onLaunchStudio('home');
         }}
         title="Start with 3 Free ISA Sign™ Docs"
-        subtitle="Enter your name & email — we'll send a 6-digit verification code."
+        subtitle="Create your free account — we'll send a 1-click confirmation link to your email."
         source="isa_sign_web_starter"
       />
     </div>

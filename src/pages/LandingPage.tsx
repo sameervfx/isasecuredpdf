@@ -82,6 +82,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [isEnterpriseModalOpen, setIsEnterpriseModalOpen] = useState(false);
   const [isStarterVerifyOpen, setIsStarterVerifyOpen] = useState(false);
+  const [webBillingCycle, setWebBillingCycle] = useState<'monthly' | 'yearly'>('yearly');
   const detectedCurr = detectUserCurrency();
   const initialPricing = SUPPORTED_CURRENCIES[detectedCurr] || SUPPORTED_CURRENCIES.USD;
   const [currencyCode, setCurrencyCode] = useState<string>(() => detectedCurr);
@@ -454,43 +455,69 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
 
             {/* Hero CTAs */}
-            <div className={`mt-7 flex flex-wrap items-center gap-3 w-full ${isNativeApp ? 'justify-center max-w-2xl mx-auto mt-10 gap-4' : 'justify-center lg:justify-start'}`}>
-              {/* Primary CTA */}
-              <button
-                onClick={handleGateCheckAndLaunch}
-                className={`w-full sm:w-auto flex items-center justify-center space-x-2 px-5 py-3.5 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/40 whitespace-nowrap`}
-              >
-                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
-                <span>{isNativeApp ? 'Open Free Editor →' : 'Open Free Web Editor →'}</span>
-              </button>
+            {!isNativeApp ? (
+              <div className="mt-7 space-y-3 w-full">
+                {/* Row 1: Two Equal Flagship Buttons (PDF Editor + ISA Sign™) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                  <button
+                    onClick={handleGateCheckAndLaunch}
+                    className={`w-full flex items-center justify-center space-x-2 px-5 py-4 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/35 whitespace-nowrap`}
+                  >
+                    <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
+                    <span>Open Free Web Editor →</span>
+                  </button>
 
-              {/* ISA Sign™ CTA (Web Hero) */}
-              {!isNativeApp && onOpenISASignLanding && (
-                <button
-                  type="button"
-                  onClick={onOpenISASignLanding}
-                  className="w-full sm:w-auto flex items-center justify-center space-x-2 px-5 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-emerald-500/25 border border-emerald-300/60 transition transform active:scale-95 whitespace-nowrap"
-                >
-                  <PenTool className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-                  <span>ISA Sign™</span>
-                </button>
-              )}
-
-              {/* Camera Scanner CTA */}
-              <button
-                onClick={() => {
-                  if (onOpenScanModal) onOpenScanModal();
-                }}
-                className={`${cameraBtnClass} !py-3.5 !px-5 !text-sm sm:!text-base whitespace-nowrap`}
-              >
-                <div className="relative flex items-center justify-center flex-shrink-0">
-                  <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-500 group-hover:scale-110 transition-transform" />
-                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping" />
-                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-slate-900" />
+                  {onOpenISASignLanding && (
+                    <button
+                      type="button"
+                      onClick={onOpenISASignLanding}
+                      className="w-full flex items-center justify-center space-x-2 px-5 py-4 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm sm:text-base rounded-2xl shadow-xl shadow-emerald-500/30 border-2 border-emerald-300/70 transition transform active:scale-95 ring-2 ring-emerald-400/35 whitespace-nowrap"
+                    >
+                      <PenTool className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                      <span>ISA Sign™ eSignatures →</span>
+                    </button>
+                  )}
                 </div>
-                <span>Scan Document (Camera)</span>
-              </button>
-            </div>
+
+                {/* Row 2: Full-Width Clean Camera Scanner Bar */}
+                <button
+                  onClick={() => {
+                    if (onOpenScanModal) onOpenScanModal();
+                  }}
+                  className={`${cameraBtnClass} !w-full !py-3 !px-5 !text-sm flex items-center justify-center whitespace-nowrap`}
+                >
+                  <div className="relative flex items-center justify-center flex-shrink-0">
+                    <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-500 group-hover:scale-110 transition-transform" />
+                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping" />
+                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-slate-900" />
+                  </div>
+                  <span>Scan Document (Camera)</span>
+                </button>
+              </div>
+            ) : (
+              <div className="mt-10 flex flex-col sm:flex-row items-center justify-center max-w-2xl mx-auto gap-4 w-full">
+                <button
+                  onClick={handleGateCheckAndLaunch}
+                  className={`w-full sm:w-auto sm:flex-1 flex items-center justify-center space-x-2 px-5 py-3.5 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/40 whitespace-nowrap`}
+                >
+                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
+                  <span>Open Free Editor →</span>
+                </button>
+                <button
+                  onClick={() => {
+                    if (onOpenScanModal) onOpenScanModal();
+                  }}
+                  className={`${cameraBtnClass} !py-3.5 !px-5 !text-sm sm:!text-base whitespace-nowrap`}
+                >
+                  <div className="relative flex items-center justify-center flex-shrink-0">
+                    <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-500 group-hover:scale-110 transition-transform" />
+                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping" />
+                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-slate-900" />
+                  </div>
+                  <span>Scan Document (Camera)</span>
+                </button>
+              </div>
+            )}
 
             {/* Social Proof Milestone: 5-Star Reviews */}
             <div className={`mt-5 flex flex-wrap xl:flex-nowrap items-center gap-1.5 text-[11px] font-semibold text-slate-300 ${isNativeApp ? 'justify-center mt-7' : 'justify-center lg:justify-start'}`}>
@@ -719,39 +746,93 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               <X className="w-5 h-5" />
             </button>
-          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-cyan-500 mb-3">Flexible Plans</h2>
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-cyan-500 mb-2">Flexible Plans</h2>
             <p className={`text-3xl sm:text-4xl font-extrabold ${headingTextClass}`}>Simple, Transparent Pricing</p>
-            <p className={`text-sm ${cardDescClass} mt-3 mb-2`}>No hidden fees. 14-Day Money-Back Guarantee (less processing fees).</p>
-            <span className="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
-              ** Promotional Offer — Limited-Time Intro Pricing
-            </span>
+            <p className={`text-sm ${cardDescClass} mt-2.5 mb-4`}>
+              Unlimited recipients on every ISA Sign™ plan. Zero plaintext cloud storage. 14-Day Money-Back Guarantee.
+            </p>
+
+            {/* Monthly / Yearly Toggle (Web Only) */}
+            {!isNativeApp ? (
+              <div className="inline-flex items-center p-1.5 rounded-2xl bg-slate-900 border border-slate-700/80 shadow-inner">
+                <button
+                  type="button"
+                  onClick={() => setWebBillingCycle('monthly')}
+                  className={`px-5 py-2 rounded-xl text-xs font-extrabold transition ${
+                    webBillingCycle === 'monthly'
+                      ? 'bg-slate-700 text-white shadow'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWebBillingCycle('yearly')}
+                  className={`px-5 py-2 rounded-xl text-xs font-extrabold transition inline-flex items-center gap-2 ${
+                    webBillingCycle === 'yearly'
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>Yearly</span>
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                    webBillingCycle === 'yearly'
+                      ? 'bg-slate-950/20 text-slate-950'
+                      : 'bg-emerald-500/20 text-emerald-300'
+                  }`}>
+                    Save up to 33%
+                  </span>
+                </button>
+              </div>
+            ) : (
+              <span className="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                ** Promotional Offer — Limited-Time Intro Pricing
+              </span>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-            {/* Starter (Free) */}
-            <div className={`${cardBgClass} rounded-3xl p-6 flex flex-col justify-between hover:border-slate-400 transition h-full`}>
-              <div className="flex flex-col flex-1 justify-between">
-                <div>
-                  <div className="flex items-center justify-between min-h-[32px] mb-1">
-                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap`}>{isNativeApp ? 'Free Starter' : 'Starter'}</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+            {/* 1. Starter ($0) */}
+            <div className={`${cardBgClass} rounded-3xl p-5 sm:p-6 flex flex-col justify-between hover:border-slate-500 transition h-full`}>
+              <div>
+                <div className="min-h-[70px]">
+                  <div className="flex items-center justify-between min-h-[28px] mb-1">
+                    <h3 className={`text-lg font-extrabold ${cardTitleClass}`}>Starter</h3>
+                    <span className="text-[10px] font-bold text-slate-300 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-full">Free</span>
                   </div>
-                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>{isNativeApp ? 'For casual viewing & editing.' : 'Try ISA Sign™ & offline PDF tools free.'}</p>
-                  
-                  <div className="min-h-[64px] flex flex-col justify-end mb-6">
-                    <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
-                      $0 <span className={`text-xs ${cardDescClass} font-normal`}>/ forever</span>
-                    </div>
-                  </div>
+                  <p className={`text-xs ${cardDescClass} leading-snug`}>Try ISA Sign™ &amp; offline PDF tools free.</p>
+                </div>
 
-                  <ul className={`space-y-3 text-xs ${cardDescClass}`}>
-                    {!isNativeApp && (
-                      <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">ISA Sign™ Included: 3 Free Documents</span></li>
-                    )}
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" /><span>Essential Offline PDF Editing Tools**</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" /><span>Smart AcroForm Filling &amp; Annotation</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" /><span>No Sign-Up for PDF Editor &bull; Free Email for ISA Sign™</span></li>
-                  </ul>
+                <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
+                  <div className={`text-3xl font-black ${cardTitleClass}`}>
+                    $0 <span className={`text-xs ${cardDescClass} font-normal`}>/ forever</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-1">No credit card required</div>
+                </div>
+
+                <div className="space-y-4 text-xs">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">ISA Sign™ eSignatures</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">3 Free ISA Sign™ Docs</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Multiple Recipients &amp; Signers</span></li>
+                    </ul>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-400 mb-1.5">Offline PDF Suite</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>Core Web PDF Editor &amp; AcroForms</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>No Sign-Up for PDF Editor</span></li>
+                    </ul>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Privacy</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" /><span>0 KB Plaintext Cloud Storage</span></li>
+                    </ul>
+                  </div>
                 </div>
               </div>
 
@@ -764,47 +845,77 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     handleGateCheckAndLaunch();
                   }
                 }}
-                className={`mt-8 w-full py-3 ${isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700/80'} text-xs font-bold rounded-xl transition border hover:border-cyan-500/50`}
+                className={`mt-6 w-full py-3 ${isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700/80'} text-xs font-bold rounded-xl transition border hover:border-cyan-500/50`}
               >
                 {isNativeApp ? 'Use Free App Editor' : 'Start Free on Web'}
               </button>
             </div>
 
-            {/* Founder (Web Monthly) / Pro Monthly (Native) */}
-            <div className={`${cardBgClass} rounded-3xl p-6 flex flex-col justify-between hover:border-cyan-500/50 transition h-full`}>
-              <div className="flex flex-col flex-1 justify-between">
-                <div>
-                  <div className="flex items-center justify-between min-h-[32px] mb-1">
-                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap`}>{isNativeApp ? 'Pro Monthly' : 'Founder'}</h3>
-                    <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/35 px-2 py-0.5 rounded-full shrink-0">Introductory Offer**</span>
+            {/* 2. Founder ($9/mo or $6/mo billed $72/yr — Save 33% · 240 Docs/yr) */}
+            <div className={`${cardBgClass} rounded-3xl p-5 sm:p-6 flex flex-col justify-between hover:border-cyan-500/60 transition h-full`}>
+              <div>
+                <div className="min-h-[70px]">
+                  <div className="flex items-center justify-between min-h-[28px] mb-1">
+                    <h3 className={`text-lg font-extrabold ${cardTitleClass}`}>{isNativeApp ? 'Pro Monthly' : 'Founder'}</h3>
+                    <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/35 px-2 py-0.5 rounded-full shrink-0">
+                      {!isNativeApp && webBillingCycle === 'yearly' ? 'Save 33%' : 'Intro Offer**'}
+                    </span>
                   </div>
-                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>{isNativeApp ? 'For active power users & creators.' : 'For solo founders, lawyers & realtors.'}</p>
-                  
-                  <div className="min-h-[64px] flex flex-col justify-end mb-6">
-                    {isNativeApp ? (
-                      <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
-                        {livePrices[PLAY_PRODUCT_IDS.monthly] || '$5'} <span className={`text-xs ${cardDescClass} font-normal`}>/ month</span>
-                      </div>
-                    ) : (
-                      <div className={`text-3xl font-extrabold ${cardTitleClass} flex items-baseline gap-1.5`}>
-                        <span>$9</span>
-                        <span className="text-xs font-normal whitespace-nowrap">
-                          <span className="text-sm font-bold text-cyan-400 mr-1">USD</span>
-                          <span className={cardDescClass}>/ month</span>
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  <p className={`text-xs ${cardDescClass} leading-snug`}>For solo founders, lawyers &amp; realtors.</p>
+                </div>
 
-                  <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">{isNativeApp ? 'ISA Sign™ Included: 5 Documents / Month**' : 'ISA Sign™ Included: 30 Documents / Month**'}</span></li>
-                    {!isNativeApp && (
-                      <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-cyan-200">Includes 1 Offline App Access (Desktop or Mobile)</span></li>
-                    )}
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Export to Word, Excel, PowerPoint</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Unlimited Redact, Compress &amp; AES-256 Lock</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Custom Watermarks, JPG/PNG Seals &amp; Stamps</span></li>
-                  </ul>
+                <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
+                  {isNativeApp ? (
+                    <div className={`text-3xl font-black ${cardTitleClass}`}>
+                      {livePrices[PLAY_PRODUCT_IDS.monthly] || '$5'} <span className={`text-xs ${cardDescClass} font-normal`}>/ month</span>
+                    </div>
+                  ) : webBillingCycle === 'yearly' ? (
+                    <>
+                      <div className="flex items-center gap-2 text-xs mb-0.5">
+                        <span className="line-through text-slate-500 font-semibold">$108/yr</span>
+                        <span className="text-[10px] font-extrabold text-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 rounded">Save $36/yr</span>
+                      </div>
+                      <div className={`text-3xl font-black ${cardTitleClass} flex items-baseline gap-1`}>
+                        <span>$6</span>
+                        <span className="text-xs font-semibold text-cyan-400">USD / mo</span>
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">Billed $72 USD yearly</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className={`text-3xl font-black ${cardTitleClass} flex items-baseline gap-1`}>
+                        <span>$9</span>
+                        <span className="text-xs font-semibold text-cyan-400">USD / mo</span>
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">Switch to Yearly to save $36/yr</div>
+                    </>
+                  )}
+                </div>
+
+                <div className="space-y-4 text-xs">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">ISA Sign™ eSignatures</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? '5 Documents / Month**' : (webBillingCycle === 'yearly' ? '240 Documents / Year**' : '20 Documents / Month**')}</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Multiple Recipients, CC &amp; Auto-Email</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Tamper-Proof Seal &amp; 2-Page Legal Cert</span></li>
+                    </ul>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-400 mb-1.5">Offline PDF Pro Suite</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>Export to Word, Excel, PowerPoint</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>Permanent Redact, Compress &amp; AES-256</span></li>
+                    </ul>
+                  </div>
+                  {!isNativeApp && (
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-purple-300 mb-1.5">Apps Included</div>
+                      <ul className={`space-y-1.5 ${cardDescClass}`}>
+                        <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0 mt-0.5" /><span className="font-semibold text-slate-200">1 Offline App (Desktop or Mobile)</span></li>
+                      </ul>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -817,60 +928,82 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     handleGateCheckAndLaunch();
                   }
                 }}
-                className={`mt-8 w-full py-3 ${isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'} text-xs font-bold rounded-xl border hover:border-cyan-500/50 transition text-center block`}
+                className={`mt-6 w-full py-3 ${isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-100 border-slate-700'} text-xs font-extrabold rounded-xl border hover:border-cyan-400 transition text-center block`}
               >
                 {isNativeApp
                   ? `Start Monthly Plan ${livePrices[PLAY_PRODUCT_IDS.monthly] ? `(${livePrices[PLAY_PRODUCT_IDS.monthly]}/mo)` : ''}`
-                  : 'Start Founder Plan ($9/mo)'}
+                  : webBillingCycle === 'yearly'
+                    ? 'Choose Founder ($72/yr)'
+                    : 'Choose Founder ($9/mo)'}
               </button>
             </div>
 
-            {/* Growth Unlimited (Web Annual) / Pro Annual (Native) */}
-            <div className={`${cardBgClass} border-2 border-cyan-500 rounded-3xl p-6 flex flex-col justify-between relative shadow-xl shadow-cyan-500/10 h-full`}>
+            {/* 3. Growth Unlimited ($12/mo or $9/mo billed $108/yr — Save 25% · Most Popular) */}
+            <div className={`${cardBgClass} border-2 border-cyan-500 rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative shadow-xl shadow-cyan-500/15 h-full`}>
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-[10px] font-extrabold uppercase tracking-widest rounded-full shadow-lg whitespace-nowrap">
                 Most Popular
               </div>
 
-              <div className="flex flex-col flex-1 justify-between">
-                <div>
-                  <div className="flex items-center justify-between min-h-[32px] mb-1">
-                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap`}>{isNativeApp ? 'Pro Annual' : 'Growth Unlimited'}</h3>
-                    <span className="text-[9px] font-extrabold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-full shrink-0">
-                      Best Value
+              <div>
+                <div className="min-h-[70px]">
+                  <div className="flex items-center justify-between min-h-[28px] mb-1">
+                    <h3 className={`text-lg font-extrabold ${cardTitleClass}`}>{isNativeApp ? 'Pro Annual' : 'Growth Unlimited'}</h3>
+                    <span className="text-[10px] font-extrabold text-emerald-300 bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 rounded-full shrink-0">
+                      {!isNativeApp && webBillingCycle === 'yearly' ? 'Save 25%' : 'Best Value'}
                     </span>
                   </div>
-                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>{isNativeApp ? 'Complete web & desktop freedom.' : 'Unlimited eSignatures & full offline freedom.'}</p>
-                  
-                  <div className="min-h-[64px] flex flex-col justify-end mb-6">
-                    {isNativeApp ? (
-                      <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
-                        {livePrices[PLAY_PRODUCT_IDS.annual] || '$59'} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/ year</span>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex items-center space-x-2 mb-0.5 text-xs">
-                          <span className="line-through text-slate-400 font-semibold">$108</span>
-                          <span className="text-[10px] font-extrabold text-emerald-300 bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.5 rounded">
-                            UNLIMITED ESIGN
-                          </span>
-                        </div>
-                        <div className={`text-3xl font-extrabold ${cardTitleClass} flex items-baseline gap-1.5`}>
-                          <span>$99</span>
-                          <span className="whitespace-nowrap text-xs font-normal">
-                            <span className="text-sm font-bold text-cyan-400 mr-1">USD</span>
-                            <span className={`${cardDescClass} whitespace-nowrap`}>/ year</span>
-                          </span>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                  <p className={`text-xs ${cardDescClass} leading-snug`}>Unlimited eSignatures &amp; full offline freedom.</p>
+                </div>
 
-                  <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">{isNativeApp ? 'ISA Sign™ Included: 84 Documents / Year**' : 'ISA Sign™: Unlimited Documents / User**'}</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" /><span className={!isNativeApp ? 'font-semibold text-cyan-200' : ''}>{isNativeApp ? 'Windows & Mac Offline Desktop Apps Included' : 'Includes 1 Offline App Access (Desktop or Mobile)'}</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Everything in {isNativeApp ? 'Monthly' : 'Founder'} Plan + Unlimited Exports</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-cyan-500 flex-shrink-0 mt-0.5" /><span>Priority Email &amp; Onboarding Support</span></li>
-                  </ul>
+                <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
+                  {isNativeApp ? (
+                    <div className={`text-3xl font-black ${cardTitleClass}`}>
+                      {livePrices[PLAY_PRODUCT_IDS.annual] || '$59'} <span className={`text-xs ${cardDescClass} font-normal`}>/ year</span>
+                    </div>
+                  ) : webBillingCycle === 'yearly' ? (
+                    <>
+                      <div className="flex items-center gap-2 text-xs mb-0.5">
+                        <span className="line-through text-slate-500 font-semibold">$144/yr</span>
+                        <span className="text-[10px] font-extrabold text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded">Save $36/yr</span>
+                      </div>
+                      <div className={`text-3xl font-black text-emerald-300 flex items-baseline gap-1`}>
+                        <span>$9</span>
+                        <span className="text-xs font-semibold text-emerald-400">USD / mo</span>
+                      </div>
+                      <div className="text-[11px] text-slate-300 mt-0.5">Billed $108 USD yearly</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className={`text-3xl font-black text-emerald-300 flex items-baseline gap-1`}>
+                        <span>$12</span>
+                        <span className="text-xs font-semibold text-emerald-400">USD / mo</span>
+                      </div>
+                      <div className="text-[11px] text-emerald-300/80 mt-0.5">Switch to Yearly to pay $9/mo (Save 25%)</div>
+                    </>
+                  )}
+                </div>
+
+                <div className="space-y-4 text-xs">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">ISA Sign™ Unlimited</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? '84 Documents / Year**' : 'Unlimited Docs / User**'}</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Multiple Signers, CC &amp; Templates</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Custom Messages &amp; Priority Relay</span></li>
+                    </ul>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-400 mb-1.5">Offline PDF Pro Suite</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>Everything in Founder + Unlimited Scans</span></li>
+                    </ul>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-purple-300 mb-1.5">Apps &amp; Support</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0 mt-0.5" /><span className="font-semibold text-slate-200">{isNativeApp ? 'Windows & Mac Offline Desktop Apps' : '1 Offline App + Priority Support'}</span></li>
+                    </ul>
+                  </div>
                 </div>
               </div>
 
@@ -883,29 +1016,33 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     handleGateCheckAndLaunch();
                   }
                 }}
-                className="mt-8 w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-cyan-500/25 transition text-center block"
+                className="mt-6 w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-extrabold rounded-xl shadow-lg shadow-cyan-500/25 transition text-center block"
               >
                 {isNativeApp
                   ? `Get Annual Plan ${livePrices[PLAY_PRODUCT_IDS.annual] ? `(${livePrices[PLAY_PRODUCT_IDS.annual]}/yr)` : ''}`
-                  : 'Get Growth Unlimited ($99/yr)'}
+                  : webBillingCycle === 'yearly'
+                    ? 'Choose Growth Unlimited ($108/yr)'
+                    : 'Choose Growth Unlimited ($12/mo)'}
               </button>
             </div>
 
-            {/* Enterprise (Web) / Lifetime License (Native Mobile Only) */}
+            {/* 4. Enterprise (Web) / Lifetime License (Native Mobile Only) */}
             {isNativeApp ? (
-            <div className={`${cardBgClass} rounded-3xl p-6 flex flex-col justify-between hover:border-purple-500/50 transition h-full`}>
+            <div className={`${cardBgClass} rounded-3xl p-5 sm:p-6 flex flex-col justify-between hover:border-purple-500/50 transition h-full`}>
               <div className="flex flex-col flex-1 justify-between">
                 <div>
-                  <div className="flex items-center justify-between min-h-[32px] mb-1">
-                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap shrink-0`}>Lifetime License</h3>
-                    <span className="text-[9px] font-extrabold text-purple-300 bg-purple-500/20 border border-purple-500/40 px-1.5 py-0.5 rounded-full shrink-0 ml-1">
-                      VIP Access
-                    </span>
+                  <div className="min-h-[70px]">
+                    <div className="flex items-center justify-between min-h-[28px] mb-1">
+                      <h3 className={`text-lg font-extrabold ${cardTitleClass} whitespace-nowrap shrink-0`}>Lifetime License</h3>
+                      <span className="text-[9px] font-extrabold text-purple-300 bg-purple-500/20 border border-purple-500/40 px-1.5 py-0.5 rounded-full shrink-0 ml-1">
+                        VIP Access
+                      </span>
+                    </div>
+                    <p className={`text-xs ${cardDescClass} leading-snug`}>One-time investment forever.</p>
                   </div>
-                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>One-time investment forever.</p>
-                  
-                  <div className="min-h-[64px] flex flex-col justify-end mb-6">
-                    <div className={`text-3xl font-extrabold ${cardTitleClass}`}>
+
+                  <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
+                    <div className={`text-3xl font-black ${cardTitleClass}`}>
                       {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$199'} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/&nbsp;one&#8209;time</span>
                     </div>
                   </div>
@@ -914,7 +1051,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">ISA Sign™ Included: 120 Documents / Year Forever**</span></li>
                     <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>One-time payment, zero recurring fees forever</span></li>
                     <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>Windows &amp; Mac Offline Desktop Apps Included</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>All future Pro Web &amp; Desktop App updates included**</span></li>
                     <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>Priority IT &amp; Compliance Support</span></li>
                   </ul>
                 </div>
@@ -929,36 +1065,44 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     handleGateCheckAndLaunch();
                   }
                 }}
-                className={`mt-8 w-full py-3 ${isLight ? 'bg-purple-100 hover:bg-purple-200 text-purple-900 border-purple-300' : 'bg-slate-800 hover:bg-purple-950/80 text-purple-300 hover:text-white border-slate-700'} text-xs font-bold rounded-xl border hover:border-purple-500/60 transition text-center block`}
+                className={`mt-6 w-full py-3 ${isLight ? 'bg-purple-100 hover:bg-purple-200 text-purple-900 border-purple-300' : 'bg-slate-800 hover:bg-purple-950/80 text-purple-300 hover:text-white border-slate-700'} text-xs font-bold rounded-xl border hover:border-purple-500/60 transition text-center block`}
               >
                 Buy Lifetime License {livePrices[PLAY_PRODUCT_IDS.lifetime] ? `(${livePrices[PLAY_PRODUCT_IDS.lifetime]})` : ''}
               </button>
             </div>
             ) : (
-            <div className={`${cardBgClass} rounded-3xl p-6 flex flex-col justify-between border border-emerald-500/35 hover:border-emerald-400/70 transition h-full`}>
-              <div className="flex flex-col flex-1 justify-between">
-                <div>
-                  <div className="flex items-center justify-between min-h-[32px] mb-1">
-                    <h3 className={`text-base font-bold ${cardTitleClass} whitespace-nowrap shrink-0`}>Enterprise</h3>
-                    <span className="text-[9px] font-extrabold text-emerald-300 bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.5 rounded-full shrink-0 ml-1">
+            <div className={`${cardBgClass} rounded-3xl p-5 sm:p-6 flex flex-col justify-between border border-emerald-500/35 hover:border-emerald-400/70 transition h-full`}>
+              <div>
+                <div className="min-h-[70px]">
+                  <div className="flex items-center justify-between min-h-[28px] mb-1">
+                    <h3 className={`text-lg font-extrabold ${cardTitleClass}`}>Enterprise</h3>
+                    <span className="text-[10px] font-extrabold text-emerald-300 bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 rounded-full shrink-0">
                       Custom Seats
                     </span>
                   </div>
-                  <p className={`text-xs ${cardDescClass} min-h-[20px] mb-4`}>Air-gapped security for regulated teams.</p>
-                  
-                  <div className="min-h-[64px] flex flex-col justify-end mb-6">
-                    <div className={`text-2xl xl:text-3xl font-extrabold ${cardTitleClass}`}>
-                      Let&apos;s Discuss
-                    </div>
-                    <p className={`text-[11px] ${cardDescClass} mt-1`}>Tailored site &amp; volume licensing</p>
-                  </div>
+                  <p className={`text-xs ${cardDescClass} leading-snug`}>Air-gapped security for regulated teams.</p>
+                </div>
 
-                  <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">Air-Gapped Windows &amp; Mac Desktop Suite</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span>Zero-Telemetry MSI / EXE IT Deployment</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span>Unlimited Team ISA Sign™ &amp; Audit Trails</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span>Dedicated IT Security &amp; Compliance Review</span></li>
-                  </ul>
+                <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
+                  <div className={`text-2xl xl:text-3xl font-black ${cardTitleClass}`}>Let&apos;s Discuss</div>
+                  <div className="text-[11px] text-slate-400 mt-1">Tailored site &amp; volume licensing</div>
+                </div>
+
+                <div className="space-y-4 text-xs">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">Air-Gapped Deployment</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">Windows &amp; Mac Offline Desktop</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Zero-Telemetry MSI / EXE Installers</span></li>
+                    </ul>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-400 mb-1.5">Team eSign &amp; Compliance</div>
+                    <ul className={`space-y-1.5 ${cardDescClass}`}>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>Multiple Team Senders &amp; Audit Logs</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>Dedicated IT &amp; Compliance Review</span></li>
+                    </ul>
+                  </div>
                 </div>
               </div>
 
@@ -968,7 +1112,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   setIsPricingModalOpen(false);
                   setIsEnterpriseModalOpen(true);
                 }}
-                className="mt-8 w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 text-xs font-extrabold rounded-xl shadow-lg shadow-emerald-500/20 transition text-center block"
+                className="mt-6 w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 text-xs font-extrabold rounded-xl shadow-lg shadow-emerald-500/20 transition text-center block"
               >
                 Let&apos;s Discuss →
               </button>

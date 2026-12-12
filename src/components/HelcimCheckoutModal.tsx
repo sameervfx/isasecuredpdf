@@ -20,6 +20,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
 }) => {
   const isElectronEnv = typeof window !== 'undefined' && Boolean((window as any).electronAPI?.isElectron || window.location.protocol === 'file:');
   const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'annual' | 'lifetime'>(initialPlan);
+  const [webCycle, setWebCycle] = useState<'monthly' | 'yearly'>('yearly');
   const [paymentTab, setPaymentTab] = useState<'helcim' | 'key'>(isElectronEnv ? 'key' : 'helcim');
   
   const detectedCurr = detectUserCurrency();
@@ -98,20 +99,23 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
 
   const currentPricing = SUPPORTED_CURRENCIES[currencyCode] || SUPPORTED_CURRENCIES.CAD;
 
-  // Dynamic Helcim URL Builder passing exact Web USD plan amounts ($9/mo Founder, $99/yr Growth Unlimited)
+  // Dynamic Helcim URL Builder passing exact Web USD plan amounts
+  // Founder: $9/mo or $72/yr ($6/mo) | Growth Unlimited: $12/mo or $108/yr ($9/mo)
+  const getWebAmount = (plan: 'monthly' | 'annual' | 'lifetime', cycle: 'monthly' | 'yearly') => {
+    const isFounder = plan === 'monthly';
+    if (cycle === 'yearly') return isFounder ? 72 : 108;
+    return isFounder ? 9 : 12;
+  };
+
   const getDynamicPayUrl = (plan: 'monthly' | 'annual' | 'lifetime', _currency: string) => {
     if (isNativeApp) return '';
-    const resolvedPlan = plan === 'monthly' ? 'monthly' : 'annual';
-    const baseTokens: Record<'monthly' | 'annual', string> = {
+    const baseTokens: Record<'monthly' | 'yearly', string> = {
       monthly: '8cab3b693d79e2929b76f9',
-      annual: '7c45c83a1f97e5346967ea',
+      yearly: '7c45c83a1f97e5346967ea',
     };
-    const webAmounts: Record<'monthly' | 'annual', number> = {
-      monthly: 9,
-      annual: 99,
-    };
-    const token = baseTokens[resolvedPlan];
-    return `https://isasecuredpdf.myhelcim.com/hosted/?token=${token}&amount=${webAmounts[resolvedPlan]}`;
+    const amount = getWebAmount(plan, webCycle);
+    const token = baseTokens[webCycle];
+    return `https://isasecuredpdf.myhelcim.com/hosted/?token=${token}&amount=${amount}`;
   };
 
   const handleHelcimCheckout = () => {
@@ -331,10 +335,40 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                     </div>
                   </div>
                 ) : (
-                  /* 2. WEB BROWSER PLAN CARDS (Founder $9/mo & Growth Unlimited $99/yr — No Lifetime on Web) */
-                  <div className="space-y-2.5">
+                  /* 2. WEB BROWSER PLAN CARDS (Monthly / Yearly Toggle — No Lifetime on Web) */
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-center">
+                      <div className="inline-flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => setWebCycle('monthly')}
+                          className={`px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold transition ${
+                            webCycle === 'monthly' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          Monthly
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setWebCycle('yearly')}
+                          className={`px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold transition inline-flex items-center gap-1.5 ${
+                            webCycle === 'yearly'
+                              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          <span>Yearly</span>
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded font-black ${
+                            webCycle === 'yearly' ? 'bg-slate-950/20 text-slate-950' : 'bg-emerald-500/20 text-emerald-300'
+                          }`}>
+                            Save 33%
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-3 items-stretch">
-                      {/* Founder ($9/mo) */}
+                      {/* Founder ($9/mo or $72/yr) */}
                       <div
                         onClick={() => setSelectedPlan('monthly')}
                         className={`cursor-pointer p-3.5 rounded-2xl border transition flex flex-col justify-between relative overflow-hidden ${
@@ -347,19 +381,20 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           <div className="flex items-center justify-between gap-1">
                             <h4 className="font-bold text-white text-xs sm:text-sm leading-tight">Founder</h4>
                             <span className="inline-flex items-center justify-center bg-amber-500/20 text-amber-300 border border-amber-500/35 font-extrabold text-[8.5px] leading-none px-1.5 py-1 rounded-md whitespace-nowrap">
-                              Intro Offer**
+                              {webCycle === 'yearly' ? 'Save 33%' : 'Intro Offer**'}
                             </span>
                           </div>
                           <div className="mt-2.5 pt-1">
                             <div className="text-lg sm:text-xl font-extrabold text-white whitespace-nowrap leading-tight">
-                              $9<span className="text-[10px] font-semibold text-cyan-400 ml-1">USD/mo</span>
+                              ${webCycle === 'yearly' ? '72' : '9'}
+                              <span className="text-[10px] font-semibold text-cyan-400 ml-1">USD/{webCycle === 'yearly' ? 'yr' : 'mo'}</span>
                             </div>
-                            <p className="text-[10px] text-emerald-300 font-semibold mt-1">30 ISA Sign™ / mo + 1 App</p>
+                            <p className="text-[10px] text-emerald-300 font-semibold mt-1">{webCycle === 'yearly' ? '240 ISA Sign™ / yr + 1 App' : '20 ISA Sign™ / mo + 1 App'}</p>
                           </div>
                         </div>
                       </div>
 
-                      {/* Growth Unlimited ($99/yr - Best Value) */}
+                      {/* Growth Unlimited ($12/mo or $108/yr - Best Value) */}
                       <div
                         onClick={() => setSelectedPlan('annual')}
                         className={`cursor-pointer p-3.5 rounded-2xl border transition flex flex-col justify-between relative overflow-hidden ${
@@ -372,12 +407,13 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           <div className="flex items-center justify-between gap-1">
                             <h4 className="font-bold text-white text-xs sm:text-sm leading-tight">Growth Unlimited</h4>
                             <span className="inline-flex items-center justify-center bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-extrabold text-[8.5px] leading-none px-1.5 py-1 rounded-md whitespace-nowrap">
-                              Best Value
+                              {webCycle === 'yearly' ? 'Save 25%' : 'Best Value'}
                             </span>
                           </div>
                           <div className="mt-2.5 pt-1">
                             <div className="text-lg sm:text-xl font-extrabold text-emerald-300 whitespace-nowrap leading-tight">
-                              $99<span className="text-[10px] font-semibold text-emerald-400 ml-1">USD/yr</span>
+                              ${webCycle === 'yearly' ? '108' : '12'}
+                              <span className="text-[10px] font-semibold text-emerald-400 ml-1">USD/{webCycle === 'yearly' ? 'yr' : 'mo'}</span>
                             </div>
                             <p className="text-[10px] text-emerald-300 font-semibold mt-1">Unlimited ISA Sign™ + 1 App</p>
                           </div>
@@ -599,7 +635,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                             </h5>
                           </div>
                           <span className="inline-flex items-center justify-center text-[9.5px] sm:text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 leading-tight">
-                            {selectedPlan === 'monthly' ? '$9 USD / Mo' : '$99 USD / Yr'}
+                            ${getWebAmount(selectedPlan, webCycle)} USD / {webCycle === 'yearly' ? 'Yr' : 'Mo'}
                           </span>
                         </div>
 
@@ -608,7 +644,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           <div className="text-[11px] leading-snug">
                             <div className="font-extrabold text-emerald-300">
                               {selectedPlan === 'monthly'
-                                ? 'ISA Sign™: 30 Documents / Month**'
+                                ? (webCycle === 'yearly' ? 'ISA Sign™: 240 Documents / Year**' : 'ISA Sign™: 20 Documents / Month**')
                                 : 'ISA Sign™: Unlimited Documents / User**'}
                             </div>
                             <div className="text-slate-300 text-[10.5px] mt-0.5">
@@ -648,7 +684,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           <span>Official Helcim Hosted Payment Gateway:</span>
                         </p>
                         <p>
-                          You will be redirected to our verified 256-bit SSL encrypted Helcim merchant gateway to complete your payment securely ({selectedPlan === 'monthly' ? '$9 USD/month — Founder' : '$99 USD/year — Growth Unlimited'}). All major credit &amp; debit cards accepted.
+                          You will be redirected to our verified 256-bit SSL encrypted Helcim merchant gateway to complete your payment securely (${getWebAmount(selectedPlan, webCycle)} USD/{webCycle === 'yearly' ? 'year' : 'month'} — {selectedPlan === 'monthly' ? 'Founder' : 'Growth Unlimited'}). All major credit &amp; debit cards accepted.
                         </p>
                       </div>
 
@@ -660,7 +696,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                       >
                         <Lock className="w-4 h-4 text-slate-950" />
                         <span>
-                          Proceed to Helcim Secure Checkout ({selectedPlan === 'monthly' ? '$9 USD/mo' : '$99 USD/yr'})
+                          Proceed to Helcim Secure Checkout (${getWebAmount(selectedPlan, webCycle)} USD/{webCycle === 'yearly' ? 'yr' : 'mo'})
                         </span>
                         <ExternalLink className="w-4 h-4 text-slate-950" />
                       </button>
