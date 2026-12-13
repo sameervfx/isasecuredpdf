@@ -298,9 +298,12 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-cyan-500/30 pb-[max(3.5rem,env(safe-area-inset-bottom)+2rem)]">
-      {/* Sticky Top Navbar with Safe-Area Top Padding */}
-      <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/80 pt-[max(2rem,env(safe-area-inset-top)+0.5rem)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-14 py-2 flex items-center justify-between gap-3">
+      {/* Sticky Top Navbar matching LandingPage safe-area height (zero jump on iOS/Android) */}
+      <header
+        style={{ paddingTop: 'max(env(safe-area-inset-top, 12px), 12px)' }}
+        className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/80 pb-2.5"
+      >
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center space-x-2.5 min-w-0">
             <button
               onClick={onBack}

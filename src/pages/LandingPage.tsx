@@ -495,19 +495,35 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="mt-10 flex flex-col sm:flex-row items-center justify-center max-w-2xl mx-auto gap-4 w-full">
-                <button
-                  onClick={handleGateCheckAndLaunch}
-                  className={`w-full sm:w-auto sm:flex-1 flex items-center justify-center space-x-2 px-5 py-3.5 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/40 whitespace-nowrap`}
-                >
-                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
-                  <span>Open Free Editor →</span>
-                </button>
+              <div className="mt-8 space-y-3 max-w-2xl mx-auto w-full">
+                {/* Row 1: Two Equal Flagship Buttons (PDF Editor + ISA Sign™) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                  <button
+                    onClick={handleGateCheckAndLaunch}
+                    className={`w-full flex items-center justify-center space-x-2 px-5 py-4 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/35 whitespace-nowrap`}
+                  >
+                    <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
+                    <span>Open Free Editor →</span>
+                  </button>
+
+                  {onOpenISASignLanding && (
+                    <button
+                      type="button"
+                      onClick={onOpenISASignLanding}
+                      className="w-full flex items-center justify-center space-x-2 px-5 py-4 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm sm:text-base rounded-2xl shadow-xl shadow-emerald-500/30 border-2 border-emerald-300/70 transition transform active:scale-95 ring-2 ring-emerald-400/35 whitespace-nowrap"
+                    >
+                      <PenTool className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                      <span>ISA Sign™ eSignatures →</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Row 2: Full-Width Clean Camera Scanner Bar */}
                 <button
                   onClick={() => {
                     if (onOpenScanModal) onOpenScanModal();
                   }}
-                  className={`${cameraBtnClass} !py-3.5 !px-5 !text-sm sm:!text-base whitespace-nowrap`}
+                  className={`${cameraBtnClass} !w-full !py-3.5 !px-5 !text-sm sm:!text-base flex items-center justify-center whitespace-nowrap`}
                 >
                   <div className="relative flex items-center justify-center flex-shrink-0">
                     <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-500 group-hover:scale-110 transition-transform" />
