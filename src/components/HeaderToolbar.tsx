@@ -39,6 +39,7 @@ import {
   Award,
   BookOpen,
   FileCheck,
+  ScanText,
   Layers,
   Bot,
   XCircle,
@@ -127,6 +128,7 @@ interface HeaderToolbarProps {
   onAddImageStamp?: (img: Omit<import('../types/pdf').ImageStampAnnotation, 'id'>) => void;
   onOpenPasswordModal?: (mode: 'protect' | 'unlock') => void;
   onOpenCompressModal?: () => void;
+  onOpenOcrModal?: () => void;
   onOpenScanModal?: () => void;
   onOpenDesktopDownloadModal?: () => void;
   isProActive?: boolean;
@@ -190,6 +192,7 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
   onAddImageStamp,
   onOpenPasswordModal,
   onOpenCompressModal,
+  onOpenOcrModal,
   onOpenScanModal,
   onOpenDesktopDownloadModal,
   isProActive = false,
@@ -1750,6 +1753,24 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
                     </div>
                   </div>
                   <span className="text-[9px] font-bold uppercase px-2 py-0.5 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/30 shrink-0 self-center">Size</span>
+                </button>
+
+                {/* Offline OCR (Searchable PDF) */}
+                <button
+                  onClick={() => {
+                    setIsMoreToolsOpen(false);
+                    if (onOpenOcrModal) onOpenOcrModal();
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-2 text-left rounded-xl text-slate-200 hover:bg-slate-800/80 transition group gap-2.5"
+                >
+                  <div className="flex items-center space-x-2.5 min-w-0 flex-1">
+                    <ScanText className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition shrink-0 self-center" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-white truncate">Offline OCR (Searchable PDF)</div>
+                      <div className="text-[10px] text-slate-400 leading-tight truncate mt-0.5">Embed selectable text layer locally</div>
+                    </div>
+                  </div>
+                  <span className="text-[9px] font-bold uppercase px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-full border border-emerald-500/30 shrink-0 self-center">Offline</span>
                 </button>
 
                 {/* 1. Request E-Signature */}

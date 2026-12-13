@@ -9,7 +9,7 @@ import { DrawingCanvasOverlay } from './DrawingCanvasOverlay';
 import { ShapeOverlay } from './ShapeOverlay';
 import { ImageStampOverlay } from './ImageStampOverlay';
 import { ShapeAnnotation, ImageStampAnnotation } from '../types/pdf';
-import { Upload, FileCheck2, ShieldCheck, Sparkles, FilePlus, Combine, Download, ZoomIn, ZoomOut, Maximize2, Minimize2, RotateCcw, XCircle, X, Camera, Minus, Plus, Bold, Underline, Type, Palette, Eye, EyeOff, Trash2, Clipboard, Hand, Image as ImageIcon } from 'lucide-react';
+import { Upload, FileCheck2, ShieldCheck, Sparkles, FilePlus, Combine, Download, ZoomIn, ZoomOut, Maximize2, Minimize2, RotateCcw, XCircle, X, Camera, Minus, Plus, Bold, Underline, Type, Palette, Eye, EyeOff, Trash2, Clipboard, Hand, Image as ImageIcon, ScanText } from 'lucide-react';
 import appLogo from '../assets/app_logo.jpg';
 
 interface PDFCanvasViewerProps {
@@ -40,6 +40,7 @@ interface PDFCanvasViewerProps {
   onOpenCreateModal?: () => void;
   onOpenMergeModal?: () => void;
   onOpenScanModal?: () => void;
+  onOpenOcrFile?: (file: File) => void;
   onConvertImagesToPdf?: (files: File[]) => void;
   isLoading?: boolean;
   textColor?: string;
@@ -113,6 +114,7 @@ export const PDFCanvasViewer: React.FC<PDFCanvasViewerProps> = ({
   onOpenCreateModal,
   onOpenMergeModal,
   onOpenScanModal,
+  onOpenOcrFile,
   onConvertImagesToPdf,
   isLoading = false,
   textColor,
@@ -141,6 +143,7 @@ export const PDFCanvasViewer: React.FC<PDFCanvasViewerProps> = ({
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const ocrFileInputRef = useRef<HTMLInputElement>(null);
   const renderingRef = useRef(false);
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
   const inViewRef = useRef<Set<number>>(new Set());
@@ -1250,6 +1253,35 @@ export const PDFCanvasViewer: React.FC<PDFCanvasViewerProps> = ({
               </button>
             )}
           </div>
+
+          {onOpenOcrFile && (
+            <>
+              <input
+                type="file"
+                ref={ocrFileInputRef}
+                accept="application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) {
+                    onOpenOcrFile(f);
+                    e.target.value = '';
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => ocrFileInputRef.current?.click()}
+                className="mt-3 w-full flex items-center justify-center space-x-2 px-4 py-3 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs rounded-xl border border-emerald-500/40 transition active:scale-95 shadow-md shadow-emerald-500/10"
+              >
+                <ScanText className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Offline OCR — Make Scanned PDF Searchable</span>
+                <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 shrink-0">
+                  100% Local
+                </span>
+              </button>
+            </>
+          )}
 
           {/* Drag & Drop Any PDF Dropzone Feature Box */}
           <div

@@ -63,6 +63,7 @@ const HelcimCheckoutModal = IS_ENTERPRISE_OFFLINE
 import { PasswordModal } from './components/PasswordModal';
 import { CompressModal } from './components/CompressModal';
 import { ScanModal } from './components/ScanModal';
+const OfflineOcrModal = lazyWithRetry(() => import('./components/OfflineOcrModal').then(m => ({ default: m.OfflineOcrModal })));
 import { ISA_VERIFIED_USER_KEY } from './components/EmailVerifySignUpModal';
 import { FirstTimeSignatureModal } from './components/FirstTimeSignatureModal';
 const AppDownloadModal = IS_ENTERPRISE_OFFLINE
@@ -188,6 +189,7 @@ export const App: React.FC = () => {
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
   const [passwordModalMode, setPasswordModalMode] = useState<'protect' | 'unlock'>('protect');
   const [isCompressModalOpen, setIsCompressModalOpen] = useState<boolean>(false);
+  const [isOcrModalOpen, setIsOcrModalOpen] = useState<boolean>(false);
   const [isScanModalOpen, setIsScanModalOpen] = useState<boolean>(false);
   const [isAppDownloadModalOpen, setIsAppDownloadModalOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -1972,6 +1974,7 @@ export const App: React.FC = () => {
             setIsPasswordModalOpen(true);
           }}
           onOpenCompressModal={() => setIsCompressModalOpen(true)}
+          onOpenOcrModal={() => setIsOcrModalOpen(true)}
           onOpenScanModal={() => setIsScanModalOpen(true)}
           onOpenDesktopDownloadModal={() => setIsAppDownloadModalOpen(true)}
         />
@@ -2043,6 +2046,10 @@ export const App: React.FC = () => {
           onOpenCreateModal={() => setIsCreateModalOpen(true)}
           onOpenMergeModal={() => setIsMergeModalOpen(true)}
           onOpenScanModal={() => setIsScanModalOpen(true)}
+          onOpenOcrFile={async (file) => {
+            await openPdfFile(file);
+            setIsOcrModalOpen(true);
+          }}
           onConvertImagesToPdf={IS_ELECTRON ? handleConvertImagesToPdf : undefined}
           onOpenSignatureModal={handleOpenSignatureModal}
           isLoading={isLoading}
@@ -2269,6 +2276,27 @@ export const App: React.FC = () => {
         fileName={docState.fileName}
         onCompressSuccess={handleTriggerExportReview}
       />
+
+      {/* Offline OCR (Searchable PDF) Modal */}
+      {isOcrModalOpen && (
+        <OfflineOcrModal
+          isOpen={isOcrModalOpen}
+          onClose={() => setIsOcrModalOpen(false)}
+          pdfBytes={docState.fileBytes}
+          fileName={docState.fileName || 'Document.pdf'}
+          totalPages={docState.numPages || 1}
+          currentPage={currentPage || 1}
+          onApplySearchablePdf={(newPdfBytes, newFileName) => {
+            loadPDFData(newPdfBytes, newFileName);
+            setIsOcrModalOpen(false);
+          }}
+          onDownloadSearchablePdf={(newPdfBytes, newFileName) => {
+            const blob = new Blob([newPdfBytes as any], { type: 'application/pdf' });
+            downloadFile({ blob, fileName: newFileName, mimeType: 'application/pdf' });
+            handleTriggerExportReview();
+          }}
+        />
+      )}
 
       {/* Print Preview & Setup Modal */}
       {isPrintPreviewModalOpen && (
