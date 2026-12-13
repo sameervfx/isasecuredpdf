@@ -7,7 +7,7 @@ on:
 
 jobs:
   upload-appstore:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout repository
@@ -35,7 +35,7 @@ jobs:
           const version = pkg.version || '1.7.5';
           const pbx = 'ios/App/App.xcodeproj/project.pbxproj';
           let content = fs.readFileSync(pbx, 'utf8');
-          const runNum = Math.max(450, 300 + parseInt(process.env.GITHUB_RUN_NUMBER || '1')).toString();
+          const runNum = Math.max(460, 400 + parseInt(process.env.GITHUB_RUN_NUMBER || '1')).toString();
           content = content.replace(/CURRENT_PROJECT_VERSION = \d+/g, 'CURRENT_PROJECT_VERSION = ' + runNum);
           content = content.replace(/MARKETING_VERSION = [0-9.]+/g, 'MARKETING_VERSION = ' + version);
           fs.writeFileSync(pbx, content);
