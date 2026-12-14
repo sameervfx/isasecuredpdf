@@ -968,7 +968,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       {!isNativeApp && webBillingCycle === 'yearly' ? 'Save 25%' : 'Best Value'}
                     </span>
                   </div>
-                  <p className={`text-xs ${cardDescClass} leading-snug`}>Unlimited eSignatures &amp; full offline freedom.</p>
+                  <p className={`text-xs ${cardDescClass} leading-snug`}>{isNativeApp ? '360 eSignatures/yr & full offline freedom.' : 'Unlimited eSignatures & full offline freedom.'}</p>
                 </div>
 
                 <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
@@ -1001,9 +1001,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                 <div className="space-y-4 text-xs">
                   <div>
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">ISA Sign™ Unlimited</div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">{isNativeApp ? 'ISA Sign™ Annual' : 'ISA Sign™ Unlimited'}</div>
                     <ul className={`space-y-1.5 ${cardDescClass}`}>
-                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? 'Unlimited ISA Sign™ Docs**' : 'Unlimited Docs / User**'}</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? '360 ISA Sign™ Docs / Year**' : 'Unlimited Docs / User**'}</span></li>
                       <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Multiple Signers, CC &amp; Templates</span></li>
                       <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Custom Messages &amp; Priority Relay</span></li>
                     </ul>
@@ -1064,10 +1064,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
 
                   <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">ISA Sign™ Included: 120 Documents / Year Forever**</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>One-time payment, zero recurring fees forever</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">ISA Sign™: 120 Documents / Year**</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span className="font-semibold text-slate-200">Full Offline PDF Editor &amp; OCR for Life</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>One-time payment, zero recurring fees</span></li>
                     <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>Windows &amp; Mac Offline Desktop Apps Included</span></li>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>Priority IT &amp; Compliance Support</span></li>
                   </ul>
                 </div>
               </div>
@@ -1139,7 +1139,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Footnote for Promotional Offer & Terms of Service** */}
           <p className="text-[11px] text-slate-400 text-center mt-5 font-normal max-w-3xl mx-auto leading-relaxed">
             {isNativeApp
-              ? '** Promotional Offer: Introductory discounted rates are valid for a limited time and subject to Terms of Service (terms, usage limits, and pricing may be updated at any time). Lifetime License includes all future core application updates and standard software maintenance; optional premium add-on services or external cloud APIs may be offered separately.'
+              ? '** Promotional Offer: Introductory discounted rates are valid for a limited time and subject to Terms of Service. Lifetime VIP includes the full Offline PDF Editor & OCR for life, plus 120 ISA Sign™ documents/year for up to 10 years. Pro Annual includes 360 ISA Sign™ documents/year and Pro Monthly includes 20 ISA Sign™ documents/month (individual use; non-automated).'
               : '** Promotional Offer: Introductory web rates are valid for a limited time and subject to Terms of Service. Unlimited ISA Sign™ applies per individual user under standard fair-use (non-automated bulk API). Each paid Web plan includes access to 1 Offline App (Desktop or Mobile).'}
           </p>
 
