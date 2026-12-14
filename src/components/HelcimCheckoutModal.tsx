@@ -277,9 +277,9 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                         </div>
                         <div className="mt-2 pt-1">
                           <div className="text-xs sm:text-sm font-extrabold text-cyan-300 whitespace-nowrap leading-tight">
-                            {livePrices[PLAY_PRODUCT_IDS.monthly] || '$5'}<span className="text-[9px] font-medium text-slate-400">/mo</span>
+                            {livePrices[PLAY_PRODUCT_IDS.monthly] || '$3'}<span className="text-[9px] font-medium text-slate-400">/mo</span>
                           </div>
-                          <p className="text-[9px] sm:text-[10px] text-slate-400 font-semibold mt-0.5 whitespace-nowrap">5 ISign / mo</p>
+                          <p className="text-[9px] sm:text-[10px] text-slate-400 font-semibold mt-0.5 whitespace-nowrap">20 ISign / mo</p>
                         </div>
                       </div>
                     </div>
@@ -304,7 +304,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           <div className="text-xs sm:text-sm font-extrabold text-emerald-300 whitespace-nowrap leading-tight">
                             {livePrices[PLAY_PRODUCT_IDS.annual] || '$59'}<span className="text-[9px] font-medium text-emerald-400">/yr</span>
                           </div>
-                          <p className="text-[9px] sm:text-[10px] text-emerald-400 font-semibold mt-0.5 whitespace-nowrap">84 ISign / yr</p>
+                          <p className="text-[9px] sm:text-[10px] text-emerald-400 font-semibold mt-0.5 whitespace-nowrap">Unlimited ISign</p>
                         </div>
                       </div>
                     </div>

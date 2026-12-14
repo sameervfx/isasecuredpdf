@@ -883,7 +883,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
                   {isNativeApp ? (
                     <div className={`text-3xl font-black ${cardTitleClass}`}>
-                      {livePrices[PLAY_PRODUCT_IDS.monthly] || '$5'} <span className={`text-xs ${cardDescClass} font-normal`}>/ month</span>
+                      {livePrices[PLAY_PRODUCT_IDS.monthly] || '$3'} <span className={`text-xs ${cardDescClass} font-normal`}>/ month</span>
                     </div>
                   ) : webBillingCycle === 'yearly' ? (
                     <>
