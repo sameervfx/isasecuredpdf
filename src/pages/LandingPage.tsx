@@ -912,7 +912,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div>
                     <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">ISA Sign™ eSignatures</div>
                     <ul className={`space-y-1.5 ${cardDescClass}`}>
-                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? '5 Documents / Month**' : (webBillingCycle === 'yearly' ? '240 Documents / Year**' : '20 Documents / Month**')}</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? '20 ISA Sign™ Docs / Month**' : (webBillingCycle === 'yearly' ? '240 Documents / Year**' : '20 Documents / Month**')}</span></li>
                       <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Multiple Recipients, CC &amp; Auto-Email</span></li>
                       <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Tamper-Proof Seal &amp; 2-Page Legal Cert</span></li>
                     </ul>
@@ -921,7 +921,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-400 mb-1.5">Offline PDF Pro Suite</div>
                     <ul className={`space-y-1.5 ${cardDescClass}`}>
                       <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>Export to Word, Excel, PowerPoint</span></li>
-                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>Permanent Redact, Compress &amp; AES-256</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" /><span>Unlimited Offline OCR, Redact &amp; AES-256</span></li>
                     </ul>
                   </div>
                   {!isNativeApp && (
@@ -1003,7 +1003,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div>
                     <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">ISA Sign™ Unlimited</div>
                     <ul className={`space-y-1.5 ${cardDescClass}`}>
-                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? '84 Documents / Year**' : 'Unlimited Docs / User**'}</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? 'Unlimited ISA Sign™ Docs**' : 'Unlimited Docs / User**'}</span></li>
                       <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Multiple Signers, CC &amp; Templates</span></li>
                       <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Custom Messages &amp; Priority Relay</span></li>
                     </ul>
@@ -1059,7 +1059,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                   <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
                     <div className={`text-3xl font-black ${cardTitleClass}`}>
-                      {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$199'} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/&nbsp;one&#8209;time</span>
+                      {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$99'} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/&nbsp;one&#8209;time</span>
                     </div>
                   </div>
 

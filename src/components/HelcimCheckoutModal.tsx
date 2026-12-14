@@ -327,7 +327,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                         </div>
                         <div className="mt-2 pt-1">
                           <div className="text-xs sm:text-sm font-extrabold text-purple-300 whitespace-nowrap leading-tight">
-                            {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$199'}
+                            {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$99'}
                           </div>
                           <p className="text-[9px] sm:text-[10px] text-purple-300 font-semibold mt-0.5 whitespace-nowrap">120 ISign / yr</p>
                         </div>
@@ -459,9 +459,9 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                       <div className="text-[11px] leading-snug">
                         <div className="font-extrabold text-emerald-300">
                           {selectedPlan === 'monthly'
-                            ? 'ISA Sign™: 5 Documents / Month**'
+                            ? 'ISA Sign™: 20 Documents / Month**'
                             : selectedPlan === 'annual'
-                              ? 'ISA Sign™: 84 Documents / Year**'
+                              ? 'ISA Sign™: Unlimited Docs**'
                               : 'ISA Sign™: 120 Documents / Year Forever**'}
                         </div>
                         <div className="text-slate-300 text-[10.5px] mt-0.5">
