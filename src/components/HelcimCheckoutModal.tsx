@@ -279,7 +279,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                         </div>
                         <div className="mt-2 pt-1">
                           <div className="text-xs sm:text-sm font-extrabold text-cyan-300 whitespace-nowrap leading-tight">
-                            {livePrices[PLAY_PRODUCT_IDS.monthly] || '$3'}<span className="text-[9px] font-medium text-slate-400">/mo</span>
+                            {livePrices[PLAY_PRODUCT_IDS.monthly] || '$5'}<span className="text-[9px] font-medium text-slate-400">/mo</span>
                           </div>
                           <p className="text-[9px] sm:text-[10px] text-slate-400 font-semibold mt-0.5 whitespace-nowrap">20 ISign / mo</p>
                         </div>
@@ -304,7 +304,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                         </div>
                         <div className="mt-2 pt-1">
                           <div className="text-xs sm:text-sm font-extrabold text-emerald-300 whitespace-nowrap leading-tight">
-                            {livePrices[PLAY_PRODUCT_IDS.annual] || '$59'}<span className="text-[9px] font-medium text-emerald-400">/yr</span>
+                            {livePrices[PLAY_PRODUCT_IDS.annual] || '$50'}<span className="text-[9px] font-medium text-emerald-400">/yr</span>
                           </div>
                           <p className="text-[9px] sm:text-[10px] text-emerald-400 font-semibold mt-0.5 whitespace-nowrap">360 ISign / yr</p>
                         </div>
@@ -329,9 +329,9 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                         </div>
                         <div className="mt-2 pt-1">
                           <div className="text-xs sm:text-sm font-extrabold text-purple-300 whitespace-nowrap leading-tight">
-                            {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$99'}
+                            {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$149'}
                           </div>
-                          <p className="text-[9px] sm:text-[10px] text-purple-300 font-semibold mt-0.5 whitespace-nowrap">120 ISign / yr</p>
+                          <p className="text-[9px] sm:text-[10px] text-purple-300 font-semibold mt-0.5 whitespace-nowrap">180 ISign / yr</p>
                         </div>
                       </div>
                     </div>
@@ -465,7 +465,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                             ? 'ISA Sign™: 20 Documents / Month**'
                             : selectedPlan === 'annual'
                               ? 'ISA Sign™: 360 Documents / Year**'
-                              : 'ISA Sign™: 120 Docs / Year (10 yrs)** + PDF Editor for Life'}
+                              : 'ISA Sign™: 180 Docs / Year (10 yrs)** + PDF Editor for Life'}
                         </div>
                         <div className="text-slate-300 text-[10.5px] mt-0.5">
                           Tamper-Proof Sealed PDFs, auto-email invitations &amp; 2-page Legal Certificate (ESIGN, UETA, PIPEDA, eIDAS)

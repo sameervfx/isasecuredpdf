@@ -883,7 +883,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
                   {isNativeApp ? (
                     <div className={`text-3xl font-black ${cardTitleClass}`}>
-                      {livePrices[PLAY_PRODUCT_IDS.monthly] || '$3'} <span className={`text-xs ${cardDescClass} font-normal`}>/ month</span>
+                      {livePrices[PLAY_PRODUCT_IDS.monthly] || '$5'} <span className={`text-xs ${cardDescClass} font-normal`}>/ month</span>
                     </div>
                   ) : webBillingCycle === 'yearly' ? (
                     <>
@@ -974,7 +974,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
                   {isNativeApp ? (
                     <div className={`text-3xl font-black ${cardTitleClass}`}>
-                      {livePrices[PLAY_PRODUCT_IDS.annual] || '$59'} <span className={`text-xs ${cardDescClass} font-normal`}>/ year</span>
+                      {livePrices[PLAY_PRODUCT_IDS.annual] || '$50'} <span className={`text-xs ${cardDescClass} font-normal`}>/ year</span>
                     </div>
                   ) : webBillingCycle === 'yearly' ? (
                     <>
@@ -1059,12 +1059,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                   <div className="min-h-[108px] flex flex-col justify-end pb-4 mb-4 border-b border-slate-800">
                     <div className={`text-3xl font-black ${cardTitleClass}`}>
-                      {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$99'} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/&nbsp;one&#8209;time</span>
+                      {livePrices[PLAY_PRODUCT_IDS.lifetime] || '$149'} <span className={`text-xs ${cardDescClass} font-normal whitespace-nowrap`}>/&nbsp;one&#8209;time</span>
                     </div>
                   </div>
 
                   <ul className={`space-y-2.5 text-xs ${cardDescClass}`}>
-                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">ISA Sign™: 120 Documents / Year**</span></li>
+                    <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" /><span className="font-semibold text-emerald-300">ISA Sign™: 180 Documents / Year**</span></li>
                     <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span className="font-semibold text-slate-200">Full Offline PDF Editor &amp; OCR for Life</span></li>
                     <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>One-time payment, zero recurring fees</span></li>
                     <li className="flex items-start space-x-2"><CheckCircle2 className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" /><span>Windows &amp; Mac Offline Desktop Apps Included</span></li>
@@ -1139,7 +1139,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Footnote for Promotional Offer & Terms of Service** */}
           <p className="text-[11px] text-slate-400 text-center mt-5 font-normal max-w-3xl mx-auto leading-relaxed">
             {isNativeApp
-              ? '** Promotional Offer: Introductory discounted rates are valid for a limited time and subject to Terms of Service. Lifetime VIP includes the full Offline PDF Editor & OCR for life, plus 120 ISA Sign™ documents/year for up to 10 years. Pro Annual includes 360 ISA Sign™ documents/year and Pro Monthly includes 20 ISA Sign™ documents/month (individual use; non-automated).'
+              ? '** Promotional Offer: Introductory discounted rates are valid for a limited time and subject to Terms of Service. Lifetime VIP includes the full Offline PDF Editor & OCR for life, plus 180 ISA Sign™ documents/year for up to 10 years. Pro Annual includes 360 ISA Sign™ documents/year and Pro Monthly includes 20 ISA Sign™ documents/month (individual use; non-automated).'
               : '** Promotional Offer: Introductory web rates are valid for a limited time and subject to Terms of Service. Unlimited ISA Sign™ applies per individual user under standard fair-use (non-automated bulk API). Each paid Web plan includes access to 1 Offline App (Desktop or Mobile).'}
           </p>
 
