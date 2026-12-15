@@ -163,7 +163,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How is ISA Sign™ different from DocuSign and PandaDoc?',
-    a: `Traditional platforms upload your unencrypted contracts to their cloud servers and charge $15–$49/user/month for eSignatures alone. ISA Sign™ encrypts your document on-device, keeps the decryption key in the URL fragment so our relay cannot read your files, starts with a ${TRIAL_DAYS}-day free trial, and is included all-in-one with ISA Secured PDF Pro (Editor, Scanner, Redaction & eSign in one plan).`,
+    a: `Traditional platforms upload your unencrypted contracts to their cloud servers and charge $15–$49/user/month for eSignatures alone. ISA Sign™ encrypts your document on-device, keeps the decryption key in the URL fragment so our relay cannot read your files, lets you start free with zero credit card, and is included all-in-one with ISA Secured PDF Pro (Editor, Scanner, Offline OCR, Redaction & eSign in one plan).`,
   },
   {
     q: 'Does ISA Sign™ automatically email my client like DocuSign?',
@@ -720,7 +720,7 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
                   onClick={() => onOpenCheckout('annual')}
                   className="py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 font-bold text-xs sm:text-sm transition"
                 >
-                  {!isNativeMobile ? 'View Paid Plans ($9 / $99)' : 'View All-in-One Plans'}
+                  {!isNativeMobile ? 'View Paid Plans ($6 / $9 mo)' : 'View All-in-One Plans'}
                 </button>
               )}
             </div>
