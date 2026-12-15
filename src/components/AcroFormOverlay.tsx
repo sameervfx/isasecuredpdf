@@ -116,8 +116,14 @@ export const AcroFormOverlay: React.FC<AcroFormOverlayProps> = ({
           }
         };
 
-        // Base document font size is dynamic based on global toolbar textFontSize (default 10pt/14pt)
-        const baseDocFontSize = textFontSize * scaleY;
+        // Compute crisp, field-proportioned font size so AcroForm inputs never overflow
+        // or get hijacked by a large global textFontSize (e.g. after editing a 41pt watermark).
+        const maxSingleLinePt = Math.max(7.5, Math.min(14, pdfH * 0.68));
+        const defaultFieldPt = isMulti ? Math.min(11, Math.max(8, pdfH * 0.28)) : maxSingleLinePt;
+        const desiredPt = field.fontSize
+          ? Math.min(field.fontSize, isMulti ? 18 : maxSingleLinePt)
+          : Math.min(Math.max(8, textFontSize || 10), defaultFieldPt);
+        const baseDocFontSize = desiredPt * scaleY;
 
         const userCustomScale = customFontScales[field.name] || 1.0;
         const finalFontSize = baseDocFontSize * userCustomScale;
@@ -159,7 +165,7 @@ export const AcroFormOverlay: React.FC<AcroFormOverlayProps> = ({
                     lineHeight: '1.25',
                     padding: '0 2px',
                     resize: 'none',
-                    fontFamily: field.fontFamily || textFontFamily || "'Times New Roman', Times, serif",
+                    fontFamily: field.fontFamily || textFontFamily || "Helvetica, Arial, sans-serif",
                     maxWidth: `${boxW}px`,
                     maxHeight: `${boxH}px`,
                   }}
@@ -177,7 +183,7 @@ export const AcroFormOverlay: React.FC<AcroFormOverlayProps> = ({
                     color: fieldColor,
                     padding: '0 2px',
                     lineHeight: `${boxH}px`,
-                    fontFamily: field.fontFamily || textFontFamily || "'Times New Roman', Times, serif",
+                    fontFamily: field.fontFamily || textFontFamily || "Helvetica, Arial, sans-serif",
                     maxWidth: `${boxW}px`,
                     maxHeight: `${boxH}px`,
                   }}
