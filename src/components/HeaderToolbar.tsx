@@ -1773,11 +1773,12 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
                   <span className="text-[9px] font-bold uppercase px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-full border border-emerald-500/30 shrink-0 self-center">Offline</span>
                 </button>
 
-                {/* 1. Request E-Signature */}
+                {/* 1. Request E-Signature (Hidden in Enterprise Offline Air-Gapped Build) */}
+                {onOpenISASign && (
                 <button
                   onClick={() => {
                     setIsMoreToolsOpen(false);
-                    onOpenSignatureModal('draw');
+                    onOpenISASign('send');
                   }}
                   className="w-full flex items-center justify-between px-3 py-2 text-left rounded-xl text-slate-200 hover:bg-slate-800/80 transition group gap-2.5"
                 >
@@ -1788,8 +1789,9 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
                       <div className="text-[10px] text-slate-400 leading-tight truncate mt-0.5">Send contract for digital sign-off</div>
                     </div>
                   </div>
-                  <span className="text-[9px] font-bold uppercase px-2 py-0.5 bg-cyan-500/10 text-cyan-400 rounded-full border border-cyan-500/30 shrink-0 self-center">Upcoming</span>
+                  <span className="text-[9px] font-bold uppercase px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-full border border-emerald-500/30 shrink-0 self-center">ISA Sign</span>
                 </button>
+                )}
 
                 {/* 2. Split & Extract Pages */}
                 <button
