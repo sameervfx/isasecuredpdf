@@ -4,6 +4,7 @@ import { trackEvent } from '../utils/analytics';
 import { SUPPORTED_CURRENCIES, detectUserCurrency, detectUserCurrencyByIP, getLocalizedPricing, saveUserCurrency } from '../utils/currencyFormatter';
 import { isIOSPlatform, isNativeMobileApp, isAndroidPlatform } from '../utils/platform';
 import { handleNativePurchase, launchNativeGooglePlayBilling, restoreNativePurchases, PLAY_PRODUCT_IDS, subscribeToPriceUpdates, initPlayStore, PlanType } from '../utils/playBilling';
+import { EnterpriseDemoModal } from './EnterpriseDemoModal';
 
 interface HelcimCheckoutModalProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
   const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'annual' | 'lifetime'>(initialPlan);
   const [webCycle, setWebCycle] = useState<'monthly' | 'yearly'>('yearly');
   const [paymentTab, setPaymentTab] = useState<'helcim' | 'key'>(isElectronEnv ? 'key' : 'helcim');
+  const [isEnterpriseDemoOpen, setIsEnterpriseDemoOpen] = useState(false);
   
   const detectedCurr = detectUserCurrency();
   const initialPricing = SUPPORTED_CURRENCIES[detectedCurr] || SUPPORTED_CURRENCIES.USD;
@@ -426,12 +428,13 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                       <span className="text-slate-300">
                         <strong className="text-white">Enterprise Teams?</strong> Air-gapped Desktop &amp; volume seats.
                       </span>
-                      <a
-                        href="mailto:support@isasecuredpdf.com?subject=ISA%20Secured%20PDF%20Enterprise%20Inquiry"
+                      <button
+                        type="button"
+                        onClick={() => setIsEnterpriseDemoOpen(true)}
                         className="text-emerald-300 hover:text-emerald-200 font-extrabold whitespace-nowrap underline"
                       >
                         Let&apos;s Discuss →
-                      </a>
+                      </button>
                     </div>
                   </div>
                 )}
@@ -664,7 +667,11 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           </div>
                           <div className="flex items-center space-x-2">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                            <span>Unlimited Digital Signatures &amp; Stamps</span>
+                            <span>
+                              {selectedPlan === 'annual'
+                                ? 'Unlimited ISA Sign™ & Custom Stamps'
+                                : 'Offline OCR, Custom Stamps & Local Signing'}
+                            </span>
                           </div>
                           <div className="flex items-center space-x-2">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
@@ -859,6 +866,11 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
             </div>
           </div>
         )}
+        <EnterpriseDemoModal
+          isOpen={isEnterpriseDemoOpen}
+          onClose={() => setIsEnterpriseDemoOpen(false)}
+          source="Checkout Modal — Enterprise Let's Discuss"
+        />
       </div>
     </div>
   );
