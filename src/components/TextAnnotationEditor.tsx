@@ -787,10 +787,13 @@ export const TextAnnotationEditor: React.FC<TextAnnotationEditorProps> = ({
         );
         // While actively editing, generous buffer guarantees cursor never triggers horizontal textarea scroll (never hides start of sentence);
         // when deselected, tight buffer keeps box snug without covering adjacent PDF text.
+        const isWatermarkLike = Boolean(ann.rotation) || (ann.opacity !== undefined && ann.opacity < 0.95);
         const typingBuffer = isSelected ? Math.max(20, Math.round(renderedFontSize * 1.4)) : 4;
         const maxAvailScreenW = Math.max(80, (originalWidth - ann.x - 10) * scaleX);
-        const shouldWrap = lineCount > 1 || dynamicScreenW + typingBuffer > maxAvailScreenW;
-        const effectiveWidth = shouldWrap
+        const shouldWrap = isWatermarkLike
+          ? lineCount > 1
+          : (lineCount > 1 || dynamicScreenW + typingBuffer > maxAvailScreenW);
+        const effectiveWidth = shouldWrap && !isWatermarkLike
           ? Math.min(maxAvailScreenW, Math.max((ann.width || 0) * scaleX, dynamicScreenW + typingBuffer))
           : Math.max((ann.width || 0) * scaleX, dynamicScreenW + typingBuffer);
         const estimatedVisualLines =
@@ -864,15 +867,15 @@ export const TextAnnotationEditor: React.FC<TextAnnotationEditorProps> = ({
                 );
                 const maxAvailPdfW = Math.max(80, originalWidth - ann.x - 10);
                 const newLines = newText.split('\n');
-                const willWrap = newLines.length > 1 || measuredW + 10 > maxAvailPdfW;
+                const willWrap = isWatermarkLike
+                  ? newLines.length > 1
+                  : (newLines.length > 1 || measuredW + 10 > maxAvailPdfW);
+                const rawNextW = Math.max(
+                  ann.minCoverWidth || 0,
+                  newText ? measuredW + 10 : Math.max(80, ann.fontSize * 7)
+                );
                 const nextW = parseFloat(
-                  Math.min(
-                    maxAvailPdfW,
-                    Math.max(
-                      ann.minCoverWidth || 0,
-                      newText ? measuredW + 10 : Math.max(80, ann.fontSize * 7)
-                    )
-                  ).toFixed(2)
+                  (isWatermarkLike ? rawNextW : Math.min(maxAvailPdfW, rawNextW)).toFixed(2)
                 );
                 const approxLines =
                   newLines.length === 1 && willWrap
