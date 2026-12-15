@@ -867,7 +867,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </button>
             </div>
 
-            {/* 2. Founder ($9/mo or $6/mo billed $72/yr — Save 33% · 240 Docs/yr) */}
+            {/* 2. Founder ($9/mo or $6/mo billed $72/yr — Save 33% · 360 Docs/yr) */}
             <div className={`${cardBgClass} rounded-3xl p-5 sm:p-6 flex flex-col justify-between hover:border-cyan-500/60 transition h-full`}>
               <div>
                 <div className="min-h-[70px]">
@@ -912,7 +912,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div>
                     <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5">ISA Sign™ eSignatures</div>
                     <ul className={`space-y-1.5 ${cardDescClass}`}>
-                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? '20 ISA Sign™ Docs / Month**' : (webBillingCycle === 'yearly' ? '240 Documents / Year**' : '20 Documents / Month**')}</span></li>
+                      <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span className="font-semibold text-emerald-200">{isNativeApp ? '20 ISA Sign™ Docs / Month**' : (webBillingCycle === 'yearly' ? '360 Documents / Year**' : '20 Documents / Month**')}</span></li>
                       <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Multiple Recipients, CC &amp; Auto-Email</span></li>
                       <li className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" /><span>Tamper-Proof Seal &amp; 2-Page Legal Cert</span></li>
                     </ul>

@@ -391,7 +391,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                               ${webCycle === 'yearly' ? '72' : '9'}
                               <span className="text-[10px] font-semibold text-cyan-400 ml-1">USD/{webCycle === 'yearly' ? 'yr' : 'mo'}</span>
                             </div>
-                            <p className="text-[10px] text-emerald-300 font-semibold mt-1">{webCycle === 'yearly' ? '240 ISA Sign™ / yr + 1 App' : '20 ISA Sign™ / mo + 1 App'}</p>
+                            <p className="text-[10px] text-emerald-300 font-semibold mt-1">{webCycle === 'yearly' ? '360 ISA Sign™ / yr + 1 App' : '20 ISA Sign™ / mo + 1 App'}</p>
                           </div>
                         </div>
                       </div>
@@ -647,7 +647,7 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           <div className="text-[11px] leading-snug">
                             <div className="font-extrabold text-emerald-300">
                               {selectedPlan === 'monthly'
-                                ? (webCycle === 'yearly' ? 'ISA Sign™: 240 Documents / Year**' : 'ISA Sign™: 20 Documents / Month**')
+                                ? (webCycle === 'yearly' ? 'ISA Sign™: 360 Documents / Year**' : 'ISA Sign™: 20 Documents / Month**')
                                 : 'ISA Sign™: Unlimited Documents / User**'}
                             </div>
                             <div className="text-slate-300 text-[10.5px] mt-0.5">

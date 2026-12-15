@@ -67,7 +67,7 @@ function readTrialEnrollment(): TrialEnrollment | null {
 const COMPARISON_ROWS = [
   {
     feature: 'Starting Individual Plan',
-    isa: `Starter: 3 Free Docs · Founder $6/mo ($72/yr · 240 docs) · Growth Unlimited $9/mo ($108/yr) — Full PDF Pro + 1 Offline App Included`,
+    isa: `Starter: 3 Free Docs · Founder $6/mo ($72/yr · 360 docs) · Growth Unlimited $9/mo ($108/yr) — Full PDF Pro + 1 Offline App Included`,
     docusign: '$15/mo Personal (5/mo cap) · $45/mo Standard',
     pandadoc: '$19/mo Essentials · $49/mo Business',
     highlight: true,
@@ -666,7 +666,7 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
                 </div>
                 <p className="text-xs text-slate-300 mt-1">
                   {!isNativeMobile
-                    ? 'Upgrade anytime: Founder $6/mo ($72/yr · 240 docs + 1 App) · Growth Unlimited $9/mo ($108/yr · Unlimited/user + 1 App)'
+                    ? 'Upgrade anytime: Founder $6/mo ($72/yr · 360 docs + 1 App) · Growth Unlimited $9/mo ($108/yr · Unlimited/user + 1 App)'
                     : 'Choose Monthly or Yearly All-in-One plan · Cancel anytime before renewal'}
                 </p>
               </div>
@@ -690,7 +690,7 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
                   ]
                 : [
                     '3 Free ISA Sign™ documents on Web Starter ($0)',
-                    'Founder: $6/mo ($72/yr) for 240 docs/yr + 1 Offline App',
+                    'Founder: $6/mo ($72/yr) for 360 docs/yr + 1 Offline App',
                     'Growth Unlimited: $9/mo ($108/yr) Unlimited/user + 1 App',
                     'Tamper-Proof Seal + 2-Page Legal Certificate',
                     'ESIGN, UETA, PIPEDA & eIDAS compliant',
