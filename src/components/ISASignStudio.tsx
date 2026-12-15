@@ -22,12 +22,15 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Stamp,
   Trash2,
   Type,
   Upload,
   UserCheck,
   X,
   Ban,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
@@ -36,6 +39,13 @@ import SignaturePad from 'signature_pad';
 import appLogo from '../assets/app_logo.png';
 import { SignatureUploadAlphaBox } from './SignatureUploadAlphaBox';
 import { convertFileToPdfBytes } from '../utils/documentToPdf';
+import {
+  isNativeOrMobilePreview,
+  getMobileFreeSignRemaining,
+  getMobileFreeSignUsed,
+  incrementMobileFreeSignUsed,
+  MOBILE_FREE_SIGN_LIMIT,
+} from '../utils/mobileFreeSign';
 import { computeSha256Hex, verifySealedPdf, type VerifySealedPdfResult } from '../lib/crypto/isaPdfSealer';
 import {
   base64ToUint8,
@@ -99,6 +109,8 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [dismissedPostSendUpgrade, setDismissedPostSendUpgrade] = useState(false);
   const isProStudio = typeof window !== 'undefined' && localStorage.getItem('isa_pro_active') === 'true';
+  const isMobileApp = isNativeOrMobilePreview();
+  const [mobileFreeRemaining, setMobileFreeRemaining] = useState<number>(() => getMobileFreeSignRemaining());
 
   // Active document bytes (either from workspace or multi-format upload / template)
   const [activePdfBytes, setActivePdfBytes] = useState<Uint8Array | null>(workspacePdfBytes ?? null);
@@ -119,10 +131,17 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   const [senderPreSignEnabled, setSenderPreSignEnabled] = useState(Boolean(savedProfile?.signatureDataUrl));
   const [senderSignedUtc, setSenderSignedUtc] = useState('');
 
-  // Recipient
+  // Recipient(s)
   const [recipientName, setRecipientName] = useState('');
   const [recipientEmail, setRecipientEmail] = useState('');
   const [recipientRole, setRecipientRole] = useState('Client / Buyer');
+  const [additionalRecipients, setAdditionalRecipients] = useState<
+    Array<{ id: string; name: string; email: string; role: string }>
+  >([]);
+  const [sentRecipientLinks, setSentRecipientLinks] = useState<
+    Array<{ name: string; email: string; role: string; envelopeId: string; signingUrl: string }>
+  >([]);
+  const [copiedRecipientId, setCopiedRecipientId] = useState<string | null>(null);
   const [emailSubject, setEmailSubject] = useState('');
   const [emailMessage, setEmailMessage] = useState(
     'Please review and electronically sign this document using ISA Sign™ (100% Zero-Knowledge end-to-end encrypted).'
@@ -141,6 +160,9 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   const [fields, setFields] = useState<IsaSignField[]>([]);
   const [activeParty, setActiveParty] = useState<'sender' | 'recipient'>('sender');
   const [activeFieldTool, setActiveFieldTool] = useState<IsaSignField['type']>('signature');
+  const [selectedStampText, setSelectedStampText] = useState<string>('APPROVED');
+  const [docZoom, setDocZoom] = useState<number>(1);
+  const pinchRef = useRef<{ startDist: number; startZoom: number } | null>(null);
   const [previewPage, setPreviewPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -173,6 +195,8 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   const [envelopes, setEnvelopes] = useState<IsaSignEnvelopeSummary[]>(() => listSavedEnvelopes());
   const [templates, setTemplates] = useState<IsaSignTemplate[]>(() => listSavedTemplates());
   const [templateSavedNotice, setTemplateSavedNotice] = useState('');
+  const [autoDetectNotice, setAutoDetectNotice] = useState('');
+  const [isAutoDetecting, setIsAutoDetecting] = useState(false);
   const [profileSavedNotice, setProfileSavedNotice] = useState('');
 
   useEffect(() => {
@@ -294,7 +318,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
 
   // Drag-to-move & corner-resize mouse handlers for placed fields
   useEffect(() => {
-    const onMove = (e: MouseEvent) => {
+    const onMove = (e: PointerEvent) => {
       const drag = dragInfoRef.current;
       const wrap = previewWrapRef.current;
       if (!drag || !wrap) return;
@@ -321,11 +345,13 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
     const onUp = () => {
       dragInfoRef.current = null;
     };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
   }, []);
 
@@ -398,6 +424,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
       name: { w: 0.24, h: 0.042 },
       text: { w: 0.25, h: 0.045 },
       checkbox: { w: 0.045, h: 0.036 },
+      stamp: { w: 0.24, h: 0.055 },
     };
     const { w: wPct, h: hPct } = dims[activeFieldTool];
     const xPct = Math.min(Math.max(0.02, clickX - wPct / 2), 1 - wPct - 0.02);
@@ -412,10 +439,101 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
       wPct,
       hPct,
       required: true,
+      ...(activeFieldTool === 'stamp' ? { label: selectedStampText, value: selectedStampText } : {}),
     };
 
     if (activeParty === 'sender') setSenderFields((prev) => [...prev, newField]);
     else setFields((prev) => [...prev, newField]);
+  };
+
+  /**
+   * 100% On-Device Smart Field Detection: scans PDF text coordinates locally using pdfjs-dist
+   * to detect Signature, Initials, Date, and Print Name lines and drops resizable fields automatically.
+   */
+  const handleAutoDetectFields = async () => {
+    if (!activePdfBytes || isAutoDetecting) return;
+    setIsAutoDetecting(true);
+    setAutoDetectNotice('');
+    try {
+      const loadingTask = pdfjsLib.getDocument({ data: activePdfBytes.slice() });
+      const pdf = await loadingTask.promise;
+      const page = await pdf.getPage(previewPage);
+      const viewport = page.getViewport({ scale: 1.0 });
+      const textContent = await page.getTextContent();
+
+      const detected: IsaSignField[] = [];
+      const isNearExisting = (xPct: number, yPct: number) =>
+        detected.some((f) => Math.abs(f.xPct - xPct) < 0.14 && Math.abs(f.yPct - yPct) < 0.045);
+
+      const items = (textContent.items || []) as Array<{
+        str?: string;
+        transform?: number[];
+        width?: number;
+        height?: number;
+      }>;
+
+      for (const item of items) {
+        const raw = (item.str || '').trim();
+        if (!raw || !item.transform) continue;
+        const lower = raw.toLowerCase();
+
+        let matchedType: IsaSignField['type'] | null = null;
+        if (/\b(signature|sign here|signed by|authorized sign|buyer sign|seller sign|client sign)\b/.test(lower) || /^x_{3,}/.test(lower)) {
+          matchedType = 'signature';
+        } else if (/\b(initials?|initial here)\b/.test(lower)) {
+          matchedType = 'initials';
+        } else if (/\b(date signed|dated|date\s*:)\b/.test(lower) || lower === 'date') {
+          matchedType = 'date';
+        } else if (/\b(print name|full name|printed name|name\s*:)\b/.test(lower)) {
+          matchedType = 'name';
+        }
+
+        if (!matchedType) continue;
+
+        const tx = item.transform[4];
+        const ty = item.transform[5];
+        const itemW = item.width || 60;
+        const dims: Record<'signature' | 'initials' | 'date' | 'name', { w: number; h: number }> = {
+          signature: { w: 0.28, h: 0.075 },
+          initials: { w: 0.125, h: 0.046 },
+          date: { w: 0.19, h: 0.04 },
+          name: { w: 0.24, h: 0.04 },
+        };
+        const { w: wPct, h: hPct } = dims[matchedType];
+
+        const rawXPct = (tx + itemW + 8) / viewport.width;
+        const rawYPct = 1 - ty / viewport.height - hPct * 0.72;
+        const xPct = rawXPct + wPct < 0.96 ? Math.max(0.02, rawXPct) : Math.max(0.02, tx / viewport.width);
+        const yPct = Math.min(Math.max(0.02, rawYPct), 1 - hPct - 0.02);
+
+        if (isNearExisting(xPct, yPct)) continue;
+
+        detected.push({
+          id: `auto-${activeParty}-${matchedType}-${Date.now()}-${detected.length}`,
+          type: matchedType,
+          pageNumber: previewPage,
+          xPct,
+          yPct,
+          wPct,
+          hPct,
+          required: true,
+        });
+      }
+
+      if (detected.length > 0) {
+        if (activeParty === 'sender') setSenderFields((prev) => [...prev, ...detected]);
+        else setFields((prev) => [...prev, ...detected]);
+        setAutoDetectNotice(`Auto-detected ${detected.length} field${detected.length === 1 ? '' : 's'} — drag or resize anytime.`);
+      } else {
+        setAutoDetectNotice('No text labels found on this page — tap anywhere to place fields manually.');
+      }
+      setTimeout(() => setAutoDetectNotice(''), 4500);
+    } catch {
+      setAutoDetectNotice('Could not scan this page — tap anywhere to place fields manually.');
+      setTimeout(() => setAutoDetectNotice(''), 3500);
+    } finally {
+      setIsAutoDetecting(false);
+    }
   };
 
   const handleSaveAsTemplate = async () => {
@@ -444,6 +562,20 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
     }
     if (!recipientName.trim() || !recipientEmail.trim()) {
       setPublishError('Please enter Recipient Name and Recipient Email.');
+      return;
+    }
+    for (let i = 0; i < additionalRecipients.length; i++) {
+      const extra = additionalRecipients[i];
+      if (!extra.name.trim() || !extra.email.trim()) {
+        setPublishError(`Please enter Name and Email for Recipient #${i + 2} (or remove the row).`);
+        return;
+      }
+    }
+    if (isMobileApp && !isProStudio && getMobileFreeSignUsed() >= MOBILE_FREE_SIGN_LIMIT) {
+      setPublishError(
+        `You have used all ${MOBILE_FREE_SIGN_LIMIT} free ISA Sign™ sends. Upgrade to Pro to send more documents.`
+      );
+      onOpenUpgrade?.();
       return;
     }
 
@@ -507,6 +639,33 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
             p.drawText(senderName.trim() || 'Authorized Signer', { x: fx + 4, y: fy + fh * 0.3, size: 9.5, font: helvetica, color: rgb(0.06, 0.11, 0.22) });
           } else if (sf.type === 'date') {
             p.drawText(todayStr, { x: fx + 4, y: fy + fh * 0.3, size: 9.5, font: helvetica, color: rgb(0.06, 0.11, 0.22) });
+          } else if (sf.type === 'stamp') {
+            const stampLabel = (sf.value || sf.label || 'APPROVED').trim().toUpperCase();
+            const stampColor =
+              stampLabel === 'CONFIDENTIAL' || stampLabel === 'URGENT'
+                ? rgb(0.75, 0.12, 0.18)
+                : stampLabel === 'PAID' || stampLabel === 'APPROVED' || stampLabel === 'VERIFIED'
+                ? rgb(0.05, 0.48, 0.32)
+                : rgb(0.12, 0.28, 0.62);
+            p.drawRectangle({
+              x: fx,
+              y: fy,
+              width: fw,
+              height: fh,
+              borderColor: stampColor,
+              borderWidth: 1.8,
+              color: rgb(1, 1, 1),
+              opacity: 0.92,
+            });
+            const fontSize = Math.max(8, Math.min(14, fh * 0.48));
+            const textWidth = helvetica.widthOfTextAtSize(stampLabel, fontSize);
+            p.drawText(stampLabel, {
+              x: fx + Math.max(4, (fw - textWidth) / 2),
+              y: fy + (fh - fontSize) / 2 + 1.5,
+              size: fontSize,
+              font: helvetica,
+              color: stampColor,
+            });
           }
         }
 
@@ -544,65 +703,115 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
         signatureDataUrl: senderSigDataUrl,
       });
 
-      const { blob, keyBase64Url } = await encryptEnvelopePayload({
-        manifest: {
-          envelopeId,
-          documentTitle: docTitle.trim() || 'Agreement.pdf',
-          preSignSha256: sha,
-          senderName: senderName.trim() || 'ISA Sign Sender',
-          senderEmail: senderEmail.trim(),
-          senderCompany: senderCompany.trim() || undefined,
-          senderIp: resolvedSenderIp,
-          recipientName: recipientName.trim(),
-          recipientEmail: recipientEmail.trim(),
-          recipientRole: recipientRole.trim() || 'Client / Buyer',
-          emailSubject: emailSubject.trim() || `Please Sign: ${docTitle}`,
-          emailMessage: emailMessage.trim(),
-          createdUtc,
-          fields,
-          senderAudit,
+      const allRecipients = [
+        {
+          name: recipientName.trim(),
+          email: recipientEmail.trim(),
+          role: recipientRole.trim() || 'Client / Buyer',
         },
-        pdfBase64: uint8ToBase64(workingPdfBytes),
-      });
+        ...additionalRecipients
+          .filter((r) => r.name.trim() && r.email.trim())
+          .map((r) => ({
+            name: r.name.trim(),
+            email: r.email.trim(),
+            role: r.role.trim() || 'Co-Signer',
+          })),
+      ];
 
-      await publishEncryptedEnvelope(blob);
-      const url = buildSigningUrl(envelopeId, keyBase64Url);
+      const pdfBase64Str = uint8ToBase64(workingPdfBytes);
+      const createdLinks: Array<{ name: string; email: string; role: string; envelopeId: string; signingUrl: string }> = [];
+      let primaryEnvelopeId = envelopeId;
+      let primaryKey = '';
+      let primaryUrl = '';
+      let latestEnvs = envelopes;
 
-      const newSummary: IsaSignEnvelopeSummary = {
-        envelopeId,
-        documentTitle: docTitle.trim() || 'Agreement.pdf',
-        recipientName: recipientName.trim(),
-        recipientEmail: recipientEmail.trim(),
-        recipientRole: recipientRole.trim() || 'Client / Buyer',
-        senderName: senderName.trim() || 'ISA Sign Sender',
-        createdUtc,
-        signingUrl: url,
-        keyBase64Url,
-        status: 'waiting',
-      };
-      upsertSavedEnvelope(newSummary);
-      const nextEnvs = await idbUpsertEnvelope(newSummary);
-      setEnvelopes(nextEnvs);
+      for (let idx = 0; idx < allRecipients.length; idx++) {
+        const rec = allRecipients[idx];
+        const recEnvelopeId = idx === 0 ? envelopeId : generateEnvelopeUuid();
 
-      setGeneratedEnvelopeId(envelopeId);
-      setGeneratedKey(keyBase64Url);
+        const { blob, keyBase64Url } = await encryptEnvelopePayload({
+          manifest: {
+            envelopeId: recEnvelopeId,
+            documentTitle: docTitle.trim() || 'Agreement.pdf',
+            preSignSha256: sha,
+            senderName: senderName.trim() || 'ISA Sign Sender',
+            senderEmail: senderEmail.trim(),
+            senderCompany: senderCompany.trim() || undefined,
+            senderIp: resolvedSenderIp,
+            recipientName: rec.name,
+            recipientEmail: rec.email,
+            recipientRole: rec.role,
+            emailSubject: emailSubject.trim() || `Please Sign: ${docTitle}`,
+            emailMessage: emailMessage.trim(),
+            createdUtc,
+            fields,
+            senderAudit,
+          },
+          pdfBase64: pdfBase64Str,
+        });
+
+        await publishEncryptedEnvelope(blob);
+        const url = buildSigningUrl(recEnvelopeId, keyBase64Url);
+
+        if (idx === 0) {
+          primaryEnvelopeId = recEnvelopeId;
+          primaryKey = keyBase64Url;
+          primaryUrl = url;
+        }
+
+        createdLinks.push({
+          name: rec.name,
+          email: rec.email,
+          role: rec.role,
+          envelopeId: recEnvelopeId,
+          signingUrl: url,
+        });
+
+        const newSummary: IsaSignEnvelopeSummary = {
+          envelopeId: recEnvelopeId,
+          documentTitle: docTitle.trim() || 'Agreement.pdf',
+          recipientName: rec.name,
+          recipientEmail: rec.email,
+          recipientRole: rec.role,
+          senderName: senderName.trim() || 'ISA Sign Sender',
+          createdUtc,
+          signingUrl: url,
+          keyBase64Url,
+          status: 'waiting',
+        };
+        upsertSavedEnvelope(newSummary);
+        latestEnvs = await idbUpsertEnvelope(newSummary);
+      }
+
+      setEnvelopes(latestEnvs);
+      setSentRecipientLinks(createdLinks);
+      setGeneratedEnvelopeId(primaryEnvelopeId);
+      setGeneratedKey(primaryKey);
       setCompletedDoc(null);
-      setGeneratedUrl(url);
+      setGeneratedUrl(primaryUrl);
+      if (isMobileApp && !isProStudio) {
+        incrementMobileFreeSignUsed();
+        setMobileFreeRemaining(getMobileFreeSignRemaining());
+      }
       setStep(3);
 
-      // Automatically dispatch signing invitation email in the background
-      void dispatchSigningEmail({
-        to: recipientEmail.trim(),
-        recipientName: recipientName.trim(),
-        senderName: senderName.trim() || 'ISA Sign Sender',
-        senderEmail: senderEmail.trim(),
-        senderCompany: senderCompany.trim() || undefined,
-        docTitle: docTitle.trim() || 'Agreement.pdf',
-        signingUrl: url,
-        envelopeId,
-        subject: emailSubject.trim() || `Signature Requested: ${docTitle.trim() || 'Agreement'}`,
-        message: emailMessage.trim(),
-      });
+      // Automatically dispatch signing invitation emails to every recipient in the background
+      void (async () => {
+        for (const recLink of createdLinks) {
+          await dispatchSigningEmail({
+            to: recLink.email,
+            recipientName: recLink.name,
+            senderName: senderName.trim() || 'ISA Sign Sender',
+            senderEmail: senderEmail.trim(),
+            senderCompany: senderCompany.trim() || undefined,
+            docTitle: docTitle.trim() || 'Agreement.pdf',
+            signingUrl: recLink.signingUrl,
+            envelopeId: recLink.envelopeId,
+            subject: emailSubject.trim() || `Signature Requested: ${docTitle.trim() || 'Agreement'}`,
+            message: emailMessage.trim(),
+          });
+        }
+      })();
     } catch (err) {
       setPublishError(err instanceof Error ? err.message : 'Failed to create Zero-Knowledge envelope.');
     } finally {
@@ -652,59 +861,89 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
 
   return (
     <div className="min-h-screen w-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Top Bar */}
+      {/* Top Bar (Ultra-compact on mobile so workspace starts immediately) */}
       <header
-        style={{ paddingTop: 'max(env(safe-area-inset-top, 12px), 12px)' }}
-        className="bg-slate-900/95 border-b border-slate-800 px-4 sm:px-6 pb-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30"
+        style={{ paddingTop: 'max(env(safe-area-inset-top, 10px), 10px)' }}
+        className="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-6 pb-2 sm:pb-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 sticky top-0 z-30 backdrop-blur-md"
       >
-        <div className="flex items-center space-x-3">
-          <img src={appLogo} alt="ISA Secured PDF" className="w-9 h-9 rounded-xl border border-cyan-500/30 shadow" />
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="text-base sm:text-lg font-extrabold text-white tracking-tight">ISA Sign™</span>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowSealInfo((v) => !v)}
-                  className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 flex items-center space-x-1 transition"
-                  title="Learn how Tamper-Proof Sealed protection works"
-                >
-                  <ShieldCheck className="w-3 h-3" />
-                  <span>Tamper-Proof Sealed</span>
-                  <span className="ml-0.5 inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-400/20 text-[9px]">?</span>
-                </button>
-                {showSealInfo && (
-                  <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 p-3.5 rounded-xl bg-slate-900 border border-emerald-500/40 shadow-2xl z-50 text-left">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-extrabold text-emerald-300">What is Tamper-Proof Sealed?</span>
-                      <button
-                        type="button"
-                        onClick={() => setShowSealInfo(false)}
-                        className="text-slate-400 hover:text-white"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              onClick={onBack}
+              aria-label="Back to ISA Secured PDF"
+              className="lg:hidden p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <img src={appLogo} alt="ISA Secured PDF" className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl border border-cyan-500/30 shadow shrink-0" />
+            <div className="min-w-0">
+              <div className="flex items-center space-x-1.5 sm:space-x-2">
+                <span className="text-sm sm:text-lg font-extrabold text-white tracking-tight">ISA Sign™</span>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowSealInfo((v) => !v)}
+                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 flex items-center space-x-1 transition"
+                    title="Learn how Tamper-Proof Sealed protection works"
+                  >
+                    <ShieldCheck className="w-3 h-3" />
+                    <span className="hidden sm:inline">Tamper-Proof Sealed</span>
+                    <span className="sm:hidden">Sealed</span>
+                  </button>
+                  {showSealInfo && (
+                    <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 p-3.5 rounded-xl bg-slate-900 border border-emerald-500/40 shadow-2xl z-50 text-left">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs font-extrabold text-emerald-300">What is Tamper-Proof Sealed?</span>
+                        <button
+                          type="button"
+                          onClick={() => setShowSealInfo(false)}
+                          className="text-slate-400 hover:text-white"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-300">
+                        Every completed PDF is cryptographically locked on your device before download. If a single letter, date, or pixel is altered after signing, Adobe Acrobat and ISA Verify immediately flag the document as tampered.
+                      </p>
                     </div>
-                    <p className="text-[11px] leading-relaxed text-slate-300">
-                      Every completed PDF is cryptographically locked on your device before download. If a single letter, date, or pixel is altered after signing, Adobe Acrobat and ISA Verify immediately flag the document as tampered.
-                    </p>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
+              <p className="text-[11px] text-slate-400 hidden sm:block">
+                Client-Side eSignature Studio · Multi-Format Upload · Tamper-Proof Sealed
+              </p>
             </div>
-            <p className="text-[11px] text-slate-400 hidden sm:block">
-              Client-Side eSignature Studio · Multi-Format Upload · Tamper-Proof Sealed
-            </p>
+          </div>
+
+          {/* Mobile Right Quick Pill */}
+          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+            {isMobileApp && !isProStudio && (
+              <button
+                type="button"
+                onClick={() => onOpenUpgrade?.()}
+                className={`px-2 py-1 rounded-lg border text-[10px] font-extrabold whitespace-nowrap transition ${
+                  mobileFreeRemaining > 0
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                }`}
+              >
+                {mobileFreeRemaining > 0 ? `${mobileFreeRemaining} Free` : 'Upgrade'}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* DocuSign-Style Top Navigation */}
-        <nav className="flex items-center space-x-1 bg-slate-950/80 border border-slate-800 rounded-xl p-1 overflow-x-auto">
+        {/* Navigation Strip (hidden on mobile during Step 2 so the PDF canvas owns the screen) */}
+        <nav
+          className={`${
+            navTab === 'home' && step === 2 ? 'hidden lg:flex' : 'flex'
+          } items-center space-x-1 bg-slate-950/80 border border-slate-800 rounded-xl p-1 overflow-x-auto`}
+        >
           {[
-            { id: 'home', label: 'Home & Send', icon: Home },
+            { id: 'home', label: 'Send', icon: Home },
             { id: 'manage', label: `Manage (${envelopes.length})`, icon: FolderKanban },
             { id: 'templates', label: `Templates (${templates.length})`, icon: LayoutTemplate },
-            { id: 'verify', label: 'Verify Seal', icon: ShieldCheck },
+            { id: 'verify', label: 'Verify', icon: ShieldCheck },
             { id: 'profile', label: 'Profile', icon: UserCheck },
           ].map((item) => {
             const Icon = item.icon;
@@ -713,7 +952,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
               <button
                 key={item.id}
                 onClick={() => setNavTab(item.id as ISASignStudioTab)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 whitespace-nowrap transition ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center space-x-1 whitespace-nowrap transition ${
                   active ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -724,94 +963,49 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
           })}
         </nav>
 
-        <button
-          onClick={onBack}
-          className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center space-x-1.5"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to ISA Secured PDF</span>
-        </button>
-      </header>
-
-      {/* Compliance & Legal Standards Bar */}
-      <div className="bg-slate-900/60 border-b border-slate-800/80 px-4 sm:px-6 py-2">
-        <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-bold text-emerald-400 uppercase tracking-wider text-[10px]">
-              Legally Compliant Standards:
-            </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
-              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> ESIGN Act (US)
-            </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
-              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> UETA
-            </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
-              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> PIPEDA (Canada)
-            </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
-              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> eIDAS Standard (EU)
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-[11px] text-cyan-300 font-semibold">
-            <Lock className="w-3 h-3" />
-            <span>GDPR Privacy-by-Design · Zero Plaintext Server Storage</span>
-          </div>
+        {/* Desktop Right Actions */}
+        <div className="hidden lg:flex items-center gap-2">
+          {isMobileApp && !isProStudio && (
+            <button
+              type="button"
+              onClick={() => onOpenUpgrade?.()}
+              className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold whitespace-nowrap transition ${
+                mobileFreeRemaining > 0
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
+                  : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+              }`}
+            >
+              {mobileFreeRemaining > 0
+                ? `${mobileFreeRemaining} Free ${mobileFreeRemaining === 1 ? 'Send' : 'Sends'} Left`
+                : 'Upgrade for More Sends'}
+            </button>
+          )}
+          <button
+            onClick={onBack}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center space-x-1.5"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to ISA Secured PDF</span>
+          </button>
         </div>
-      </div>
+      </header>
 
       {/* Main Content */}
       <main
-        className={`flex-1 w-full mx-auto p-4 sm:p-5 space-y-5 ${
-          navTab === 'home' && step === 2 ? 'max-w-[1560px]' : 'max-w-6xl'
+        className={`flex-1 w-full mx-auto ${
+          navTab === 'home' && step === 2
+            ? 'p-2 sm:p-4 lg:p-5 max-w-[1560px] pb-28 lg:pb-6 space-y-2.5 lg:space-y-4'
+            : 'p-3 sm:p-5 max-w-6xl space-y-4'
         }`}
       >
         {navTab === 'home' && (
           <>
-            {/* Quick Summary Cards (hidden in Step 2 so the full PDF page has maximum vertical space) */}
-            {step !== 2 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-semibold text-slate-400">Waiting for Others</div>
-                  <div className="text-2xl font-extrabold text-amber-300 mt-0.5">{waitingCount}</div>
-                </div>
-                <button
-                  onClick={() => setNavTab('manage')}
-                  className="text-xs font-bold text-cyan-400 hover:text-cyan-300"
-                >
-                  View →
-                </button>
-              </div>
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-semibold text-slate-400">Completed &amp; Sealed</div>
-                  <div className="text-2xl font-extrabold text-emerald-400 mt-0.5">{completedCount}</div>
-                </div>
-                <button
-                  onClick={() => setNavTab('manage')}
-                  className="text-xs font-bold text-cyan-400 hover:text-cyan-300"
-                >
-                  Download →
-                </button>
-              </div>
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-semibold text-slate-400">Saved Templates</div>
-                  <div className="text-2xl font-extrabold text-indigo-300 mt-0.5">{templates.length}</div>
-                </div>
-                <button
-                  onClick={() => setNavTab('templates')}
-                  className="text-xs font-bold text-cyan-400 hover:text-cyan-300"
-                >
-                  Use →
-                </button>
-              </div>
-            </div>
-            )}
-
-            {/* Stepper */}
-            <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl px-5 py-3 text-xs sm:text-sm">
+            {/* Compact Stepper (hidden on mobile in Step 2 for max canvas space) */}
+            <div
+              className={`${
+                step === 2 ? 'hidden lg:flex' : 'flex'
+              } items-center justify-between bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl px-3 sm:px-5 py-2.5 text-[11px] sm:text-sm gap-2`}
+            >
               {[
                 { num: 1, label: '1. Upload Document & Recipients' },
                 { num: 2, label: '2. Place & Drag Fields' },
@@ -943,6 +1137,90 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                     />
                   </div>
 
+                  {/* Additional Recipients (+ Add Recipient) */}
+                  <div className="sm:col-span-2 space-y-2.5">
+                    {additionalRecipients.map((extra, idx) => (
+                      <div
+                        key={extra.id}
+                        className="rounded-xl bg-slate-950/70 border border-slate-700/80 p-3 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">
+                            Recipient #{idx + 2}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAdditionalRecipients((prev) => prev.filter((r) => r.id !== extra.id))
+                            }
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-400 hover:text-rose-300"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <input
+                            type="text"
+                            value={extra.name}
+                            onChange={(e) =>
+                              setAdditionalRecipients((prev) =>
+                                prev.map((r) => (r.id === extra.id ? { ...r, name: e.target.value } : r))
+                              )
+                            }
+                            placeholder="Full Name *"
+                            className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+                          />
+                          <input
+                            type="email"
+                            value={extra.email}
+                            onChange={(e) =>
+                              setAdditionalRecipients((prev) =>
+                                prev.map((r) => (r.id === extra.id ? { ...r, email: e.target.value } : r))
+                              )
+                            }
+                            placeholder="Email Address *"
+                            className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            value={extra.role}
+                            onChange={(e) =>
+                              setAdditionalRecipients((prev) =>
+                                prev.map((r) => (r.id === extra.id ? { ...r, role: e.target.value } : r))
+                              )
+                            }
+                            placeholder="Role (e.g. Co-Signer)"
+                            className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+                          />
+                        </div>
+                      </div>
+                    ))}
+
+                    {additionalRecipients.length < 9 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAdditionalRecipients((prev) => [
+                            ...prev,
+                            {
+                              id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                              name: '',
+                              email: '',
+                              role: `Co-Signer #${prev.length + 2}`,
+                            },
+                          ])
+                        }
+                        className="w-full py-2.5 px-3 rounded-xl border border-dashed border-cyan-500/45 bg-cyan-950/20 hover:bg-cyan-950/40 text-cyan-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
+                      >
+                        <UserCheck className="w-4 h-4" />
+                        <span>
+                          + Add Another Recipient ({additionalRecipients.length + 1} / 10)
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
                   {/* Party 1 Pre-Sign */}
                   <div className="sm:col-span-2 bg-indigo-950/30 border border-indigo-500/30 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -990,9 +1268,25 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                   <button
                     disabled={!activePdfBytes || isConvertingFile}
                     onClick={() => {
+                      if (isMobileApp && !isProStudio && getMobileFreeSignUsed() >= MOBILE_FREE_SIGN_LIMIT) {
+                        setPublishError(
+                          `You have completed both free ISA Sign™ sends. Upgrade to Pro to send more documents.`
+                        );
+                        onOpenUpgrade?.();
+                        return;
+                      }
                       if (!recipientName.trim() || !recipientEmail.trim()) {
                         setPublishError('Please enter Recipient Name and Recipient Email.');
                         return;
+                      }
+                      for (let i = 0; i < additionalRecipients.length; i++) {
+                        const extra = additionalRecipients[i];
+                        if (!extra.name.trim() || !extra.email.trim()) {
+                          setPublishError(
+                            `Please enter Name and Email for Recipient #${i + 2} (or remove the row).`
+                          );
+                          return;
+                        }
                       }
                       setPublishError('');
                       setStep(2);
@@ -1006,9 +1300,9 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
             )}
 
             {step === 2 && (
-              <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-5 items-start">
-                {/* Left Sidebar: All Field Tools, Party Selector, Page Controls & Actions */}
-                <aside className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 lg:sticky lg:top-20">
+              <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-3 lg:gap-5 items-start">
+                {/* Desktop Left Sidebar (Hidden on mobile — replaced by instant top mini-bar + sticky bottom dock!) */}
+                <aside className="hidden lg:block bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 lg:sticky lg:top-20">
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
                       1. Active Signer
@@ -1049,6 +1343,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                         { id: 'name', label: 'Name', icon: Type, cls: 'bg-emerald-500/20 border-emerald-400 text-emerald-300' },
                         { id: 'text', label: 'Text Box', icon: Type, cls: 'bg-sky-500/20 border-sky-400 text-sky-300' },
                         { id: 'checkbox', label: 'Checkbox', icon: CheckSquare, cls: 'bg-pink-500/20 border-pink-400 text-pink-300' },
+                        { id: 'stamp', label: 'Stamp', icon: Stamp, cls: 'bg-rose-500/20 border-rose-400 text-rose-300' },
                       ].map((tool) => {
                         const Icon = tool.icon;
                         return (
@@ -1067,6 +1362,30 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                         );
                       })}
                     </div>
+
+                    {activeFieldTool === 'stamp' && (
+                      <div className="mt-2.5 p-2.5 rounded-xl bg-slate-950/80 border border-rose-500/30 space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                          Choose Stamp Label
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {['APPROVED', 'CONFIDENTIAL', 'VERIFIED', 'PAID', 'RECEIVED', 'FINAL'].map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => setSelectedStampText(st)}
+                              className={`px-2 py-1 rounded-md text-[10px] font-extrabold border transition ${
+                                selectedStampText === st
+                                  ? 'bg-rose-500 text-white border-rose-400'
+                                  : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                              }`}
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="pt-2 border-t border-slate-800 space-y-2.5">
@@ -1104,6 +1423,15 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
 
                     <div className="grid grid-cols-2 gap-2">
                       <button
+                        type="button"
+                        disabled={isAutoDetecting}
+                        onClick={handleAutoDetectFields}
+                        className="col-span-2 px-2.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-xs font-extrabold text-cyan-300 flex items-center justify-center space-x-1.5 transition disabled:opacity-50"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>{isAutoDetecting ? 'Scanning Page...' : 'Auto-Detect Fields'}</span>
+                      </button>
+                      <button
                         onClick={() => {
                           setSenderFields([]);
                           setFields([]);
@@ -1121,6 +1449,10 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                       </button>
                     </div>
 
+                    {autoDetectNotice && (
+                      <p className="text-[11px] text-cyan-300 font-semibold">{autoDetectNotice}</p>
+                    )}
+
                     {templateSavedNotice && (
                       <p className="text-[11px] text-emerald-400 font-bold">{templateSavedNotice}</p>
                     )}
@@ -1131,14 +1463,44 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                   <div className="pt-2 border-t border-slate-800 space-y-2">
                     <button
                       disabled={isPublishing || fields.length === 0}
-                      onClick={handleCreateEnvelope}
-                      className="w-full px-4 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm shadow-lg disabled:opacity-40 flex items-center justify-center space-x-2 transition"
+                      onClick={() => {
+                        if (isMobileApp && !isProStudio && mobileFreeRemaining === 0) {
+                          onOpenUpgrade?.();
+                          return;
+                        }
+                        void handleCreateEnvelope();
+                      }}
+                      className={`w-full px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm shadow-lg disabled:opacity-40 flex items-center justify-center space-x-2 transition ${
+                        isMobileApp && !isProStudio && mobileFreeRemaining === 0
+                          ? 'bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950'
+                          : 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white'
+                      }`}
                     >
-                      <Send className="w-4 h-4 shrink-0" />
-                      <span>{isPublishing ? 'Sealing & Sending...' : 'Seal & Send Email'}</span>
+                      {isMobileApp && !isProStudio && mobileFreeRemaining === 0 ? (
+                        <>
+                          <Lock className="w-4 h-4 shrink-0" />
+                          <span>Unlock Pro to Send</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4 shrink-0" />
+                          <span>
+                            {isPublishing
+                              ? 'Sealing & Sending...'
+                              : additionalRecipients.length > 0
+                              ? `Seal & Send to ${additionalRecipients.length + 1} Recipients`
+                              : 'Seal & Send Email'}
+                          </span>
+                        </>
+                      )}
                     </button>
                     <p className="text-[10px] text-slate-400 text-center leading-snug">
-                      Tamper-Proof Sealed locally &amp; emailed to <span className="text-cyan-300 font-semibold">{recipientEmail}</span>
+                      Tamper-Proof Sealed locally &amp; emailed to{' '}
+                      <span className="text-cyan-300 font-semibold">
+                        {additionalRecipients.length > 0
+                          ? `${additionalRecipients.length + 1} recipients`
+                          : recipientEmail}
+                      </span>
                     </p>
                     <button
                       onClick={() => setStep(1)}
@@ -1149,31 +1511,178 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                   </div>
                 </aside>
 
-                {/* Right Panel: Full Proper Unobstructed Document Page View */}
-                <section className="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
+                {/* Right Panel: Full Proper Unobstructed Document Page View + Mobile Controls */}
+                <section className="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 sm:p-4 space-y-2.5 min-w-0">
+                  {/* Mobile Compact Control Bar (Party + Zoom + Page + Back — Zero scrolling!) */}
+                  <div className="flex lg:hidden flex-wrap items-center justify-between gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl p-1.5">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setStep(1)}
+                        className="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 text-[11px] font-bold"
+                      >
+                        ← Info
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveParty('sender')}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-extrabold transition ${
+                          activeParty === 'sender'
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-slate-900 text-slate-400'
+                        }`}
+                      >
+                        You ({senderFields.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveParty('recipient')}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-extrabold transition ${
+                          activeParty === 'recipient'
+                            ? 'bg-amber-500 text-slate-950'
+                            : 'bg-slate-900 text-slate-400'
+                        }`}
+                      >
+                        Client ({fields.length})
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={isAutoDetecting}
+                        onClick={handleAutoDetectFields}
+                        className="px-2 py-1 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[10px] font-extrabold flex items-center gap-1 whitespace-nowrap disabled:opacity-50"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        <span>{isAutoDetecting ? '...' : 'Auto'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDocZoom((z) => Math.max(0.7, Number((z - 0.2).toFixed(2))))}
+                        aria-label="Zoom out"
+                        className="p-1 rounded-md bg-slate-800 text-slate-200"
+                      >
+                        <ZoomOut className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDocZoom(1)}
+                        className="text-[10px] font-bold text-cyan-300 min-w-[34px] text-center"
+                      >
+                        {Math.round(docZoom * 100)}%
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDocZoom((z) => Math.min(2.5, Number((z + 0.2).toFixed(2))))}
+                        aria-label="Zoom in"
+                        className="p-1 rounded-md bg-slate-800 text-slate-200"
+                      >
+                        <ZoomIn className="w-3.5 h-3.5" />
+                      </button>
+                      {totalPages > 1 && (
+                        <div className="flex items-center gap-0.5 ml-1">
+                          <button
+                            disabled={previewPage <= 1}
+                            onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                            className="p-1 rounded bg-slate-800 disabled:opacity-40"
+                          >
+                            <ChevronLeft className="w-3 h-3" />
+                          </button>
+                          <span className="text-[10px] font-bold text-slate-300 px-1">
+                            {previewPage}/{totalPages}
+                          </span>
+                          <button
+                            disabled={previewPage >= totalPages}
+                            onClick={() => setPreviewPage((p) => Math.min(totalPages, p + 1))}
+                            className="p-1 rounded bg-slate-800 disabled:opacity-40"
+                          >
+                            <ChevronRight className="w-3 h-3" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Desktop Header Row with Zoom Controls */}
+                  <div className="hidden lg:flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
                     <span className="font-semibold text-slate-200 truncate">
                       {docTitle || 'Untitled Document.pdf'} · Page {previewPage} of {totalPages}
                     </span>
-                    <span>
-                      Click page to drop field · <strong>Drag</strong> to move · <strong>Corner</strong> to resize
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span>
+                        Click page to drop field · <strong>Drag</strong> to move · <strong>Corner</strong> to resize
+                      </span>
+                      <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg px-1.5 py-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setDocZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+                          className="p-0.5 hover:text-white"
+                        >
+                          <ZoomOut className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDocZoom(1)}
+                          className="text-[11px] font-bold text-cyan-300 min-w-[38px] text-center"
+                        >
+                          {Math.round(docZoom * 100)}%
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDocZoom((z) => Math.min(2.5, Number((z + 0.15).toFixed(2))))}
+                          className="p-0.5 hover:text-white"
+                        >
+                          <ZoomIn className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 sm:p-6 overflow-auto min-h-[76vh] flex justify-center items-start">
+                  {publishError && <p className="lg:hidden text-xs text-rose-400 font-semibold px-1">{publishError}</p>}
+                  {autoDetectNotice && <p className="lg:hidden text-[11px] text-cyan-300 font-semibold px-1">{autoDetectNotice}</p>}
+
+                  {/* Pinch-to-Zoom Document Canvas Viewport */}
+                  <div
+                    onTouchStart={(e) => {
+                      if (e.touches.length === 2) {
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        pinchRef.current = { startDist: Math.hypot(dx, dy), startZoom: docZoom };
+                      }
+                    }}
+                    onTouchMove={(e) => {
+                      if (e.touches.length === 2 && pinchRef.current) {
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        const dist = Math.hypot(dx, dy);
+                        const ratio = dist / Math.max(1, pinchRef.current.startDist);
+                        const nextZoom = Math.min(2.5, Math.max(0.7, Number((pinchRef.current.startZoom * ratio).toFixed(2))));
+                        setDocZoom(nextZoom);
+                      }
+                    }}
+                    onTouchEnd={() => {
+                      pinchRef.current = null;
+                    }}
+                    className="bg-slate-950/90 border border-slate-800 rounded-xl p-2 sm:p-5 overflow-auto min-h-[64vh] lg:min-h-[76vh] flex justify-center items-start"
+                  >
                     <div
                       ref={previewWrapRef}
                       onClick={handleCanvasClick}
-                      className="relative w-fit cursor-crosshair shadow-2xl border border-slate-700 select-none bg-white"
+                      style={{
+                        width: docZoom === 1 ? undefined : `${Math.round(docZoom * 100)}%`,
+                        maxWidth: docZoom === 1 ? '100%' : 'none',
+                      }}
+                      className="relative cursor-crosshair shadow-2xl border border-slate-700 select-none bg-white shrink-0"
                     >
-                      <canvas ref={previewCanvasRef} className="block max-w-full h-auto" />
+                      <canvas ref={previewCanvasRef} className="block w-full h-auto" />
 
                       {senderFields
                           .filter((sf) => sf.pageNumber === previewPage)
                           .map((sf) => (
                             <div
                               key={sf.id}
-                              onMouseDown={(e) => {
+                              onPointerDown={(e) => {
                                 e.stopPropagation();
                                 dragInfoRef.current = {
                                   mode: 'move',
@@ -1193,6 +1702,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                 top: `${sf.yPct * 100}%`,
                                 width: `${sf.wPct * 100}%`,
                                 height: `${sf.hPct * 100}%`,
+                                touchAction: 'none',
                               }}
                               className="absolute rounded-md border-2 border-indigo-500 bg-indigo-500/20 flex items-center justify-between px-1.5 text-[10px] font-bold cursor-move shadow-md"
                             >
@@ -1229,6 +1739,10 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                     {senderInitials || 'IN'}
                                   </span>
                                 </div>
+                              ) : sf.type === 'stamp' ? (
+                                <div className="w-full h-full flex items-center justify-center rounded border-2 border-emerald-600 bg-white/95 text-emerald-700 font-black tracking-widest uppercase text-[9px] sm:text-[11px] px-1 truncate">
+                                  {(sf.value || sf.label || 'APPROVED').toUpperCase()}
+                                </div>
                               ) : (
                                 <span className="truncate bg-white/90 px-1.5 py-0.5 rounded text-indigo-900">
                                   {sf.type === 'name' ? senderName : new Date().toISOString().slice(0, 10)}
@@ -1262,7 +1776,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                 </button>
                               </div>
                               <div
-                                onMouseDown={(e) => {
+                                onPointerDown={(e) => {
                                   e.stopPropagation();
                                   dragInfoRef.current = {
                                     mode: 'resize',
@@ -1276,7 +1790,8 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                     hPct: sf.hPct,
                                   };
                                 }}
-                                className="absolute -bottom-2 -right-2 w-4 h-4 bg-indigo-500 hover:bg-indigo-400 border-2 border-white rounded-sm cursor-nwse-resize shadow-md flex items-center justify-center text-[9px] text-white font-black leading-none"
+                                style={{ touchAction: 'none' }}
+                                className="absolute -bottom-2.5 -right-2.5 w-5 h-5 sm:w-4 sm:h-4 bg-indigo-500 hover:bg-indigo-400 border-2 border-white rounded-sm cursor-nwse-resize shadow-md flex items-center justify-center text-[10px] text-white font-black leading-none"
                                 title="Drag corner to resize"
                               >
                                 ↘
@@ -1287,7 +1802,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                       {pageFields.map((field) => (
                         <div
                           key={field.id}
-                          onMouseDown={(e) => {
+                          onPointerDown={(e) => {
                             e.stopPropagation();
                             dragInfoRef.current = {
                               mode: 'move',
@@ -1307,6 +1822,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                             top: `${field.yPct * 100}%`,
                             width: `${field.wPct * 100}%`,
                             height: `${field.hPct * 100}%`,
+                            touchAction: 'none',
                           }}
                           className={`absolute rounded-md border-2 flex items-center justify-between px-1.5 text-[11px] font-bold cursor-move shadow-md ${
                             field.type === 'signature'
@@ -1317,22 +1833,30 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                               ? 'bg-cyan-400/25 border-cyan-500 text-cyan-950'
                               : field.type === 'checkbox'
                               ? 'bg-pink-400/25 border-pink-500 text-pink-950'
+                              : field.type === 'stamp'
+                              ? 'bg-rose-400/20 border-rose-500 text-rose-950'
                               : 'bg-emerald-400/25 border-emerald-500 text-emerald-950'
                           }`}
                         >
-                          <span className="bg-white/90 px-2 py-0.5 rounded whitespace-nowrap">
-                            {field.type === 'signature'
-                              ? 'Sign Here'
-                              : field.type === 'initials'
-                              ? 'Initial'
-                              : field.type === 'date'
-                              ? 'Date'
-                              : field.type === 'name'
-                              ? 'Name'
-                              : field.type === 'text'
-                              ? 'Text'
-                              : '☑'}
-                          </span>
+                          {field.type === 'stamp' ? (
+                            <span className="w-full text-center bg-white/95 border border-rose-500 text-rose-700 font-black tracking-widest uppercase text-[9px] sm:text-[10px] px-1 py-0.5 rounded truncate">
+                              {(field.value || field.label || 'APPROVED').toUpperCase()}
+                            </span>
+                          ) : (
+                            <span className="bg-white/90 px-2 py-0.5 rounded whitespace-nowrap">
+                              {field.type === 'signature'
+                                ? 'Sign Here'
+                                : field.type === 'initials'
+                                ? 'Initial'
+                                : field.type === 'date'
+                                ? 'Date'
+                                : field.type === 'name'
+                                ? 'Name'
+                                : field.type === 'text'
+                                ? 'Text'
+                                : '☑'}
+                            </span>
+                          )}
                           <div className="absolute -top-6 right-0 flex items-center gap-1 bg-slate-900/95 border border-cyan-400/50 rounded-md px-1 py-0.5 shadow-lg">
                             <button
                               type="button"
@@ -1361,7 +1885,7 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                             </button>
                           </div>
                           <div
-                            onMouseDown={(e) => {
+                            onPointerDown={(e) => {
                               e.stopPropagation();
                               dragInfoRef.current = {
                                 mode: 'resize',
@@ -1375,7 +1899,8 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                 hPct: field.hPct,
                               };
                             }}
-                            className="absolute -bottom-2 -right-2 w-4 h-4 bg-cyan-400 hover:bg-cyan-300 border-2 border-slate-950 rounded-sm cursor-nwse-resize shadow-md flex items-center justify-center text-[9px] text-slate-950 font-black leading-none"
+                            style={{ touchAction: 'none' }}
+                            className="absolute -bottom-2.5 -right-2.5 w-5 h-5 sm:w-4 sm:h-4 bg-cyan-400 hover:bg-cyan-300 border-2 border-slate-950 rounded-sm cursor-nwse-resize shadow-md flex items-center justify-center text-[10px] text-slate-950 font-black leading-none"
                             title="Drag corner to resize"
                           >
                             ↘
@@ -1385,6 +1910,91 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                     </div>
                   </div>
                 </section>
+
+                {/* Mobile Sticky Bottom Tool Dock — Field buttons & Send always visible alongside PDF! */}
+                <div
+                  style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 10px), 10px)' }}
+                  className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 border-t border-slate-700/80 backdrop-blur-md px-2.5 pt-2 space-y-1.5 shadow-2xl"
+                >
+                  {activeFieldTool === 'stamp' && (
+                    <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                      {['APPROVED', 'CONFIDENTIAL', 'VERIFIED', 'PAID', 'RECEIVED', 'FINAL'].map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setSelectedStampText(st)}
+                          className={`px-2 py-1 rounded-md text-[10px] font-extrabold border whitespace-nowrap ${
+                            selectedStampText === st
+                              ? 'bg-rose-500 text-white border-rose-400'
+                              : 'bg-slate-950 text-slate-300 border-slate-700'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex-1 flex items-center gap-1 overflow-x-auto py-0.5">
+                      {[
+                        { id: 'signature', label: 'Sign', icon: PenTool, cls: 'bg-amber-500/25 border-amber-400 text-amber-200' },
+                        { id: 'initials', label: 'Initials', icon: Sparkles, cls: 'bg-violet-500/25 border-violet-400 text-violet-200' },
+                        { id: 'date', label: 'Date', icon: Calendar, cls: 'bg-cyan-500/25 border-cyan-400 text-cyan-200' },
+                        { id: 'name', label: 'Name', icon: Type, cls: 'bg-emerald-500/25 border-emerald-400 text-emerald-200' },
+                        { id: 'text', label: 'Text', icon: Type, cls: 'bg-sky-500/25 border-sky-400 text-sky-200' },
+                        { id: 'checkbox', label: 'Check', icon: CheckSquare, cls: 'bg-pink-500/25 border-pink-400 text-pink-200' },
+                        { id: 'stamp', label: 'Stamp', icon: Stamp, cls: 'bg-rose-500/25 border-rose-400 text-rose-200' },
+                      ].map((tool) => {
+                        const Icon = tool.icon;
+                        return (
+                          <button
+                            key={tool.id}
+                            type="button"
+                            onClick={() => setActiveFieldTool(tool.id as IsaSignField['type'])}
+                            className={`px-2.5 py-2 rounded-xl text-[11px] font-extrabold flex items-center gap-1 border whitespace-nowrap shrink-0 transition ${
+                              activeFieldTool === tool.id
+                                ? tool.cls
+                                : 'bg-slate-950 border-slate-800 text-slate-300'
+                            }`}
+                          >
+                            <Icon className="w-3.5 h-3.5 shrink-0" />
+                            <span>{tool.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isPublishing || fields.length === 0}
+                      onClick={() => {
+                        if (isMobileApp && !isProStudio && mobileFreeRemaining === 0) {
+                          onOpenUpgrade?.();
+                          return;
+                        }
+                        void handleCreateEnvelope();
+                      }}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap shrink-0 shadow-lg disabled:opacity-40 flex items-center gap-1 ${
+                        isMobileApp && !isProStudio && mobileFreeRemaining === 0
+                          ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950'
+                          : 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white'
+                      }`}
+                    >
+                      {isMobileApp && !isProStudio && mobileFreeRemaining === 0 ? (
+                        <>
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Pro</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-3.5 h-3.5" />
+                          <span>{isPublishing ? '...' : 'Send'}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1413,9 +2023,15 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                         : 'text-amber-200'
                     }`}>
                       {emailDispatchStatus === 'sent'
-                        ? `Signing Invitation Emailed Automatically to ${recipientEmail} ✓`
+                        ? sentRecipientLinks.length > 1
+                          ? `Signing Invitations Emailed Automatically to ${sentRecipientLinks.length} Recipients ✓`
+                          : `Signing Invitation Emailed Automatically to ${recipientEmail} ✓`
                         : emailDispatchStatus === 'sending'
-                        ? `Sending Signing Invitation Email to ${recipientEmail}...`
+                        ? sentRecipientLinks.length > 1
+                          ? `Sending Signing Invitations to ${sentRecipientLinks.length} Recipients...`
+                          : `Sending Signing Invitation Email to ${recipientEmail}...`
+                        : sentRecipientLinks.length > 1
+                        ? `Tamper-Proof Sealed Envelopes Ready for ${sentRecipientLinks.length} Recipients`
                         : `Tamper-Proof Sealed Envelope Ready for ${recipientName}`}
                     </h3>
                     <p className="text-xs text-slate-300 mt-1">
@@ -1427,43 +2043,91 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value={generatedUrl}
-                    className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-cyan-300"
-                  />
-                  <button
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(generatedUrl);
-                      setCopiedLink(true);
-                      setTimeout(() => setCopiedLink(false), 2000);
-                    }}
-                    className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center space-x-1.5"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{copiedLink ? 'Copied!' : 'Copy'}</span>
-                  </button>
-                </div>
+                {sentRecipientLinks.length > 1 ? (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Individual Encrypted Signing Links ({sentRecipientLinks.length} Recipients)
+                    </div>
+                    {sentRecipientLinks.map((rec) => (
+                      <div
+                        key={rec.envelopeId}
+                        className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold text-white truncate">
+                            {rec.name}{' '}
+                            <span className="text-[10px] font-semibold text-cyan-300">({rec.role})</span>
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate">{rec.email}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(rec.signingUrl);
+                            setCopiedRecipientId(rec.envelopeId);
+                            setTimeout(() => setCopiedRecipientId(null), 2000);
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center space-x-1.5 shrink-0"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>{copiedRecipientId === rec.envelopeId ? 'Copied!' : 'Copy Link'}</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={generatedUrl}
+                      className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-cyan-300"
+                    />
+                    <button
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(generatedUrl);
+                        setCopiedLink(true);
+                        setTimeout(() => setCopiedLink(false), 2000);
+                      }}
+                      className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center space-x-1.5"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{copiedLink ? 'Copied!' : 'Copy'}</span>
+                    </button>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     disabled={emailDispatchStatus === 'sending'}
-                    onClick={() =>
-                      dispatchSigningEmail({
-                        to: recipientEmail.trim(),
-                        recipientName: recipientName.trim(),
-                        senderName: senderName.trim() || 'ISA Sign Sender',
-                        senderEmail: senderEmail.trim(),
-                        senderCompany: senderCompany.trim() || undefined,
-                        docTitle: docTitle.trim() || 'Agreement.pdf',
-                        signingUrl: generatedUrl,
-                        envelopeId: generatedEnvelopeId,
-                        subject: emailSubject.trim() || `Signature Requested: ${docTitle.trim() || 'Agreement'}`,
-                        message: emailMessage.trim(),
-                      })
-                    }
+                    onClick={async () => {
+                      const targets =
+                        sentRecipientLinks.length > 0
+                          ? sentRecipientLinks
+                          : [
+                              {
+                                name: recipientName.trim(),
+                                email: recipientEmail.trim(),
+                                role: recipientRole.trim(),
+                                envelopeId: generatedEnvelopeId,
+                                signingUrl: generatedUrl,
+                              },
+                            ];
+                      for (const t of targets) {
+                        await dispatchSigningEmail({
+                          to: t.email,
+                          recipientName: t.name,
+                          senderName: senderName.trim() || 'ISA Sign Sender',
+                          senderEmail: senderEmail.trim(),
+                          senderCompany: senderCompany.trim() || undefined,
+                          docTitle: docTitle.trim() || 'Agreement.pdf',
+                          signingUrl: t.signingUrl,
+                          envelopeId: t.envelopeId,
+                          subject: emailSubject.trim() || `Signature Requested: ${docTitle.trim() || 'Agreement'}`,
+                          message: emailMessage.trim(),
+                        });
+                      }
+                    }}
                     className="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm flex items-center justify-center space-x-2 disabled:opacity-50"
                   >
                     <Send className="w-4 h-4" />
@@ -1472,16 +2136,26 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
 
                   <button
                     onClick={() => {
+                      if (isMobileApp && !isProStudio && mobileFreeRemaining === 0) {
+                        onOpenUpgrade?.();
+                        return;
+                      }
                       setStep(1);
                       setFields([]);
                       setSenderFields([]);
                       setGeneratedUrl('');
+                      setSentRecipientLinks([]);
+                      setAdditionalRecipients([]);
                       setCompletedDoc(null);
                     }}
                     className="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-center space-x-2"
                   >
                     <FilePlus2 className="w-4 h-4 text-cyan-400" />
-                    <span>Send Another Document</span>
+                    <span>
+                      {isMobileApp && !isProStudio && mobileFreeRemaining === 0
+                        ? 'Upgrade to Send More'
+                        : 'Send Another Document'}
+                    </span>
                   </button>
                 </div>
 
@@ -1493,7 +2167,11 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                         Unlock Full ISA Sign™ + Offline PDF Pro
                       </div>
                       <h4 className="text-sm font-extrabold text-white">
-                        Need more than 3 free documents? Upgrade for $6/mo ($72/yr) or Unlimited at $9/mo ($108/yr).
+                        {isMobileApp
+                          ? mobileFreeRemaining > 0
+                            ? `You have ${mobileFreeRemaining} free ISA Sign™ send remaining. Upgrade anytime for Pro quotas.`
+                            : 'You used your 2 free ISA Sign™ sends! Upgrade to Pro for monthly, annual, or lifetime access.'
+                          : 'Need more than 3 free documents? Upgrade for $6/mo ($72/yr) or Unlimited at $9/mo ($108/yr).'}
                       </h4>
                       <p className="text-xs text-slate-300">
                         Includes 1 Offline App (Desktop or Mobile), full PDF Editor, permanent redaction, and zero plaintext cloud storage.
@@ -1548,6 +2226,43 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                       <span>Waiting for {recipientName} to finish signing… (or track anytime in Manage tab)</span>
                     </div>
                   )}
+                </div>
+              </div>
+            )}
+
+            {/* Compact Activity Summary & Legal Compliance Footer (Moved to Bottom so Upload/Editor is always first!) */}
+            {step !== 2 && (
+              <div className="space-y-3 pt-2">
+                <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setNavTab('manage')}
+                    className="bg-slate-900/90 hover:border-amber-500/40 border border-slate-800 rounded-xl p-3 text-left transition"
+                  >
+                    <div className="text-[10px] sm:text-xs font-semibold text-slate-400 truncate">Waiting</div>
+                    <div className="text-lg sm:text-2xl font-extrabold text-amber-300 mt-0.5">{waitingCount}</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNavTab('manage')}
+                    className="bg-slate-900/90 hover:border-emerald-500/40 border border-slate-800 rounded-xl p-3 text-left transition"
+                  >
+                    <div className="text-[10px] sm:text-xs font-semibold text-slate-400 truncate">Sealed</div>
+                    <div className="text-lg sm:text-2xl font-extrabold text-emerald-400 mt-0.5">{completedCount}</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNavTab('templates')}
+                    className="bg-slate-900/90 hover:border-indigo-500/40 border border-slate-800 rounded-xl p-3 text-left transition"
+                  >
+                    <div className="text-[10px] sm:text-xs font-semibold text-slate-400 truncate">Templates</div>
+                    <div className="text-lg sm:text-2xl font-extrabold text-indigo-300 mt-0.5">{templates.length}</div>
+                  </button>
+                </div>
+
+                <div className="rounded-xl bg-slate-900/50 border border-slate-800/70 px-3 py-2 text-[10px] text-slate-400 flex flex-wrap items-center justify-between gap-1.5">
+                  <span>ESIGN Act (US) · UETA · PIPEDA (Canada) · eIDAS (EU)</span>
+                  <span className="text-cyan-300/90 font-semibold">GDPR · Zero Plaintext Server Storage</span>
                 </div>
               </div>
             )}

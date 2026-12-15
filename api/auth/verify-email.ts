@@ -1,4 +1,63 @@
 import crypto from 'crypto';
+import dns from 'dns';
+
+const COMMON_DOMAIN_TYPOS: Record<string, string> = {
+  'gamil.com': 'gmail.com',
+  'gmial.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'yaho.com': 'yahoo.com',
+  'yahooo.com': 'yahoo.com',
+  'hotmal.com': 'hotmail.com',
+  'hotmial.com': 'hotmail.com',
+  'outlok.com': 'outlook.com',
+  'outllok.com': 'outlook.com',
+  'iclod.com': 'icloud.com',
+};
+
+async function validateMailDomain(domain: string): Promise<{ valid: boolean; error?: string }> {
+  const lower = domain.toLowerCase().trim();
+  if (COMMON_DOMAIN_TYPOS[lower]) {
+    return {
+      valid: false,
+      error: `Did you mean @${COMMON_DOMAIN_TYPOS[lower]}? Please check your email spelling.`,
+    };
+  }
+  try {
+    const records = await Promise.race([
+      dns.promises.resolveMx(lower),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+    ]);
+    if (records === null) {
+      // Timeout — don't block legitimate users on slow DNS
+      return { valid: true };
+    }
+    if (!Array.isArray(records) || records.length === 0) {
+      return {
+        valid: false,
+        error: `The email domain "@${lower}" cannot receive emails. Please enter a real email address.`,
+      };
+    }
+    return { valid: true };
+  } catch (err: any) {
+    const code = String(err?.code || '');
+    if (code === 'ENOTFOUND' || code === 'ENODATA' || code === 'NXDOMAIN') {
+      return {
+        valid: false,
+        error: `The email domain "@${lower}" does not exist. Please check your email address.`,
+      };
+    }
+    return { valid: true };
+  }
+}
+
+function signOtpPayload(email: string, name: string, code: string, exp: number, secret: string): string {
+  return crypto
+    .createHmac('sha256', secret)
+    .update(`otp|${email.toLowerCase()}|${name}|${code}|${exp}`)
+    .digest('hex');
+}
 
 /**
  * Vercel Serverless Function: /api/auth/verify-email
@@ -43,6 +102,210 @@ export default async function handler(req: any, res: any) {
     const resendApiKey = process.env.RESEND_API_KEY;
     const fromAddress = process.env.ISA_SIGN_FROM_EMAIL || 'ISA Sign <noreply@sign.isasecuredpdf.com>';
     const secret = process.env.ISA_OTP_SECRET || resendApiKey || 'isa-secured-pdf-verify-fallback-secret';
+    const geoCountry = String(req.headers['x-vercel-ip-country'] || '').trim();
+    const geoRegion = String(req.headers['x-vercel-ip-country-region'] || '').trim();
+    const geoCity = decodeURIComponent(String(req.headers['x-vercel-ip-city'] || '').trim());
+    const locationStr = [geoCity, geoRegion, geoCountry].filter(Boolean).join(', ') || 'Unknown';
+
+    if (action === 'mobile_send_otp') {
+      const name = String(body.name || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      const source = String(body.source || 'mobile_isa_sign_2free').trim();
+
+      if (name.length < 2) {
+        res.status(400).json({ ok: false, error: 'Please enter your full name.' });
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+        return;
+      }
+      const domain = email.split('@')[1] || '';
+      if (DISPOSABLE_DOMAINS.has(domain)) {
+        res.status(400).json({ ok: false, error: 'Please use a real work or personal email address.' });
+        return;
+      }
+      const mxCheck = await validateMailDomain(domain);
+      if (!mxCheck.valid) {
+        res.status(400).json({ ok: false, error: mxCheck.error || 'Invalid email domain.' });
+        return;
+      }
+      if (!resendApiKey) {
+        res.status(503).json({ ok: false, error: 'Email verification service is temporarily unavailable.' });
+        return;
+      }
+
+      const code = String(crypto.randomInt(100000, 1000000));
+      const exp = Date.now() + 10 * 60 * 1000; // 10 minutes
+      const sig = signOtpPayload(email, name, code, exp, secret);
+      const challengeToken = Buffer.from(JSON.stringify({ email, name, exp, sig, source })).toString('base64url');
+
+      const safeName = escapeHtml(name);
+      const html = `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:32px 16px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:32px 28px;text-align:center;">
+    <div style="font-size:12px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:#059669;margin-bottom:8px;">ISA Sign™ by ISASecuredPDF</div>
+    <h1 style="margin:0 0 10px;font-size:22px;font-weight:800;color:#0f172a;">Your Verification Code</h1>
+    <p style="margin:0 0 22px;font-size:14px;line-height:1.5;color:#475569;">
+      Hi ${safeName}, enter this 6-digit code in the ISA Secured PDF app to activate your <strong>2 Free ISA Sign™ Sends</strong>:
+    </p>
+    <div style="display:inline-block;background:#f1f5f9;border:2px solid #059669;border-radius:12px;padding:14px 28px;font-size:32px;font-weight:900;letter-spacing:0.25em;color:#0f172a;font-family:monospace;">
+      ${code}
+    </div>
+    <p style="margin:22px 0 0;font-size:12px;color:#64748b;line-height:1.5;">
+      This code expires in 10 minutes.<br/>
+      Zero plaintext cloud storage — your PDFs stay private on your device.
+    </p>
+  </div>
+</body>
+</html>`;
+
+      const resp = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [email],
+          subject: `${code} is your ISA Sign™ verification code`,
+          html,
+          text: `Hi ${name},\n\nYour 6-digit ISA Sign verification code is: ${code}\n\nEnter this code in the ISA Secured PDF app to activate your 2 free sends. Expires in 10 minutes.`,
+        }),
+      });
+
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        res.status(500).json({ ok: false, error: errData?.message || 'Could not send verification code.' });
+        return;
+      }
+
+      res.status(200).json({ ok: true, sent: true, challengeToken, expiresInSeconds: 600 });
+      return;
+    }
+
+    if (action === 'mobile_verify_otp') {
+      const challengeToken = String(body.challengeToken || '').trim();
+      const code = String(body.code || '').replace(/\D/g, '').trim();
+      if (!challengeToken || code.length !== 6) {
+        res.status(400).json({ ok: false, verified: false, error: 'Please enter the 6-digit code from your email.' });
+        return;
+      }
+
+      let parsed: { email: string; name: string; exp: number; sig: string; source?: string };
+      try {
+        parsed = JSON.parse(Buffer.from(challengeToken, 'base64url').toString('utf8'));
+      } catch {
+        res.status(400).json({ ok: false, verified: false, error: 'Invalid verification session. Please request a new code.' });
+        return;
+      }
+
+      if (!parsed.email || !parsed.name || !parsed.exp || !parsed.sig) {
+        res.status(400).json({ ok: false, verified: false, error: 'Incomplete verification session.' });
+        return;
+      }
+      if (Date.now() > parsed.exp) {
+        res.status(400).json({ ok: false, verified: false, error: 'Code expired. Tap Resend Code to get a fresh one.' });
+        return;
+      }
+
+      const expectedSig = signOtpPayload(parsed.email, parsed.name, code, parsed.exp, secret);
+      const sigBuf = Buffer.from(parsed.sig, 'utf8');
+      const expBuf = Buffer.from(expectedSig, 'utf8');
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        res.status(400).json({ ok: false, verified: false, error: 'Incorrect 6-digit code. Please double-check your email.' });
+        return;
+      }
+
+      if (resendApiKey) {
+        try {
+          await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${resendApiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from: fromAddress,
+              to: ['support@isasecuredpdf.com'],
+              reply_to: parsed.email,
+              subject: `Verified Mobile ISA Sign User: ${parsed.name} (${geoCountry || 'Global'})`,
+              text: `A mobile user verified their email via 6-digit OTP and activated ISA Sign™ (2 Free Sends).\n\nName: ${parsed.name}\nEmail: ${parsed.email} (VERIFIED)\nLocation: ${locationStr}\nSource: ${parsed.source || 'mobile_isa_sign_2free'}\nVerified At: ${new Date().toISOString()}`,
+            }),
+          });
+        } catch {
+          // Non-blocking
+        }
+      }
+
+      res.status(200).json({
+        ok: true,
+        verified: true,
+        name: parsed.name,
+        email: parsed.email,
+        country: geoCountry || null,
+        city: geoCity || null,
+      });
+      return;
+    }
+
+    if (action === 'mobile_register') {
+      const name = String(body.name || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      const source = String(body.source || 'mobile_isa_sign').trim();
+
+      if (name.length < 2) {
+        res.status(400).json({ ok: false, error: 'Please enter your full name.' });
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+        return;
+      }
+      const domain = email.split('@')[1] || '';
+      if (DISPOSABLE_DOMAINS.has(domain)) {
+        res.status(400).json({ ok: false, error: 'Please use a real work or personal email address.' });
+        return;
+      }
+      const mxCheck = await validateMailDomain(domain);
+      if (!mxCheck.valid) {
+        res.status(400).json({ ok: false, error: mxCheck.error || 'Invalid email domain.' });
+        return;
+      }
+
+      if (resendApiKey) {
+        try {
+          await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${resendApiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from: fromAddress,
+              to: ['support@isasecuredpdf.com'],
+              reply_to: email,
+              subject: `New Mobile ISA Sign User: ${name} (${geoCountry || 'Global'})`,
+              text: `A new mobile user just registered to use ISA Sign™ (2 Free Sends).\n\nName: ${name}\nEmail: ${email}\nLocation: ${locationStr}\nSource: ${source}\nRegistered At: ${new Date().toISOString()}`,
+            }),
+          });
+        } catch {
+          // Non-blocking
+        }
+      }
+
+      res.status(200).json({
+        ok: true,
+        registered: true,
+        name,
+        email,
+        country: geoCountry || null,
+        city: geoCity || null,
+      });
+      return;
+    }
 
     if (action === 'send_link') {
       const name = String(body.name || '').trim();
@@ -61,6 +324,11 @@ export default async function handler(req: any, res: any) {
       const domain = email.split('@')[1] || '';
       if (DISPOSABLE_DOMAINS.has(domain)) {
         res.status(400).json({ ok: false, error: 'Please use a real work or personal email address.' });
+        return;
+      }
+      const mxCheck = await validateMailDomain(domain);
+      if (!mxCheck.valid) {
+        res.status(400).json({ ok: false, error: mxCheck.error || 'Invalid email domain.' });
         return;
       }
       if (!resendApiKey) {
@@ -129,7 +397,7 @@ export default async function handler(req: any, res: any) {
             to: ['support@isasecuredpdf.com'],
             reply_to: email,
             subject: `New Web Sign-Up Lead (Pending Verification): ${name} (${email})`,
-            text: `A user just filled out the ISA Sign Web Starter sign-up form.\n\nName: ${name}\nEmail: ${email}\nSource: ${source}\nSubmitted At: ${new Date().toISOString()}\nStatus: Verification link sent (pending click)`,
+            text: `A user just filled out the ISA Sign Web Starter sign-up form.\n\nName: ${name}\nEmail: ${email}\nLocation: ${locationStr}\nSource: ${source}\nSubmitted At: ${new Date().toISOString()}\nStatus: Verification link sent (pending click)`,
           }),
         });
       } catch {

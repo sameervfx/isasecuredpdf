@@ -4,6 +4,8 @@ import { HeaderToolbar } from './components/HeaderToolbar';
 import { Sidebar } from './components/Sidebar';
 import { ThemePreset, getActiveTheme } from './utils/themeManager';
 import { LandingPage } from './pages/LandingPage';
+import { MobileHomeDashboard } from './components/MobileHomeDashboard';
+import { isNativeOrMobilePreview } from './utils/mobileFreeSign';
 import { createSamplePDF } from './utils/samplePdf';
 import { createBlankPDF, CreatePDFOptions } from './utils/blankPdf';
 import { saveSignatureToStorage } from './utils/savedSignatures';
@@ -64,8 +66,9 @@ import { PasswordModal } from './components/PasswordModal';
 import { CompressModal } from './components/CompressModal';
 import { ScanModal } from './components/ScanModal';
 const OfflineOcrModal = lazyWithRetry(() => import('./components/OfflineOcrModal').then(m => ({ default: m.OfflineOcrModal })));
-import { ISA_VERIFIED_USER_KEY } from './components/EmailVerifySignUpModal';
+import { ISA_VERIFIED_USER_KEY, readVerifiedWebUser } from './components/EmailVerifySignUpModal';
 import { FirstTimeSignatureModal } from './components/FirstTimeSignatureModal';
+import { MobileISASignOnboardingModal } from './components/MobileISASignOnboardingModal';
 const AppDownloadModal = IS_ENTERPRISE_OFFLINE
   ? null
   : lazyWithRetry(() => import('./components/AppDownloadModal').then(m => ({ default: m.AppDownloadModal })));
@@ -216,6 +219,7 @@ export const App: React.FC = () => {
   const [showProWelcomeModal, setShowProWelcomeModal] = useState<boolean>(false);
   const [showTrialExpiredModal, setShowTrialExpiredModal] = useState<boolean>(false);
   const [pendingSigSetupUser, setPendingSigSetupUser] = useState<{ name: string; email: string } | null>(null);
+  const [isMobileSignOnboardingOpen, setIsMobileSignOnboardingOpen] = useState<boolean>(false);
 
   // Handle 1-click "Verify your email" link (?isa_verify=<token>) from ISA Sign sign-up email
   useEffect(() => {
@@ -1793,21 +1797,77 @@ export const App: React.FC = () => {
           className="hidden"
           onChange={handleOpenFile}
         />
-        <LandingPage
-          onLaunchEditor={handleLaunchEditor}
-          onOpenDroppedFile={openPdfFile}
-          onOpenISASignLanding={() => {
-            setIsISASignLandingOpen(true);
-            window.scrollTo({ top: 0 });
-          }}
-          themePreset={themePreset}
-          activeTheme={activeTheme}
-          onOpenThemeModal={() => setIsThemeModalOpen(true)}
-          onOpenUserGuide={() => setIsUserGuideModalOpen(true)}
-          onOpenScanModal={() => setIsScanModalOpen(true)}
-          isProActive={isProActive}
-          onOpenCheckout={handleOpenCheckout}
-        />
+        {isNativeOrMobilePreview() ? (
+          <MobileHomeDashboard
+            activeTheme={activeTheme}
+            isProActive={isProActive}
+            onOpenPdfFile={openPdfFile}
+            onOpenOcrFile={async (file) => {
+              await openPdfFile(file);
+              setIsOcrModalOpen(true);
+            }}
+            onOpenCompressFile={async (file) => {
+              await openPdfFile(file);
+              setIsCompressModalOpen(true);
+            }}
+            onLoadSample={() => {
+              setCurrentView('editor');
+              handleLoadSample();
+            }}
+            onOpenRecentFile={(item) => {
+              setCurrentView('editor');
+              handleOpenRecentFile(item);
+            }}
+            onOpenISASignStudio={(tab) => {
+              if (tab !== 'verify' && !readVerifiedWebUser()) {
+                setIsMobileSignOnboardingOpen(true);
+                return;
+              }
+              setIsaSignStudioTab(tab === 'verify' ? 'verify' : 'home');
+              setIsISASignStudioOpen(true);
+            }}
+            onOpenScanModal={() => setIsScanModalOpen(true)}
+            onOpenMergeModal={() => {
+              setCurrentView('editor');
+              setIsMergeModalOpen(true);
+            }}
+            onOpenCreateModal={() => {
+              setCurrentView('editor');
+              setIsCreateModalOpen(true);
+            }}
+            onOpenThemeModal={() => setIsThemeModalOpen(true)}
+            onOpenUserGuide={() => setIsUserGuideModalOpen(true)}
+            onOpenReviewModal={() => setIsReviewModalOpen(true)}
+            onOpenCheckout={handleOpenCheckout}
+          />
+        ) : (
+          <LandingPage
+            onLaunchEditor={handleLaunchEditor}
+            onOpenDroppedFile={openPdfFile}
+            onOpenISASignLanding={() => {
+              setIsISASignLandingOpen(true);
+              window.scrollTo({ top: 0 });
+            }}
+            themePreset={themePreset}
+            activeTheme={activeTheme}
+            onOpenThemeModal={() => setIsThemeModalOpen(true)}
+            onOpenUserGuide={() => setIsUserGuideModalOpen(true)}
+            onOpenScanModal={() => setIsScanModalOpen(true)}
+            isProActive={isProActive}
+            onOpenCheckout={handleOpenCheckout}
+          />
+        )}
+        {isMobileSignOnboardingOpen && (
+          <MobileISASignOnboardingModal
+            isOpen={isMobileSignOnboardingOpen}
+            onClose={() => setIsMobileSignOnboardingOpen(false)}
+            onComplete={() => {
+              setIsMobileSignOnboardingOpen(false);
+              setIsaSignStudioTab('home');
+              setIsISASignStudioOpen(true);
+            }}
+          />
+        )}
         {pendingSigSetupUser && (
           <FirstTimeSignatureModal
             isOpen={true}

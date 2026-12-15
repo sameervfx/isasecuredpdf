@@ -417,6 +417,33 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
               color: rgb(0.06, 0.11, 0.22),
             });
           }
+        } else if (field.type === 'stamp') {
+          const stampLabel = (field.value || field.label || 'APPROVED').trim().toUpperCase();
+          const stampColor =
+            stampLabel === 'CONFIDENTIAL' || stampLabel === 'URGENT'
+              ? rgb(0.75, 0.12, 0.18)
+              : stampLabel === 'PAID' || stampLabel === 'APPROVED' || stampLabel === 'VERIFIED'
+              ? rgb(0.05, 0.48, 0.32)
+              : rgb(0.12, 0.28, 0.62);
+          page.drawRectangle({
+            x: fx,
+            y: fy,
+            width: fw,
+            height: fh,
+            borderColor: stampColor,
+            borderWidth: 1.8,
+            color: rgb(1, 1, 1),
+            opacity: 0.92,
+          });
+          const fontSize = Math.max(8, Math.min(14, fh * 0.48));
+          const textWidth = helvetica.widthOfTextAtSize(stampLabel, fontSize);
+          page.drawText(stampLabel, {
+            x: fx + Math.max(4, (fw - textWidth) / 2),
+            y: fy + (fh - fontSize) / 2 + 1.5,
+            size: fontSize,
+            font: helvetica,
+            color: stampColor,
+          });
         }
       }
 
@@ -842,6 +869,10 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                               placeholder={field.label || 'Enter text...'}
                               className="w-full h-full bg-white/95 px-1.5 text-[11px] font-medium text-slate-900 rounded outline-none"
                             />
+                          ) : field.type === 'stamp' ? (
+                            <div className="w-full h-full flex items-center justify-center rounded border-2 border-emerald-600 bg-white/95 text-emerald-700 font-black tracking-widest uppercase text-[10px] sm:text-xs px-1 truncate">
+                              {(field.value || field.label || 'APPROVED').toUpperCase()}
+                            </div>
                           ) : (
                             <div
                               onClick={(e) => {

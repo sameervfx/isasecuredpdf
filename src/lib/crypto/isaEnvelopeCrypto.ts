@@ -40,7 +40,7 @@ export function getIsaSignPublicBaseUrl(): string {
 
 export interface IsaSignField {
   id: string;
-  type: 'signature' | 'initials' | 'date' | 'name' | 'text' | 'checkbox';
+  type: 'signature' | 'initials' | 'date' | 'name' | 'text' | 'checkbox' | 'stamp';
   pageNumber: number; // 1-based
   /** Normalized 0..1 coordinates relative to page width/height */
   xPct: number;
