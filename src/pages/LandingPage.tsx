@@ -1621,9 +1621,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <Sparkles className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h3 className="text-base font-extrabold text-white">Pro Monthly Subscription</h3>
+                <h3 className="text-base font-extrabold text-white">{isNativeApp ? 'Pro Monthly Subscription' : 'Founder Monthly Plan'}</h3>
                 <p className="text-xs text-cyan-400 font-semibold">
-                  {livePrices[PLAY_PRODUCT_IDS.monthly] || initialPricing.monthly} / month • Cancel Anytime
+                  {isNativeApp ? (livePrices[PLAY_PRODUCT_IDS.monthly] || initialPricing.monthly) : '$9 USD'} / month • Cancel Anytime
                 </p>
               </div>
             </div>
@@ -1666,7 +1666,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   }}
                   className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 transition text-center block"
                 >
-                  💳 Unlock Pro Access ({livePrices[PLAY_PRODUCT_IDS.monthly] || initialPricing.monthly}/mo)
+                  💳 Unlock Pro Access ({isNativeApp ? (livePrices[PLAY_PRODUCT_IDS.monthly] || initialPricing.monthly) : '$9 USD'}/mo)
                 </button>
               </div>
             </div>
@@ -1689,9 +1689,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-extrabold text-white">
-                  Pro Annual Plan ({livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual}/yr)
+                  {isNativeApp
+                    ? `Annual Pass (${livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual}/yr)`
+                    : 'Founder Annual Plan ($72 USD/yr)'}
                 </h3>
-                <p className="text-xs text-emerald-400 font-bold">Best Value • Web & Desktop Access</p>
+                <p className="text-xs text-emerald-400 font-bold">
+                  {isNativeApp ? 'Best Value • 360 ISA Sign™ / yr' : 'Save 33% • Web, ISA Sign™ & Desktop Access'}
+                </p>
               </div>
             </div>
 
@@ -1702,9 +1706,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <div className="space-y-4 my-6">
               <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-2xl space-y-2 text-xs text-slate-300">
-                <div className="flex items-center space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" /><span>Full Web Editor & Desktop App download binaries</span></div>
-                <div className="flex items-center space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" /><span>Includes Standalone Offline Desktop Apps (.exe & .dmg)</span></div>
-                <div className="flex items-center space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" /><span>14-Day Money-Back Guarantee</span></div>
+                <div className="flex items-center space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" /><span>Full Web Editor &amp; 360 ISA Sign™ Documents / Year</span></div>
+                <div className="flex items-center space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" /><span>Includes Standalone Offline Desktop Apps (.exe &amp; .dmg)</span></div>
+                <div className="flex items-center space-x-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" /><span>14-Day Free Trial • Cancel Anytime</span></div>
               </div>
 
               <button
@@ -1718,7 +1722,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 }}
                 className="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-cyan-500/25 transition text-center block"
               >
-                💳 Unlock Annual Pro ({livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual}/yr) →
+                💳 {isNativeApp
+                  ? `Unlock Annual Pass (${livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual}/yr)`
+                  : 'Unlock Web & Desktop ($72 USD/yr)'} →
               </button>
             </div>
           </div>
