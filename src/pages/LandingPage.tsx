@@ -1691,10 +1691,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <h3 className="text-base font-extrabold text-white">
                   {isNativeApp
                     ? `Annual Pass (${livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual}/yr)`
-                    : 'Founder Annual Plan ($72 USD/yr)'}
+                    : 'Founder Annual Plan ($6 USD/mo)'}
                 </h3>
                 <p className="text-xs text-emerald-400 font-bold">
-                  {isNativeApp ? 'Best Value • 360 ISA Sign™ / yr' : 'Save 33% • Web, ISA Sign™ & Desktop Access'}
+                  {isNativeApp ? 'Best Value • 360 ISA Sign™ / yr' : 'Billed $72 USD/yr (Save 33%) • Web & Desktop Access'}
                 </p>
               </div>
             </div>
@@ -1724,7 +1724,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               >
                 💳 {isNativeApp
                   ? `Unlock Annual Pass (${livePrices[PLAY_PRODUCT_IDS.annual] || initialPricing.annual}/yr)`
-                  : 'Unlock Web & Desktop ($72 USD/yr)'} →
+                  : 'Unlock Web & Desktop ($6/mo · Billed $72/yr)'} →
               </button>
             </div>
           </div>

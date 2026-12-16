@@ -388,15 +388,18 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           </div>
                           <div className="mt-2.5 pt-1">
                             <div className="text-lg sm:text-xl font-extrabold text-white whitespace-nowrap leading-tight">
-                              ${webCycle === 'yearly' ? '72' : '9'}
-                              <span className="text-[10px] font-semibold text-cyan-400 ml-1">USD/{webCycle === 'yearly' ? 'yr' : 'mo'}</span>
+                              ${webCycle === 'yearly' ? '6' : '9'}
+                              <span className="text-[10px] font-semibold text-cyan-400 ml-1">USD/mo</span>
                             </div>
+                            <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                              {webCycle === 'yearly' ? 'Billed $72 USD/yr' : 'Billed monthly'}
+                            </p>
                             <p className="text-[10px] text-emerald-300 font-semibold mt-1">{webCycle === 'yearly' ? '360 ISA Sign™ / yr + 1 App' : '20 ISA Sign™ / mo + 1 App'}</p>
                           </div>
                         </div>
                       </div>
 
-                      {/* Growth Unlimited ($12/mo or $108/yr - Best Value) */}
+                      {/* Growth Unlimited ($12/mo or $9/mo billed $108/yr - Best Value) */}
                       <div
                         onClick={() => setSelectedPlan('annual')}
                         className={`cursor-pointer p-3.5 rounded-2xl border transition flex flex-col justify-between relative overflow-hidden ${
@@ -414,9 +417,12 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
                           </div>
                           <div className="mt-2.5 pt-1">
                             <div className="text-lg sm:text-xl font-extrabold text-emerald-300 whitespace-nowrap leading-tight">
-                              ${webCycle === 'yearly' ? '108' : '12'}
-                              <span className="text-[10px] font-semibold text-emerald-400 ml-1">USD/{webCycle === 'yearly' ? 'yr' : 'mo'}</span>
+                              ${webCycle === 'yearly' ? '9' : '12'}
+                              <span className="text-[10px] font-semibold text-emerald-400 ml-1">USD/mo</span>
                             </div>
+                            <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                              {webCycle === 'yearly' ? 'Billed $108 USD/yr' : 'Billed monthly'}
+                            </p>
                             <p className="text-[10px] text-emerald-300 font-semibold mt-1">Unlimited ISA Sign™ + 1 App</p>
                           </div>
                         </div>
