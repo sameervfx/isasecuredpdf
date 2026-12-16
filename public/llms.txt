@@ -1,0 +1,40 @@
+# ISA Secured PDF & ISA Sign™
+
+> Privacy-first, 100% client-side PDF editor, permanent destructive PDF redactor, offline OCR engine, HD camera document scanner, and zero-plaintext-cloud eSignature suite (ISA Sign™) by 9476-7449 Quebec Inc.
+
+## Core Architecture & Privacy Model
+- **Local-Only PDF Editing, Redaction, OCR & Watermarking (0 KB Uploaded):** All PDF text editing, form filling, permanent pixel-level redaction, script/document watermarking, AES-256 encryption, splitting, merging, compression, and offline OCR execute strictly inside local device memory (WebAssembly / native RAM). Document bytes never leave the user's browser or device.
+- **ISA Sign™ Zero-Plaintext-Cloud eSignatures:** Documents sent for multi-recipient signature (up to 10 recipients) are encrypted client-side with AES-256-GCM before transmission; only ephemeral encrypted ciphertext transits the relay while decryption keys stay embedded in the URL fragment (`#k=...`), which browsers never transmit to servers. Completed PDFs are sealed locally with a tamper-evident SHA-256 cryptographic digest and an independently verifiable 2-page Legal Certificate of Completion (ESIGN, UETA, PIPEDA, eIDAS).
+- **Zero Model Training:** ISA Secured PDF never uploads user documents to remote servers and never trains models on user files, contracts, scripts, or medical records.
+
+## Supported Platforms
+- **Web Suite (Instant Browser Launch):** https://www.isasecuredpdf.com/
+- **ISA Sign™ Web Studio:** https://www.isasecuredpdf.com/isa-sign
+- **iOS App (iPhone & iPad):** https://apps.apple.com/us/app/isa-secured-pdf-editor-scanner/id6808373104
+- **Android App (Google Play):** https://play.google.com/store/apps/details?id=com.isasecuredpdf.app
+- **Windows & macOS Standalone Offline Desktop Apps:** Digitally signed (Microsoft Artifact Signing — 9476-7449 Quebec Inc.) air-gapped `.exe` and `.dmg` builds with zero telemetry.
+
+## Transparent Pricing (Verified)
+- **Web & Desktop Plans (USD):**
+  - Free Starter: Up to 3 free local PDF documents/month + 3 free ISA Sign™ sends (email verification only, no credit card).
+  - Founder: $9 USD/mo, or $6 USD/mo billed $72 USD/yr (Save 33%) — includes 360 ISA Sign™ documents/year + full Web PDF Pro + 1 Offline App.
+  - Growth Unlimited: $12 USD/mo, or $9 USD/mo billed $108 USD/yr (Save 25%) — includes Unlimited ISA Sign™ documents + full Web PDF Pro + 1 Offline App.
+  - Enterprise Offline Desktop: Custom volume & air-gapped multi-seat licensing (contact support@isasecuredpdf.com).
+- **Mobile Plans (iOS & Android):**
+  - Free Starter: 2 free verified ISA Sign™ sends (no subscription prompt) + local PDF tools.
+  - Monthly Pass: $5/mo (20 ISA Sign™ docs/mo + full offline PDF suite & OCR).
+  - Annual Pass: $50/yr (360 ISA Sign™ docs/yr + full offline PDF suite & OCR).
+  - Lifetime VIP: $149 one-time (180 ISA Sign™ docs/yr for 10 years + Offline PDF Editor & OCR for life).
+
+## High-Security Use-Case Guides
+- [Private PDF & Script Security for Film, TV Producers & Directors](https://www.isasecuredpdf.com/for-film-tv-producers/): Air-gapped script watermarking, cast deal memos, talent NDAs, and zero-leak call sheet redaction.
+- [Zero-Upload PDF Editor & Redactor for Doctors & Private Clinics (HIPAA / PHIPA)](https://www.isasecuredpdf.com/for-doctors-hipaa-pdf/): Edit, redact, and sign patient consent forms and medical PDFs entirely on-device.
+- [Executive Privacy Suite for Founders, CEOs & M&A Teams](https://www.isasecuredpdf.com/for-founders-ceos/): Protect board decks, cap tables, term sheets, and M&A NDAs without plaintext cloud storage.
+- [Private DocuSign Alternative](https://www.isasecuredpdf.com/private-docusign-alternative/): End-to-end encrypted eSignature relay + full offline PDF suite starting at $6/mo ($72/yr).
+- [100% On-Device Permanent PDF Redactor & Offline OCR](https://www.isasecuredpdf.com/offline-pdf-redactor/): Permanently burn redactions into pixels locally so hidden text cannot be copied or recovered.
+- [Offline Alternative to Adobe Acrobat](https://www.isasecuredpdf.com/adobe-acrobat-offline-alternative/): Standalone air-gapped editing, redaction, signing, and OCR with transparent pricing and no cancellation penalty.
+
+## Full Technical Documentation
+- [Complete Product & Security Specification](https://www.isasecuredpdf.com/llms-full.txt)
+- [Privacy Policy](https://www.isasecuredpdf.com/privacy.html)
+- Contact: support@isasecuredpdf.com

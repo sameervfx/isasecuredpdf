@@ -7,7 +7,14 @@ import { IS_ENTERPRISE_OFFLINE } from '../config/runtimeConfig';
  * Completely disabled (no-op) in Enterprise Offline Desktop builds.
  */
 export const trackEvent = (
-  eventName: 'pdf_loaded' | 'export_downloaded' | 'pricing_checkout_clicked' | 'export_save_phone' | 'export_shared',
+  eventName:
+    | 'pdf_loaded'
+    | 'export_downloaded'
+    | 'pricing_checkout_clicked'
+    | 'export_save_phone'
+    | 'export_shared'
+    | 'isa_sign_email_verified'
+    | 'isa_sign_document_sent',
   details?: string
 ) => {
   if (IS_ENTERPRISE_OFFLINE) return;

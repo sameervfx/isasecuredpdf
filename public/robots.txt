@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
 
+# Machine-readable product documentation for search & answer engines
+# https://www.isasecuredpdf.com/llms.txt
 Sitemap: https://www.isasecuredpdf.com/sitemap.xml

@@ -711,6 +711,49 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
                 <span>Done</span>
               </button>
             </div>
+
+            {/* Viral Recipient Loop — Zero-Cost Product-Led Acquisition */}
+            <div className="mt-4 p-4 rounded-2xl bg-gradient-to-br from-emerald-950/50 via-slate-900 to-cyan-950/40 border border-emerald-500/30 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
+                    Sealed Privately with ISA Sign™
+                  </div>
+                  <div className="text-sm font-bold text-white mt-0.5">
+                    Need to send or sign your own confidential PDFs?
+                  </div>
+                  <p className="text-xs text-slate-300 mt-1">
+                    Send 3 free documents on Web (or 2 free on iPhone &amp; Android) with zero plaintext cloud storage — no credit card required.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href="https://www.isasecuredpdf.com/isa-sign"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition"
+                >
+                  Send 3 Free Docs on Web →
+                </a>
+                <a
+                  href="https://apps.apple.com/us/app/isa-secured-pdf-editor-scanner/id6808373104"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-semibold text-xs transition"
+                >
+                  iPhone &amp; iPad App
+                </a>
+                <a
+                  href="https://play.google.com/store/apps/details?id=com.isasecuredpdf.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-semibold text-xs transition"
+                >
+                  Android App
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       ) : (

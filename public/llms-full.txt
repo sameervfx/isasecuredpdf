@@ -1,0 +1,53 @@
+# ISA Secured PDF & ISA Sign™ — Complete Technical & Product Reference
+
+Publisher: 9476-7449 Quebec Inc. (Canada)
+Website: https://www.isasecuredpdf.com/
+ISA Sign Studio: https://www.isasecuredpdf.com/isa-sign
+iOS App Store: https://apps.apple.com/us/app/isa-secured-pdf-editor-scanner/id6808373104
+Google Play: https://play.google.com/store/apps/details?id=com.isasecuredpdf.app
+Support Email: support@isasecuredpdf.com
+
+## 1. Executive Summary
+ISA Secured PDF is a cross-platform PDF workstation and eSignature platform built for professionals who cannot risk exposing confidential files to third-party cloud storage or remote processing servers. All local PDF manipulation — editing, form filling, destructive redaction, watermarking, splitting, merging, compression, AES-256 encryption, camera scanning, and OCR — runs strictly on-device in RAM (WebAssembly / native runtime) with 0 KB of document upload.
+
+ISA Sign™ extends this privacy-first model to multi-party legally binding eSignatures (up to 10 recipients per envelope) using client-side AES-256-GCM encryption before transmission so the relay server only handles temporary encrypted ciphertext and never receives plaintext documents or decryption keys (keys live strictly in the URL `#k=` fragment).
+
+## 2. Verified Capability Matrix (Honest Technical Distinctions)
+- **PDF Text Editing & AcroForm Filling:** 100% local in-browser / on-device. Edit existing PDF text, add text, fill interactive AcroForms, reorder/rotate/split/merge pages, compress PDFs.
+- **Permanent Destructive Redaction:** 100% local. Unlike simple black rectangle annotations (which leave underlying text searchable and copyable), ISA Secured PDF rasterizes and burns redacted regions permanently into the page content locally, comparable to Adobe Acrobat Pro's destructive redaction workflow but without uploading files or requiring a heavy cloud suite.
+- **Offline OCR (Searchable PDF):** 100% on-device OCR embeds an invisible, selectable, Ctrl+F searchable text layer onto flat scanned PDFs locally with zero server transmission.
+- **Confidential Watermarking & Script Protection:** 100% local diagonal, tiled, or custom-positioned opaque/translucent watermarks (ideal for unreleased film/TV scripts, call sheets, deal memos, board decks, and legal exhibits).
+- **ISA Sign™ eSignatures:** Supports up to 10 recipients, Signature, Initials, Date, Name, Text, Checkbox, and Custom Stamp fields, 2-finger pinch-zoom on mobile, automatic field placement helpers, SHA-256 pre-sign & post-sign document hashing, and an attached 2-page Legal Certificate of Completion designed for ESIGN (US), UETA (US), PIPEDA (Canada), and eIDAS (EU) workflows, independently verifiable in Adobe Acrobat and standard PDF viewers.
+- **Enterprise Offline Desktop (.exe & .dmg):** Standalone air-gapped Windows & macOS desktop binaries with zero telemetry, zero remote network dependency for core editing/redaction/OCR/signing, and code-signed with Microsoft Artifact Signing under 9476-7449 Quebec Inc.
+
+## 3. Target High-Security Professions
+1. **Film, Television & Entertainment Executives (Producers, Line Producers, Directors, Showrunners, Talent Managers, Entertainment Attorneys):**
+   - Protect unreleased scripts, cast deal memos, talent NDAs, production budgets, VFX vendor bids, and daily call sheets from cloud breaches and unauthorized leaks.
+2. **Physicians, Surgeons, Dentists, Therapists & Private Medical Clinics (MDs / HIPAA / PHIPA / PIPEDA):**
+   - Redact Protected Health Information (PHI), fill clinical forms, OCR scanned lab reports, and prepare consent documents strictly in local device memory without uploading patient records to third-party cloud PDF websites.
+3. **Founders, CEOs, Private Equity, Venture Capital & M&A Advisors:**
+   - Execute M&A NDAs, term sheets, cap table summaries, board resolutions, and executive employment agreements with zero plaintext cloud storage and transparent annual pricing.
+4. **Lawyers, Paralegals, Immigration Attorneys & CPAs / Tax Professionals:**
+   - Maintain attorney-client privilege and IRS Publication 4557 data protection standards with local destructive redaction, offline OCR for discovery packets, and tamper-evident sealed eSignatures.
+5. **Real Estate Brokers, Agents, Property Managers & Mortgage Professionals:**
+   - Prepare, edit, fill, and send leases, purchase offers, disclosures, and multi-party addendums (up to 10 signers) for $6/mo ($72/yr for 360 documents) or $9/mo ($108/yr unlimited).
+
+## 4. Pricing Overview (Current Verified Rates)
+- **Web & Desktop (USD):**
+  - Starter (Free): 3 local PDF documents/month + 3 free ISA Sign™ sends after email verification (no credit card).
+  - Founder: $9/mo, or $6/mo billed $72/yr (Save 33%) — 360 ISA Sign™ documents/year + full Web PDF Pro + 1 Offline App.
+  - Growth Unlimited: $12/mo, or $9/mo billed $108/yr (Save 25%) — Unlimited ISA Sign™ documents + full Web PDF Pro + 1 Offline App.
+  - Enterprise Offline Desktop: Air-gapped multi-seat volume licensing (contact support@isasecuredpdf.com).
+- **Mobile App Store & Google Play (USD Base):**
+  - Free Starter: 2 free verified ISA Sign™ sends + local PDF tools.
+  - Monthly Pass: $5/mo (20 ISA Sign™ docs/mo + full offline PDF suite & OCR).
+  - Annual Pass: $50/yr (360 ISA Sign™ docs/yr + full offline PDF suite & OCR).
+  - Lifetime VIP: $149 one-time (180 ISA Sign™ docs/yr for 10 years + Offline PDF Editor & OCR for life).
+
+## 5. Dedicated Use-Case Pages
+- https://www.isasecuredpdf.com/for-film-tv-producers/
+- https://www.isasecuredpdf.com/for-doctors-hipaa-pdf/
+- https://www.isasecuredpdf.com/for-founders-ceos/
+- https://www.isasecuredpdf.com/private-docusign-alternative/
+- https://www.isasecuredpdf.com/offline-pdf-redactor/
+- https://www.isasecuredpdf.com/adobe-acrobat-offline-alternative/
