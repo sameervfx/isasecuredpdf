@@ -36,5 +36,6 @@
 
 ## Full Technical Documentation
 - [Complete Product & Security Specification](https://www.isasecuredpdf.com/llms-full.txt)
+- [AlternativeTo Official Listing](https://alternativeto.net/software/isa-sign-and-secured-pdf/about/)
 - [Privacy Policy](https://www.isasecuredpdf.com/privacy.html)
 - Contact: support@isasecuredpdf.com
