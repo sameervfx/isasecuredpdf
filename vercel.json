@@ -27,6 +27,16 @@
       "permanent": false
     }
   ],
+  "rewrites": [
+    {
+      "source": "/isa-sign",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/isa-sign/",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

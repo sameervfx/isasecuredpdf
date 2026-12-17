@@ -163,7 +163,7 @@ export const App: React.FC = () => {
     parseSigningHash(window.location.hash)
   );
   const [isISASignLandingOpen, setIsISASignLandingOpen] = useState<boolean>(
-    () => typeof window !== 'undefined' && window.location.pathname === '/isa-sign'
+    () => typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/isa-sign'
   );
   const [isWatermarkModalOpen, setIsWatermarkModalOpen] = useState<boolean>(false);
   const [isPageManagerOpen, setIsPageManagerOpen] = useState<boolean>(false);
