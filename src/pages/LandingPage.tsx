@@ -1278,9 +1278,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <span className={`font-semibold whitespace-nowrap ${isLight ? 'text-slate-900' : 'text-slate-200'}`}>ISASecuredPDF © 2026</span>
             </div>
 
-            {/* App Store Badges (Rendered on Web; hidden on iOS native app per Guideline 2.3.10) */}
+            {/* App Store & Directory Badges (Rendered on Web; hidden on iOS/Android native apps per Guideline 2.3.10) */}
             {!isNativeApp && (
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 {/* Apple App Store Badge */}
                 <a
                   href="https://apps.apple.com/us/app/isa-secured-pdf-editor-scanner/id6808373104"
@@ -1316,6 +1316,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span className="text-[8px] uppercase tracking-wider text-slate-400 font-semibold block group-hover:text-emerald-400 transition">GET IT ON</span>
                     <span className="text-xs font-bold text-white tracking-tight">Google Play</span>
                   </div>
+                </a>
+
+                {/* AlternativeTo Verified Listing Badge */}
+                <a
+                  href="https://alternativeto.net/software/isa-sign-and-secured-pdf/about/?utm_source=badge&utm_medium=referral"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center hover:opacity-90 transition shadow-md rounded-xl overflow-hidden"
+                  title="ISA Sign & Secured PDF on AlternativeTo"
+                >
+                  <img
+                    src="https://alternativeto.net/static/badges/badge-compact-color.svg"
+                    alt="ISA Sign & Secured PDF | AlternativeTo"
+                    width={118}
+                    height={38}
+                    loading="lazy"
+                    className="h-[38px] w-auto block"
+                  />
                 </a>
               </div>
             )}
