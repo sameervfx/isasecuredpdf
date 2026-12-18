@@ -31,30 +31,42 @@ jobs:
 
       - name: Package & Sign macOS DMG (Apple Silicon arm64 + Intel x64)
         env:
-          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
         run: |
-          if [ -z "$CSC_LINK" ]; then
+          if [ -z "$MAC_CSC_LINK" ]; then
             echo "WARNING: MAC_CSC_LINK secret not set — building unsigned pilot DMG."
             CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac dmg --arm64 --x64 --publish never
           else
-            echo "Apple Developer ID certificate detected — normalizing PKCS#12 for macOS Keychain..."
-            printf '%s' "$CSC_LINK" | base64 --decode > /tmp/orig_cert.p12
+            echo "Apple Developer ID certificate detected — importing into dedicated macOS Keychain..."
+            printf '%s' "$MAC_CSC_LINK" | base64 --decode > /tmp/orig_cert.p12
             OPENSSL3="/opt/homebrew/opt/openssl@3/bin/openssl"
             if [ ! -x "$OPENSSL3" ]; then
               OPENSSL3="$(brew --prefix openssl@3 2>/dev/null)/bin/openssl"
             fi
-            if [ -x "$OPENSSL3" ]; then
-              "$OPENSSL3" pkcs12 -in /tmp/orig_cert.p12 -passin env:CSC_KEY_PASSWORD -nodes -out /tmp/cert_all.pem
-              "$OPENSSL3" pkcs12 -export -legacy -in /tmp/cert_all.pem -out /tmp/mac_cert_legacy.p12 -passout env:CSC_KEY_PASSWORD
-              export CSC_LINK="/tmp/mac_cert_legacy.p12"
-            else
-              echo "OpenSSL 3 not found; using original PKCS#12."
-              export CSC_LINK="/tmp/orig_cert.p12"
-            fi
+            "$OPENSSL3" pkcs12 -in /tmp/orig_cert.p12 -passin env:MAC_CSC_KEY_PASSWORD -nodes -out /tmp/cert_all.pem
+            "$OPENSSL3" pkcs12 -export -legacy -in /tmp/cert_all.pem -out /tmp/mac_cert_legacy.p12 -passout env:MAC_CSC_KEY_PASSWORD
+
+            KEYCHAIN_PATH="$RUNNER_TEMP/isa-signing.keychain-db"
+            KEYCHAIN_PASS="IsaBuildKeychain2026!"
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+            curl -fsSL https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o /tmp/DeveloperIDG2CA.cer
+            security import /tmp/DeveloperIDG2CA.cer -k "$KEYCHAIN_PATH" -T /usr/bin/codesign || true
+
+            security import /tmp/mac_cert_legacy.p12 -k "$KEYCHAIN_PATH" -P "$MAC_CSC_KEY_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+            security default-keychain -s "$KEYCHAIN_PATH"
+            security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+
             echo "Signing with Apple Developer ID & Hardened Runtime..."
             npx electron-builder --mac dmg --arm64 --x64 --publish never
-            rm -f /tmp/orig_cert.p12 /tmp/cert_all.pem /tmp/mac_cert_legacy.p12
+
+            security delete-keychain "$KEYCHAIN_PATH" || true
+            rm -f /tmp/orig_cert.p12 /tmp/cert_all.pem /tmp/mac_cert_legacy.p12 /tmp/DeveloperIDG2CA.cer
           fi
 
       - name: Notarize & Staple macOS DMGs via Apple Notary Service
