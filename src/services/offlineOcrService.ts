@@ -12,13 +12,16 @@ import {
 } from 'pdf-lib';
 import { getDocument, GlobalWorkerOptions, VerbosityLevel } from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
+import { IS_ENTERPRISE_OFFLINE } from '../config/runtimeConfig';
+
+const BUNDLED_OFFLINE_LANGS = new Set(['eng', 'fra']);
 
 export interface OcrLanguageOption {
   code: string;
   label: string;
 }
 
-export const OCR_LANGUAGES: OcrLanguageOption[] = [
+const ALL_OCR_LANGUAGES: OcrLanguageOption[] = [
   { code: 'eng', label: 'English' },
   { code: 'fra', label: 'French (Français)' },
   { code: 'spa', label: 'Spanish (Español)' },
@@ -27,6 +30,13 @@ export const OCR_LANGUAGES: OcrLanguageOption[] = [
   { code: 'por', label: 'Portuguese (Português)' },
   { code: 'nld', label: 'Dutch (Nederlands)' },
 ];
+
+export const OCR_LANGUAGES: OcrLanguageOption[] = IS_ENTERPRISE_OFFLINE
+  ? [
+      { code: 'eng', label: 'English (100% Air-Gapped Local)' },
+      { code: 'fra', label: 'French / Français (100% Air-Gapped Local)' },
+    ]
+  : ALL_OCR_LANGUAGES;
 
 export interface OcrProgressInfo {
   currentPage: number;
@@ -182,8 +192,19 @@ export async function runOfflinePdfOcr(
   const { createWorker, PSM } = await import('tesseract.js');
 
   let activePageIdx = 0;
-  const worker = await createWorker(language, 1, {
-    logger: (m) => {
+  const useLocalLangPack = IS_ENTERPRISE_OFFLINE || BUNDLED_OFFLINE_LANGS.has(language);
+  const workerOptions: Record<string, any> = {
+    workerPath: '/ocr/worker.min.js',
+    corePath: '/ocr/core',
+    workerBlobURL: false,
+    ...(useLocalLangPack
+      ? {
+          langPath: '/ocr/lang',
+          gzip: true,
+          cacheMethod: IS_ENTERPRISE_OFFLINE ? 'none' : 'write',
+        }
+      : {}),
+    logger: (m: any) => {
       if (m.status === 'recognizing text' && typeof m.progress === 'number') {
         const basePct = 15 + (activePageIdx / Math.max(1, totalTarget)) * 80;
         const pageSlice = (1 / Math.max(1, totalTarget)) * 80;
@@ -196,7 +217,8 @@ export async function runOfflinePdfOcr(
         });
       }
     },
-  });
+  };
+  const worker = await createWorker(language, 1, workerOptions);
 
   await worker.setParameters({
     tessedit_pageseg_mode: PSM.SPARSE_TEXT,

@@ -1,0 +1,50 @@
+name: Build macOS Enterprise Offline Desktop (.dmg)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Enterprise Offline Version Label (e.g. 1.8.1)'
+        required: false
+        default: '1.8.1'
+
+jobs:
+  build-macos-enterprise-dmg:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --no-audit
+
+      - name: Build Enterprise Offline Web Bundle (100% Air-Gapped + Local OCR)
+        env:
+          VITE_ENTERPRISE_OFFLINE: 'true'
+        run: npx vite build
+
+      - name: Package macOS Universal DMG (Apple Silicon arm64 + Intel x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --mac dmg --arm64 --x64 --publish never
+
+      - name: Generate SHA-256 Checksums
+        run: |
+          cd release
+          shasum -a 256 *.dmg > SHA256_CHECKSUMS_MACOS.txt
+          cat SHA256_CHECKSUMS_MACOS.txt
+
+      - name: Upload macOS Enterprise Offline DMG Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ISASecuredPDF-Enterprise-Offline-macOS-v${{ inputs.release_version }}
+          path: |
+            release/*.dmg
+            release/SHA256_CHECKSUMS_MACOS.txt
+          retention-days: 30
