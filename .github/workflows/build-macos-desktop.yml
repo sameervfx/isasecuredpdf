@@ -38,8 +38,23 @@ jobs:
             echo "WARNING: MAC_CSC_LINK secret not set — building unsigned pilot DMG."
             CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac dmg --arm64 --x64 --publish never
           else
-            echo "Apple Developer ID certificate detected — signing with Hardened Runtime."
+            echo "Apple Developer ID certificate detected — normalizing PKCS#12 for macOS Keychain..."
+            printf '%s' "$CSC_LINK" | base64 --decode > /tmp/orig_cert.p12
+            OPENSSL3="/opt/homebrew/opt/openssl@3/bin/openssl"
+            if [ ! -x "$OPENSSL3" ]; then
+              OPENSSL3="$(brew --prefix openssl@3 2>/dev/null)/bin/openssl"
+            fi
+            if [ -x "$OPENSSL3" ]; then
+              "$OPENSSL3" pkcs12 -in /tmp/orig_cert.p12 -passin env:CSC_KEY_PASSWORD -nodes -out /tmp/cert_all.pem
+              "$OPENSSL3" pkcs12 -export -legacy -in /tmp/cert_all.pem -out /tmp/mac_cert_legacy.p12 -passout env:CSC_KEY_PASSWORD
+              export CSC_LINK="/tmp/mac_cert_legacy.p12"
+            else
+              echo "OpenSSL 3 not found; using original PKCS#12."
+              export CSC_LINK="/tmp/orig_cert.p12"
+            fi
+            echo "Signing with Apple Developer ID & Hardened Runtime..."
             npx electron-builder --mac dmg --arm64 --x64 --publish never
+            rm -f /tmp/orig_cert.p12 /tmp/cert_all.pem /tmp/mac_cert_legacy.p12
           fi
 
       - name: Notarize & Staple macOS DMGs via Apple Notary Service
