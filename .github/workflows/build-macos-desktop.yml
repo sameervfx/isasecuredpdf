@@ -29,16 +29,53 @@ jobs:
           VITE_ENTERPRISE_OFFLINE: 'true'
         run: npx vite build
 
-      - name: Package macOS Universal DMG (Apple Silicon arm64 + Intel x64)
+      - name: Package & Sign macOS DMG (Apple Silicon arm64 + Intel x64)
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --mac dmg --arm64 --x64 --publish never
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+        run: |
+          if [ -z "$CSC_LINK" ]; then
+            echo "WARNING: MAC_CSC_LINK secret not set — building unsigned pilot DMG."
+            CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac dmg --arm64 --x64 --publish never
+          else
+            echo "Apple Developer ID certificate detected — signing with Hardened Runtime."
+            npx electron-builder --mac dmg --arm64 --x64 --publish never
+          fi
 
-      - name: Generate SHA-256 Checksums
+      - name: Notarize & Staple macOS DMGs via Apple Notary Service
+        if: ${{ secrets.MAC_CSC_LINK != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_SPECIFIC_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cd release
+          for dmg in *.dmg; do
+            echo "=== Submitting $dmg to Apple Notary Service ==="
+            xcrun notarytool submit "$dmg" \
+              --apple-id "$APPLE_ID" \
+              --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+              --team-id "$APPLE_TEAM_ID" \
+              --wait
+            echo "=== Stapling notarization ticket to $dmg ==="
+            xcrun stapler staple "$dmg"
+            xcrun stapler validate "$dmg"
+          done
+
+      - name: Generate SHA-256 Checksums & Signature Verification Report
         run: |
           cd release
           shasum -a 256 *.dmg > SHA256_CHECKSUMS_MACOS.txt
           cat SHA256_CHECKSUMS_MACOS.txt
+          echo "=== macOS Signature & Gatekeeper Verification ===" > MACOS_SIGNATURE_VERIFICATION.txt
+          for dmg in *.dmg; do
+            echo "" >> MACOS_SIGNATURE_VERIFICATION.txt
+            echo "File: $dmg" >> MACOS_SIGNATURE_VERIFICATION.txt
+            codesign -dv --verbose=2 "$dmg" 2>&1 >> MACOS_SIGNATURE_VERIFICATION.txt || true
+            xcrun stapler validate "$dmg" 2>&1 >> MACOS_SIGNATURE_VERIFICATION.txt || true
+            spctl -a -t open --context context:primary-signature -v "$dmg" 2>&1 >> MACOS_SIGNATURE_VERIFICATION.txt || true
+          done
+          cat MACOS_SIGNATURE_VERIFICATION.txt
 
       - name: Upload macOS Enterprise Offline DMG Artifacts
         uses: actions/upload-artifact@v4
@@ -47,4 +84,5 @@ jobs:
           path: |
             release/*.dmg
             release/SHA256_CHECKSUMS_MACOS.txt
+            release/MACOS_SIGNATURE_VERIFICATION.txt
           retention-days: 30
