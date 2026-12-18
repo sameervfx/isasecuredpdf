@@ -4,6 +4,7 @@ const { app, BrowserWindow, Menu, shell, dialog, ipcMain, session } = require('e
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const licenseManager = require('./licenseManager.cjs');
 
 // Set Windows App UserModelID for taskbar & default app association (Windows only)
 if (process.platform === 'win32') {
@@ -670,6 +671,58 @@ ipcMain.handle('print-html-native', async (_event, htmlContent) => {
       resolve({ success: false, error: err.message });
     }
   });
+});
+
+// Enterprise Offline Cryptographic License IPC Handlers (100% Air-Gapped)
+ipcMain.handle('license-get-status', async () => {
+  try {
+    return licenseManager.getLicenseStatus(app);
+  } catch (err) {
+    return {
+      valid: false,
+      reason: 'error',
+      message: err?.message || 'Unable to verify license status.',
+      machineId: licenseManager.getMachineId(),
+    };
+  }
+});
+
+ipcMain.handle('license-import-dialog', async () => {
+  try {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Select ISA Secured PDF Enterprise License (.isalic)',
+      filters: [
+        { name: 'ISA Enterprise License', extensions: ['isalic', 'json'] },
+        { name: 'All Files', extensions: ['*'] },
+      ],
+      properties: ['openFile'],
+    });
+    if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+      return { canceled: true };
+    }
+    const rawText = fs.readFileSync(result.filePaths[0], 'utf8');
+    return licenseManager.installLicenseText(app, rawText);
+  } catch (err) {
+    return {
+      valid: false,
+      reason: 'read_error',
+      message: err?.message || 'Failed to read license file.',
+      machineId: licenseManager.getMachineId(),
+    };
+  }
+});
+
+ipcMain.handle('license-import-text', async (_event, rawText) => {
+  try {
+    return licenseManager.installLicenseText(app, String(rawText || ''));
+  } catch (err) {
+    return {
+      valid: false,
+      reason: 'install_error',
+      message: err?.message || 'Failed to install license.',
+      machineId: licenseManager.getMachineId(),
+    };
+  }
 });
 
 app.whenReady().then(() => {

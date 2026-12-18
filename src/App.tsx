@@ -20,6 +20,7 @@ import { isNativeMobileApp, isIOSPlatform } from './utils/platform';
 import { scheduleWelcomeNotificationOnce, cancelWelcomeNotification } from './utils/welcomeNotification';
 import { IS_ENTERPRISE_OFFLINE } from './config/runtimeConfig';
 import { zeroizeBuffer } from './services/securityService';
+import { EnterpriseLicenseGate } from './components/EnterpriseLicenseGate';
 
 // Resilient lazy loader: automatically recovers once if a live deploy replaced chunk hashes
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -2568,6 +2569,7 @@ export const App: React.FC = () => {
           </div>
         </div>
       )}
+      {IS_ENTERPRISE_OFFLINE && <EnterpriseLicenseGate />}
     </div>
     </Suspense>
   );

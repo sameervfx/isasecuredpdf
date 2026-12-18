@@ -1,6 +1,15 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-// Expose safe Electron APIs to the renderer process via window.electronAPI
+const ALLOWED_MENU_CHANNELS = new Set([
+  'menu-open-file',
+  'menu-load-sample',
+  'menu-export-pdf',
+  'open-pdf-payload',
+  'menu-zoom-in',
+  'menu-zoom-out',
+  'menu-zoom-actual',
+  'set-fullscreen-state',
+]);
 contextBridge.exposeInMainWorld('electronAPI', {
   // File dialogs & direct disk reads
   showSaveDialog: (defaultName) => ipcRenderer.invoke('show-save-dialog', defaultName),
@@ -29,9 +38,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
   isFullscreen: () => ipcRenderer.invoke('is-fullscreen'),
   onSetFullscreenState: (callback) => ipcRenderer.on('set-fullscreen-state', (_evt, val) => callback(val)),
   openPdfInSystemViewer: (base64Data, fileName) => ipcRenderer.invoke('open-pdf-in-system-viewer', base64Data, fileName),
+  printHtmlNative: (htmlContent) => ipcRenderer.invoke('print-html-native', htmlContent),
 
-  // Remove listeners
-  removeAllListeners: (channel) => ipcRenderer.removeAllListeners(channel),
+  // Enterprise Offline Cryptographic Licensing (100% Air-Gapped Ed25519)
+  getEnterpriseLicenseStatus: () => ipcRenderer.invoke('license-get-status'),
+  importEnterpriseLicenseDialog: () => ipcRenderer.invoke('license-import-dialog'),
+  importEnterpriseLicenseText: (rawText) => ipcRenderer.invoke('license-import-text', rawText),
+
+  // Remove listeners (strictly allowlisted menu channels only)
+  removeAllListeners: (channel) => {
+    if (ALLOWED_MENU_CHANNELS.has(channel)) {
+      ipcRenderer.removeAllListeners(channel);
+    }
+  },
 
   // Environment
   isElectron: true,
