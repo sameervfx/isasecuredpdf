@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ISASignHeroButton } from '../components/ISASignHeroButton';
 import {
   ShieldCheck,
   Download,
@@ -282,22 +283,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {!isNativeApp && onOpenISASignLanding && (
             <button
               onClick={onOpenISASignLanding}
-              title="ISign — Zero-Knowledge eSignature Studio & DocuSign Alternative"
+              title="ISA Sign™ — Zero-Knowledge eSignature Studio & DocuSign Alternative"
               className="hidden sm:flex items-center space-x-1 px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 rounded-xl text-[11px] sm:text-xs font-extrabold text-emerald-300 transition active:scale-95 shadow whitespace-nowrap"
             >
               <PenTool className="w-3.5 h-3.5 text-emerald-400" />
-              <span>ISign</span>
+              <span>ISA Sign</span>
             </button>
           )}
 
           {isNativeApp && onOpenISASignLanding ? (
             <button
               onClick={onOpenISASignLanding}
-              title="ISign — Zero-Knowledge eSignature Studio"
+              title="ISA Sign™ — Zero-Knowledge eSignature Studio"
               className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-extrabold rounded-xl shadow-lg shadow-emerald-500/25 border border-emerald-400/40 transition transform active:scale-95 whitespace-nowrap"
             >
               <PenTool className="w-3.5 h-3.5 text-white" />
-              <span>ISign</span>
+              <span>ISA Sign</span>
             </button>
           ) : (
             <button
@@ -335,7 +336,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   }}
                   className="w-full p-3 bg-emerald-950 border border-emerald-500/50 rounded-xl hover:bg-emerald-900 text-emerald-300 transition flex items-center justify-between shadow-md active:scale-98 text-left"
                 >
-                  <span>✍️ ISign (eSignature Suite)</span>
+                  <span>✍️ ISA Sign (eSignature Suite)</span>
                   <span className="text-xs text-emerald-400 font-mono">→</span>
                 </button>
               )}
@@ -458,24 +459,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {!isNativeApp ? (
               <div className="mt-7 space-y-3 w-full">
                 {/* Row 1: Two Equal Flagship Buttons (PDF Editor + ISA Sign™) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                <div className="grid grid-cols-1 sm:grid-cols-2 items-stretch gap-3 w-full">
                   <button
                     onClick={handleGateCheckAndLaunch}
-                    className={`w-full flex items-center justify-center space-x-2 px-5 py-4 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/35 whitespace-nowrap`}
+                    className={`w-full min-w-0 flex items-center justify-center space-x-2 px-4 py-3.5 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-[15px] rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition ring-2 ring-cyan-400/35 leading-tight text-center`}
                   >
                     <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
                     <span>Open Free Web Editor →</span>
                   </button>
 
                   {onOpenISASignLanding && (
-                    <button
-                      type="button"
-                      onClick={onOpenISASignLanding}
-                      className="w-full flex items-center justify-center space-x-2 px-5 py-4 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm sm:text-base rounded-2xl shadow-xl shadow-emerald-500/30 border-2 border-emerald-300/70 transition transform active:scale-95 ring-2 ring-emerald-400/35 whitespace-nowrap"
-                    >
-                      <PenTool className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-                      <span>ISA Sign™ eSignatures →</span>
-                    </button>
+                    <ISASignHeroButton onClick={onOpenISASignLanding} />
                   )}
                 </div>
 
@@ -497,24 +491,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             ) : (
               <div className="mt-8 space-y-3 max-w-2xl mx-auto w-full">
                 {/* Row 1: Two Equal Flagship Buttons (PDF Editor + ISA Sign™) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                <div className="grid grid-cols-1 sm:grid-cols-2 items-stretch gap-3 w-full">
                   <button
                     onClick={handleGateCheckAndLaunch}
-                    className={`w-full flex items-center justify-center space-x-2 px-5 py-4 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition transform active:scale-95 ring-2 ring-cyan-400/35 whitespace-nowrap`}
+                    className={`w-full min-w-0 flex items-center justify-center space-x-2 px-4 py-3.5 bg-gradient-to-r ${primaryBtnClass} text-white font-extrabold text-sm sm:text-[15px] rounded-2xl shadow-xl shadow-cyan-500/25 border-2 border-cyan-400/50 transition ring-2 ring-cyan-400/35 leading-tight text-center`}
                   >
                     <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
                     <span>Open Free Editor →</span>
                   </button>
 
                   {onOpenISASignLanding && (
-                    <button
-                      type="button"
-                      onClick={onOpenISASignLanding}
-                      className="w-full flex items-center justify-center space-x-2 px-5 py-4 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm sm:text-base rounded-2xl shadow-xl shadow-emerald-500/30 border-2 border-emerald-300/70 transition transform active:scale-95 ring-2 ring-emerald-400/35 whitespace-nowrap"
-                    >
-                      <PenTool className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-                      <span>ISA Sign™ eSignatures →</span>
-                    </button>
+                    <ISASignHeroButton onClick={onOpenISASignLanding} />
                   )}
                 </div>
 
