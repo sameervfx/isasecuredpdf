@@ -1255,9 +1255,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </section>
 
       {/* 7. Comprehensive Footer */}
-      <footer className={`mt-auto ${isLight ? 'bg-white border-t border-slate-200 text-slate-800' : 'bg-slate-950 border-t border-slate-800/80 text-slate-400'} px-4 lg:px-8 pt-8 ${isNativeApp ? 'pb-[max(3.5rem,env(safe-area-inset-bottom)+2rem)]' : 'pb-10'}`}>
-        <div className={`max-w-7xl mx-auto flex flex-col ${isNativeApp ? 'items-center text-center gap-5' : 'md:flex-row items-center justify-between gap-6'} text-xs font-normal`}>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+      <footer className={`mt-auto ${isLight ? 'bg-white border-t border-slate-200 text-slate-800' : 'bg-slate-950 border-t border-slate-800/80 text-slate-400'} px-4 sm:px-8 lg:px-10 pt-8 ${isNativeApp ? 'pb-[max(3.5rem,env(safe-area-inset-bottom)+2rem)]' : 'pb-10'}`}>
+        <div className={`w-full max-w-[1680px] mx-auto flex flex-col ${isNativeApp ? 'items-center text-center gap-5' : 'lg:flex-row items-center justify-between gap-6 lg:gap-12'} text-xs font-normal`}>
+          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
             <div className="inline-flex items-center justify-center space-x-2.5">
               <div className="p-1.5 bg-cyan-500/10 text-cyan-500 rounded-lg shrink-0">
                 <ShieldCheck className="w-5 h-5" />
