@@ -1323,23 +1323,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   />
                 </a>
 
-                {/* SaaSHub Verified Listing Badge */}
+                {/* SaaSHub Official Approved Listing Badge */}
                 <a
-                  href="https://www.saashub.com/isa-secured-pdf?utm_source=badge&utm_medium=referral"
+                  href="https://www.saashub.com/isa-secured-pdf?utm_source=badge&utm_campaign=badge&utm_content=isa-secured-pdf&badge_variant=color&badge_kind=approved"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-3 h-[38px] rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-cyan-400/60 transition shadow-md group"
-                  title="ISA Secured PDF — Verified on SaaSHub"
+                  className="inline-flex items-center hover:opacity-90 transition shadow-md rounded-xl overflow-hidden bg-white"
+                  title="ISA Secured PDF — Approved on SaaSHub"
                 >
-                  <span className="w-5 h-5 rounded-md bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 font-black text-[10px] flex items-center justify-center shrink-0">
-                    S
-                  </span>
-                  <div className="text-left leading-none">
-                    <span className="text-[8px] uppercase tracking-wider text-slate-400 font-semibold block group-hover:text-cyan-300 transition">
-                      VERIFIED ON
-                    </span>
-                    <span className="text-xs font-bold text-white tracking-tight">SaaSHub</span>
-                  </div>
+                  <img
+                    src="https://cdn-b.saashub.com/img/badges/approved-color.png"
+                    alt="ISA Secured PDF — Approved on SaaSHub"
+                    height={38}
+                    loading="lazy"
+                    className="h-[38px] w-auto block"
+                  />
                 </a>
               </div>
             )}
