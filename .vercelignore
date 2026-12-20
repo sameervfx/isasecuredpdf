@@ -24,6 +24,7 @@ Advirtisment/
 *.log
 *.webm
 *.mp4
+!public/videos/isa-sign-walkthrough-demo.mp4
 *.pdf
 
 # Large store promotional artwork not used on web
