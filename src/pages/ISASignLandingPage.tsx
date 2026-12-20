@@ -190,7 +190,22 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
   const [verifiedWebUser, setVerifiedWebUser] = useState<VerifiedWebUser | null>(() => readVerifiedWebUser());
   const [showSignInModal, setShowSignInModal] = useState(false);
   const [showEnterpriseModal, setShowEnterpriseModal] = useState(false);
-  const [showLiveDemo, setShowLiveDemo] = useState(false);
+  const [showLiveDemo, setShowLiveDemo] = useState(() => {
+    try {
+      const pending = sessionStorage.getItem('isa_sign_auto_demo_pending') === '1';
+      const seen = sessionStorage.getItem('isa_sign_auto_demo_seen') === '1';
+      const alreadySignedIn = Boolean(readVerifiedWebUser());
+      const isNative = isAndroidPlatform() || isIOSPlatform() || isNativeMobileApp();
+      if (pending) {
+        sessionStorage.removeItem('isa_sign_auto_demo_pending');
+      }
+      if (pending && !seen && !alreadySignedIn && !isNative) {
+        sessionStorage.setItem('isa_sign_auto_demo_seen', '1');
+        return true;
+      }
+    } catch {}
+    return false;
+  });
   const [templateSearch, setTemplateSearch] = useState('');
   const [templateCategory, setTemplateCategory] = useState<'All' | ContractTemplateDef['category']>('All');
   const [downloadingTplId, setDownloadingTplId] = useState<string | null>(null);
@@ -549,6 +564,37 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
                 </div>
                 <span className="text-[11px] font-mono text-cyan-300">Zero Plaintext Server Storage</span>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Embedded Guided Walkthrough Video Demo Section (#demo) */}
+      <section id="demo" className="py-16 border-t border-slate-800/80 bg-[#050914]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
+          <div className="text-center max-w-3xl mx-auto space-y-2.5">
+            <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+              <Play className="w-3.5 h-3.5 fill-emerald-300" />
+              <span>60-Second Guided Voiceover Walkthrough</span>
+            </div>
+            <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
+              Watch ISA Sign™ in Action — Real Studio Pages
+            </h2>
+            <p className="text-sm sm:text-base text-slate-400">
+              See every step from loading a PDF in browser RAM, placing Signature &amp; Date fields, and AES-256-GCM encryption to independent SHA-256 seal verification.
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-emerald-500/35 bg-slate-950 p-2 sm:p-3 shadow-2xl shadow-emerald-500/10">
+            <div className="relative rounded-2xl overflow-hidden bg-black aspect-video">
+              <video
+                src="/videos/isa-sign-walkthrough-demo.mp4"
+                poster="/videos/isa-sign-walkthrough-poster.jpg"
+                controls
+                playsInline
+                preload="metadata"
+                className="w-full h-full object-contain bg-black"
+              />
             </div>
           </div>
         </div>

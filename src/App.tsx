@@ -1846,6 +1846,9 @@ export const App: React.FC = () => {
             onLaunchEditor={handleLaunchEditor}
             onOpenDroppedFile={openPdfFile}
             onOpenISASignLanding={() => {
+              try {
+                sessionStorage.setItem('isa_sign_auto_demo_pending', '1');
+              } catch {}
               setIsISASignLandingOpen(true);
               window.scrollTo({ top: 0 });
             }}
