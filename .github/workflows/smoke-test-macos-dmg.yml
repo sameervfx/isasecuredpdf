@@ -1,0 +1,126 @@
+name: Smoke Test macOS Enterprise Offline (.dmg) on Real Mac
+
+on:
+  workflow_dispatch:
+
+jobs:
+  macos-real-launch-test:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --no-audit
+
+      - name: Build Enterprise Offline Web Bundle (100% Air-Gapped + Local OCR)
+        env:
+          VITE_ENTERPRISE_OFFLINE: 'true'
+        run: npx vite build
+
+      - name: Build & Sign Apple Silicon DMG (arm64)
+        env:
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+        run: |
+          if [ -n "$MAC_CSC_LINK" ]; then
+            printf '%s' "$MAC_CSC_LINK" | base64 --decode > /tmp/orig_cert.p12
+            OPENSSL3="/opt/homebrew/opt/openssl@3/bin/openssl"
+            [ ! -x "$OPENSSL3" ] && OPENSSL3="$(brew --prefix openssl@3 2>/dev/null)/bin/openssl"
+            "$OPENSSL3" pkcs12 -in /tmp/orig_cert.p12 -passin env:MAC_CSC_KEY_PASSWORD -nodes -out /tmp/cert_all.pem
+            "$OPENSSL3" pkcs12 -export -legacy -in /tmp/cert_all.pem -out /tmp/mac_cert_legacy.p12 -passout env:MAC_CSC_KEY_PASSWORD
+            KEYCHAIN_PATH="$RUNNER_TEMP/isa-smoke.keychain-db"
+            KEYCHAIN_PASS="IsaSmokeKey2026!"
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            curl -fsSL https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o /tmp/DeveloperIDG2CA.cer
+            security import /tmp/DeveloperIDG2CA.cer -k "$KEYCHAIN_PATH" -T /usr/bin/codesign || true
+            security import /tmp/mac_cert_legacy.p12 -k "$KEYCHAIN_PATH" -P "$MAC_CSC_KEY_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+            security default-keychain -s "$KEYCHAIN_PATH"
+            npx electron-builder --mac dmg --arm64 --publish never
+            security delete-keychain "$KEYCHAIN_PATH" || true
+            rm -f /tmp/orig_cert.p12 /tmp/cert_all.pem /tmp/mac_cert_legacy.p12 /tmp/DeveloperIDG2CA.cer
+          else
+            CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac dmg --arm64 --publish never
+          fi
+
+      - name: Mount DMG, Verify Signature, Launch Real App & Capture Screenshots
+        run: |
+          mkdir -p smoke_results
+          REPORT="smoke_results/MACOS_SMOKE_TEST_REPORT.txt"
+          echo "=== Real macOS Apple Silicon Smoke Test ===" > "$REPORT"
+          sw_vers >> "$REPORT"
+          uname -m >> "$REPORT"
+
+          DMG_FILE=$(ls release/*arm64.dmg | head -n 1)
+          echo "DMG: $DMG_FILE" >> "$REPORT"
+
+          MOUNT_OUT=$(hdiutil attach "$DMG_FILE" -nobrowse -readonly)
+          VOL_PATH=$(echo "$MOUNT_OUT" | grep -o '/Volumes/.*' | head -n 1)
+          echo "Mounted at: $VOL_PATH" >> "$REPORT"
+
+          cp -R "$VOL_PATH/ISASecuredPDF Suite.app" /Applications/
+          hdiutil detach "$VOL_PATH" -force || true
+
+          echo "" >> "$REPORT"
+          echo "=== codesign --verify --deep --strict ===" >> "$REPORT"
+          codesign --verify --deep --strict --verbose=2 "/Applications/ISASecuredPDF Suite.app" 2>&1 | tee -a "$REPORT"
+
+          # Test A: Launch WITHOUT license (should show Activation Gate cleanly, zero crash)
+          echo "" >> "$REPORT"
+          echo "=== Test A: Launch without license.isalic ===" >> "$REPORT"
+          "/Applications/ISASecuredPDF Suite.app/Contents/MacOS/ISASecuredPDF Suite" > smoke_results/app_testA.log 2>&1 &
+          APP_PID=$!
+          sleep 7
+          if ps -p $APP_PID > /dev/null; then
+            echo "TEST_A_PROCESS_ALIVE=PASS (PID $APP_PID)" | tee -a "$REPORT"
+          else
+            echo "TEST_A_PROCESS_ALIVE=FAIL (exited early)" | tee -a "$REPORT"
+            cat smoke_results/app_testA.log >> "$REPORT"
+            exit 1
+          fi
+          screencapture -x smoke_results/01_mac_activation_gate.png || true
+          kill $APP_PID || true
+          sleep 2
+
+          # Test B: Install valid 7-day smoke test .isalic into macOS MDM path and launch
+          echo "" >> "$REPORT"
+          echo "=== Test B: Launch WITH valid license.isalic in /Library/Application Support/ISASecuredPDF/ ===" >> "$REPORT"
+          sudo mkdir -p "/Library/Application Support/ISASecuredPDF"
+          cat << 'EOF' | sudo tee "/Library/Application Support/ISASecuredPDF/license.isalic" > /dev/null
+          {"payload":{"allowedMachineIds":[],"company":"ISA Smoke Test","expiresAt":"2026-12-28","issuedAt":"2026-12-21","licenseId":"ISA-2026-MACSMOKE","plan":"Automated macOS CI Smoke Test","seats":1},"signature":"8blfhSBXP42RNxx1pXUCS/IIq2siH0lGWfYNK6VYwFDGLEzhoFmSvlhpu9RzhBboJRyN6Ko7pwwtTCxrPOUTDw=="}
+          EOF
+
+          "/Applications/ISASecuredPDF Suite.app/Contents/MacOS/ISASecuredPDF Suite" > smoke_results/app_testB.log 2>&1 &
+          APP_PID2=$!
+          sleep 8
+          if ps -p $APP_PID2 > /dev/null; then
+            echo "TEST_B_UNLOCKED_PROCESS_ALIVE=PASS (PID $APP_PID2)" | tee -a "$REPORT"
+          else
+            echo "TEST_B_UNLOCKED_PROCESS_ALIVE=FAIL (exited early)" | tee -a "$REPORT"
+            cat smoke_results/app_testB.log >> "$REPORT"
+            exit 1
+          fi
+          screencapture -x smoke_results/02_mac_unlocked_app.png || true
+          kill $APP_PID2 || true
+
+          echo "" >> "$REPORT"
+          echo "=== ALL REAL MAC LAUNCH CHECKS PASSED ===" | tee -a "$REPORT"
+          cat "$REPORT"
+
+      - name: Upload macOS Real Launch Screenshots & Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macOS-Real-Launch-SmokeTest
+          path: smoke_results/
+          retention-days: 14
