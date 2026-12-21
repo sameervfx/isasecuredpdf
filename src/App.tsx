@@ -18,7 +18,7 @@ import { ExportSaveModal } from './components/ExportSaveModal';
 import { checkAndConsumeMonthlyQuota, canUseMonthlyQuotaFeature, FREE_MONTHLY_DOC_LIMIT } from './utils/monthlyUsageLimit';
 import { isNativeMobileApp, isIOSPlatform } from './utils/platform';
 import { scheduleWelcomeNotificationOnce, cancelWelcomeNotification } from './utils/welcomeNotification';
-import { IS_ENTERPRISE_OFFLINE } from './config/runtimeConfig';
+import { IS_ENTERPRISE_OFFLINE, IS_IOS_APPSTORE } from './config/runtimeConfig';
 import { zeroizeBuffer } from './services/securityService';
 import { EnterpriseLicenseGate } from './components/EnterpriseLicenseGate';
 
@@ -60,9 +60,11 @@ const WatermarkModal = lazyWithRetry(() => import('./components/WatermarkModal')
 const PremiumExportModal = lazyWithRetry(() => import('./components/PremiumExportModal').then(m => ({ default: m.PremiumExportModal })));
 const ThemeModal = lazyWithRetry(() => import('./components/ThemeModal').then(m => ({ default: m.ThemeModal })));
 const UserGuideModal = lazyWithRetry(() => import('./components/UserGuideModal').then(m => ({ default: m.UserGuideModal })));
-const HelcimCheckoutModal = IS_ENTERPRISE_OFFLINE
+const CheckoutPaywallModal = IS_ENTERPRISE_OFFLINE
   ? null
-  : lazyWithRetry(() => import('./components/HelcimCheckoutModal').then(m => ({ default: m.HelcimCheckoutModal })));
+  : IS_IOS_APPSTORE
+    ? lazyWithRetry(() => import('./components/IOSStoreKitPaywallModal').then(m => ({ default: m.IOSStoreKitPaywallModal })))
+    : lazyWithRetry(() => import('./components/HelcimCheckoutModal').then(m => ({ default: m.HelcimCheckoutModal })));
 import { PasswordModal } from './components/PasswordModal';
 import { CompressModal } from './components/CompressModal';
 import { ScanModal } from './components/ScanModal';
@@ -182,13 +184,13 @@ export const App: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isThemeModalOpen, setIsThemeModalOpen] = useState<boolean>(false);
   const [isUserGuideModalOpen, setIsUserGuideModalOpen] = useState<boolean>(false);
-  const [isHelcimCheckoutOpen, setIsHelcimCheckoutOpen] = useState<boolean>(false);
+  const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState<boolean>(false);
   const [checkoutPlan, setCheckoutPlan] = useState<'monthly' | 'annual' | 'lifetime'>('annual');
   const [isReviewModalOpen, setIsReviewModalOpen] = useState<boolean>(false);
 
   const handleOpenCheckout = useCallback((plan?: 'monthly' | 'annual' | 'lifetime') => {
     setCheckoutPlan(plan || 'annual');
-    setIsHelcimCheckoutOpen(true);
+    setIsCheckoutModalOpen(true);
   }, []);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
   const [passwordModalMode, setPasswordModalMode] = useState<'protect' | 'unlock'>('protect');
@@ -340,9 +342,9 @@ export const App: React.FC = () => {
     } catch (e) {}
   }, []);
 
-  // Helcim Payment Redirect Listener & Mode Reset / Tester Unlock
+  // Web Payment Redirect Listener & Mode Reset (Excluded from Enterprise Offline & iOS App Store Builds)
   useEffect(() => {
-    if (IS_ENTERPRISE_OFFLINE) return;
+    if (IS_ENTERPRISE_OFFLINE || IS_IOS_APPSTORE) return;
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const modeVal = urlParams.get('mode') || urlParams.get('reset') || urlParams.get('vip') || urlParams.get('demo');
@@ -1752,11 +1754,11 @@ export const App: React.FC = () => {
             }
           }}
         />
-        {isHelcimCheckoutOpen && HelcimCheckoutModal && (
-          <HelcimCheckoutModal
-            isOpen={isHelcimCheckoutOpen}
+        {isCheckoutModalOpen && CheckoutPaywallModal && (
+          <CheckoutPaywallModal
+            isOpen={isCheckoutModalOpen}
             initialPlan={checkoutPlan}
-            onClose={() => setIsHelcimCheckoutOpen(false)}
+            onClose={() => setIsCheckoutModalOpen(false)}
             onPaymentSuccess={() => {
               try {
                 localStorage.setItem('isa_pro_active', 'true');
@@ -1781,11 +1783,11 @@ export const App: React.FC = () => {
           }}
           onOpenCheckout={handleOpenCheckout}
         />
-        {isHelcimCheckoutOpen && HelcimCheckoutModal && (
-          <HelcimCheckoutModal
-            isOpen={isHelcimCheckoutOpen}
+        {isCheckoutModalOpen && CheckoutPaywallModal && (
+          <CheckoutPaywallModal
+            isOpen={isCheckoutModalOpen}
             initialPlan={checkoutPlan}
-            onClose={() => setIsHelcimCheckoutOpen(false)}
+            onClose={() => setIsCheckoutModalOpen(false)}
             onPaymentSuccess={() => {
               try {
                 localStorage.setItem('isa_pro_active', 'true');
@@ -1909,11 +1911,11 @@ export const App: React.FC = () => {
             }}
           />
         )}
-        {!IS_ENTERPRISE_OFFLINE && isHelcimCheckoutOpen && HelcimCheckoutModal && (
-          <HelcimCheckoutModal
-            isOpen={isHelcimCheckoutOpen}
+        {!IS_ENTERPRISE_OFFLINE && isCheckoutModalOpen && CheckoutPaywallModal && (
+          <CheckoutPaywallModal
+            isOpen={isCheckoutModalOpen}
             initialPlan={checkoutPlan}
-            onClose={() => setIsHelcimCheckoutOpen(false)}
+            onClose={() => setIsCheckoutModalOpen(false)}
             onPaymentSuccess={(plan) => {
               try {
                 localStorage.setItem('isa_pro_active', 'true');
@@ -1936,7 +1938,7 @@ export const App: React.FC = () => {
             }}
             onOpenCheckout={() => {
               setIsThemeModalOpen(false);
-              setIsHelcimCheckoutOpen(true);
+              setIsCheckoutModalOpen(true);
             }}
           />
         )}
@@ -2311,12 +2313,12 @@ export const App: React.FC = () => {
         onOpenCheckout={handleOpenCheckout}
       />
 
-      {/* Helcim Checkout & License Key Modal (Excluded in Enterprise Offline Build) */}
-      {!IS_ENTERPRISE_OFFLINE && HelcimCheckoutModal && (
-        <HelcimCheckoutModal
-          isOpen={isHelcimCheckoutOpen}
+      {/* Checkout / In-App Purchase Paywall Modal (StoreKit-only on iOS; excluded in Enterprise Offline) */}
+      {!IS_ENTERPRISE_OFFLINE && CheckoutPaywallModal && (
+        <CheckoutPaywallModal
+          isOpen={isCheckoutModalOpen}
           initialPlan={checkoutPlan}
-          onClose={() => setIsHelcimCheckoutOpen(false)}
+          onClose={() => setIsCheckoutModalOpen(false)}
           onPaymentSuccess={(plan) => {
             localStorage.setItem('isa_pro_active', 'true');
             setIsProActive(true);

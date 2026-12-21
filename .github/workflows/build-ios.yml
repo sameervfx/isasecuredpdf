@@ -19,8 +19,18 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build Web Production Bundle
+      - name: Build iOS App Store Production Bundle (StoreKit-Only, Zero External Checkout)
+        env:
+          VITE_IOS_APPSTORE: 'true'
         run: npm run build
+
+      - name: Verify Zero External Payment Code in iOS Bundle (Guideline 2.5.19 Guard)
+        run: |
+          if grep -rnEi "myhelcim|helcim_status|Official Helcim|Helcim Secure Checkout|Merchant ID: Helcim|ISA-MASTER|ISA-VFX-EVAL|FAMILY2026" dist/; then
+            echo "ERROR: External payment or hidden unlock code leaked into iOS dist/ bundle!"
+            exit 1
+          fi
+          echo "PASS: Verified zero external card-payment or hidden unlock code in iOS dist/ bundle."
 
       - name: Sync Capacitor iOS Project
         run: npx cap sync ios
