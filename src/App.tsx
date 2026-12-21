@@ -208,9 +208,20 @@ export const App: React.FC = () => {
   } | null>(null);
   const [storageToastMessage, setStorageToastMessage] = useState<string | null>(null);
   const [showFeedbackPrompt, setShowFeedbackPrompt] = useState<boolean>(false);
-  const [isProActive, setIsProActive] = useState<boolean>(
-    () => IS_ENTERPRISE_OFFLINE || localStorage.getItem('isa_pro_active') === 'true'
-  );
+  const [isProActive, setIsProActive] = useState<boolean>(() => {
+    if (IS_ENTERPRISE_OFFLINE) return true;
+    try {
+      const expRaw = localStorage.getItem('isa_pro_expires_at');
+      if (expRaw && Date.now() > Number(expRaw)) {
+        localStorage.removeItem('isa_pro_active');
+        localStorage.removeItem('isa_pro_expires_at');
+        return false;
+      }
+      return localStorage.getItem('isa_pro_active') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   const [themePreset, setThemePreset] = useState<ThemePreset>(
     () => (IS_ENTERPRISE_OFFLINE ? 'cyan' : ((localStorage.getItem('isa_theme_preset') as ThemePreset) || 'cyan'))

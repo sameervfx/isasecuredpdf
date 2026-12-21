@@ -171,7 +171,33 @@ export const HelcimCheckoutModal: React.FC<HelcimCheckoutModalProps> = ({
         'FAMILY2026',
       ]);
 
+      // Time-limited 14-day studio evaluation codes (auto-expire automatically)
+      const timeLimitedEvalKeys: Record<string, { expiresDate: string; label: string }> = {
+        'ISA-VFX-EVAL-2027': { expiresDate: '2027-01-03', label: 'Studio 14-Day Pro Evaluation' },
+      };
+
+      const evalEntry = timeLimitedEvalKeys[cleanKey];
+      if (evalEntry) {
+        const expMs = new Date(`${evalEntry.expiresDate}T23:59:59Z`).getTime();
+        if (Date.now() > expMs) {
+          setKeyError(`This evaluation code expired on ${evalEntry.expiresDate}. Contact support@isasecuredpdf.com to activate your studio license.`);
+          return;
+        }
+        try {
+          localStorage.setItem('isa_pro_expires_at', String(expMs));
+        } catch {}
+        setIsSuccess(true);
+        setTimeout(() => {
+          onPaymentSuccess('Pro');
+          onClose();
+        }, 1000);
+        return;
+      }
+
       if (authorizedKeys.has(cleanKey)) {
+        try {
+          localStorage.removeItem('isa_pro_expires_at');
+        } catch {}
         setIsSuccess(true);
         setTimeout(() => {
           onPaymentSuccess(selectedPlan === 'lifetime' ? 'Lifetime VIP' : 'Pro');
