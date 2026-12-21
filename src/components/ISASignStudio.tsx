@@ -593,7 +593,8 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
         const pages = pdfDoc.getPages();
         const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
         const sigImg = await pdfDoc.embedPng(senderSigPngBytes);
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const nowLocal = new Date();
+        const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
         const senderIdentityKey = senderEmail.trim() || senderName.trim() || 'Authorized Signer';
 
         for (const sf of senderFields) {
@@ -1745,7 +1746,12 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                                 </div>
                               ) : (
                                 <span className="truncate bg-white/90 px-1.5 py-0.5 rounded text-indigo-900">
-                                  {sf.type === 'name' ? senderName : new Date().toISOString().slice(0, 10)}
+                                  {sf.type === 'name'
+                                    ? senderName
+                                    : (() => {
+                                        const d = new Date();
+                                        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                                      })()}
                                 </span>
                               )}
                               <div className="absolute -top-6 right-0 flex items-center gap-1 bg-slate-900/95 border border-indigo-400/50 rounded-md px-1 py-0.5 shadow-lg">

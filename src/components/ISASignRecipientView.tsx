@@ -69,7 +69,10 @@ export const ISASignRecipientView: React.FC<ISASignRecipientViewProps> = ({
   const [signaturePngBytes, setSignaturePngBytes] = useState<Uint8Array | null>(null);
   const [signedFieldIds, setSignedFieldIds] = useState<Set<string>>(() => new Set());
   const [pendingFieldId, setPendingFieldId] = useState<string | null>(null);
-  const [signedDateStr] = useState(() => new Date().toISOString().slice(0, 10));
+  const [signedDateStr] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
   const [typedFullName, setTypedFullName] = useState('');
   const [recipientInitials, setRecipientInitials] = useState('');
   const [textFieldValues, setTextFieldValues] = useState<Record<string, string>>({});
