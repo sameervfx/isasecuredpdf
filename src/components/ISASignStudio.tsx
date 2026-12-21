@@ -50,14 +50,18 @@ import { computeSha256Hex, verifySealedPdf, type VerifySealedPdfResult } from '.
 import {
   base64ToUint8,
   buildSigningUrl,
+  decryptEnvelopePayload,
+  deleteSavedRecipient,
   deleteTemplateRecord,
   encryptEnvelopePayload,
   fetchClientIpAddress,
   fetchCompletedSealedPdf,
+  fetchEncryptedEnvelope,
   generateEnvelopeUuid,
   generateFieldVerificationCode,
   getIsaSignApiBase,
   listSavedEnvelopes,
+  listSavedRecipients,
   listSavedTemplates,
   loadSenderProfile,
   markEnvelopeStatus,
@@ -66,9 +70,11 @@ import {
   saveTemplateRecord,
   uint8ToBase64,
   upsertSavedEnvelope,
+  upsertSavedRecipients,
   type CompletedEnvelopeBlob,
   type IsaSignEnvelopeSummary,
   type IsaSignField,
+  type IsaSignSavedRecipient,
   type IsaSignTemplate,
   type SenderAuditInfo,
 } from '../lib/crypto/isaEnvelopeCrypto';
@@ -138,6 +144,10 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
   const [additionalRecipients, setAdditionalRecipients] = useState<
     Array<{ id: string; name: string; email: string; role: string }>
   >([]);
+  const [savedRecipients, setSavedRecipients] = useState<IsaSignSavedRecipient[]>(() => listSavedRecipients());
+  const [savedContactFeedback, setSavedContactFeedback] = useState<string | null>(null);
+  const [amendingEnvelope, setAmendingEnvelope] = useState<IsaSignEnvelopeSummary | null>(null);
+  const [amendingBusyId, setAmendingBusyId] = useState<string | null>(null);
   const [sentRecipientLinks, setSentRecipientLinks] = useState<
     Array<{ name: string; email: string; role: string; envelopeId: string; signingUrl: string }>
   >([]);
@@ -784,6 +794,16 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
         latestEnvs = await idbUpsertEnvelope(newSummary);
       }
 
+      // Auto-save all recipients into the local Saved Recipients address book
+      setSavedRecipients(upsertSavedRecipients(allRecipients));
+
+      // If amending an unsigned envelope, automatically void the outdated link
+      if (amendingEnvelope) {
+        markEnvelopeStatus(amendingEnvelope.envelopeId, 'voided');
+        latestEnvs = await idbMarkEnvelopeStatus(amendingEnvelope.envelopeId, 'voided');
+        setAmendingEnvelope(null);
+      }
+
       setEnvelopes(latestEnvs);
       setSentRecipientLinks(createdLinks);
       setGeneratedEnvelopeId(primaryEnvelopeId);
@@ -1062,6 +1082,25 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
 
                 {convertError && <p className="text-xs text-rose-400 font-semibold">{convertError}</p>}
 
+                {amendingEnvelope && (
+                  <div className="rounded-xl bg-amber-500/10 border border-amber-400/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs text-amber-200 leading-relaxed">
+                      <strong className="text-amber-300">Amending Unsigned Envelope:</strong>{' '}
+                      <span>
+                        Replace the PDF above with your amended file or adjust fields in Step 2 for{' '}
+                        <strong>{amendingEnvelope.recipientName}</strong>. Sending will automatically void the old link.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAmendingEnvelope(null)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-300 shrink-0"
+                    >
+                      Cancel Amendment
+                    </button>
+                  </div>
+                )}
+
                 {/* Recipients & Message */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -1096,6 +1135,83 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                       placeholder="e.g. Horizon Realty Group Inc."
                       className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
                     />
+                  </div>
+
+                  {/* Saved Recipients Quick-Pick Bar (100% Local on Device) */}
+                  <div className="sm:col-span-2 rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                        Saved Recipients ({savedRecipients.length}) <span className="text-slate-500 font-normal normal-case">— Stored locally in your browser · click to auto-fill</span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!recipientName.trim() || !recipientEmail.trim()}
+                        onClick={() => {
+                          const updated = upsertSavedRecipients([
+                            { name: recipientName, email: recipientEmail, role: recipientRole },
+                          ]);
+                          setSavedRecipients(updated);
+                          setSavedContactFeedback(`Saved ${recipientName.trim()}`);
+                          setTimeout(() => setSavedContactFeedback(null), 2200);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-[11px] font-bold text-emerald-200 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {savedContactFeedback ? `✓ ${savedContactFeedback}` : '+ Save Current Recipient'}
+                      </button>
+                    </div>
+                    {savedRecipients.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {savedRecipients.map((contact) => (
+                          <div
+                            key={contact.email}
+                            className="inline-flex items-center rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400/60 text-xs overflow-hidden transition"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!recipientEmail.trim() || recipientEmail.trim().toLowerCase() === contact.email.toLowerCase()) {
+                                  setRecipientName(contact.name);
+                                  setRecipientEmail(contact.email);
+                                  setRecipientRole(contact.role || 'Client / Buyer');
+                                } else if (additionalRecipients.length < 9) {
+                                  const alreadyAdded = additionalRecipients.some(
+                                    (r) => r.email.trim().toLowerCase() === contact.email.toLowerCase()
+                                  );
+                                  if (!alreadyAdded) {
+                                    setAdditionalRecipients((prev) => [
+                                      ...prev,
+                                      {
+                                        id: `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                                        name: contact.name,
+                                        email: contact.email,
+                                        role: contact.role || 'Co-Signer',
+                                      },
+                                    ]);
+                                  }
+                                }
+                              }}
+                              className="px-2.5 py-1 text-left hover:bg-slate-800/80 transition"
+                              title={`Click to add ${contact.name} (${contact.email})`}
+                            >
+                              <span className="font-bold text-white">{contact.name}</span>
+                              <span className="text-slate-400 ml-1.5 text-[11px]">{contact.email}</span>
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Remove ${contact.name}`}
+                              onClick={() => setSavedRecipients(deleteSavedRecipient(contact.email))}
+                              className="px-1.5 py-1 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-slate-500">
+                        Enter a recipient below and click <strong>+ Save Current Recipient</strong> (or send any envelope) to save contacts for 1-click reuse.
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -2357,6 +2473,47 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                       )}
                       {env.status === 'waiting' && (
                         <>
+                          <button
+                            disabled={amendingBusyId === env.envelopeId}
+                            onClick={async () => {
+                              setAmendingBusyId(env.envelopeId);
+                              setConvertError(null);
+                              try {
+                                const blob = await fetchEncryptedEnvelope(env.envelopeId);
+                                if (blob && env.keyBase64Url) {
+                                  const payload = await decryptEnvelopePayload(blob, env.keyBase64Url);
+                                  const bytes = base64ToUint8(payload.pdfBase64);
+                                  setPdfBytes(bytes);
+                                  setDocTitle(payload.manifest.documentTitle || env.documentTitle);
+                                  setPreSignSha256(payload.manifest.preSignSha256 || (await computeSha256Hex(bytes)));
+                                  if (Array.isArray(payload.manifest.fields) && payload.manifest.fields.length > 0) {
+                                    setFields(payload.manifest.fields);
+                                  }
+                                  if (payload.manifest.emailSubject) setEmailSubject(payload.manifest.emailSubject);
+                                  if (payload.manifest.emailMessage) setEmailMessage(payload.manifest.emailMessage);
+                                } else {
+                                  setDocTitle(env.documentTitle);
+                                  setEmailSubject(`Amended Agreement: ${env.documentTitle}`);
+                                }
+                              } catch {
+                                setDocTitle(env.documentTitle);
+                                setEmailSubject(`Amended Agreement: ${env.documentTitle}`);
+                              } finally {
+                                setRecipientName(env.recipientName);
+                                setRecipientEmail(env.recipientEmail);
+                                setRecipientRole(env.recipientRole || 'Client / Buyer');
+                                setAdditionalRecipients([]);
+                                setAmendingEnvelope(env);
+                                setAmendingBusyId(null);
+                                setNavTab('home');
+                                setStep(1);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-400/40 text-xs font-bold text-cyan-200 transition disabled:opacity-50"
+                          >
+                            {amendingBusyId === env.envelopeId ? 'Loading...' : 'Amend & Resend'}
+                          </button>
                           <button
                             onClick={() => navigator.clipboard.writeText(env.signingUrl)}
                             className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200"

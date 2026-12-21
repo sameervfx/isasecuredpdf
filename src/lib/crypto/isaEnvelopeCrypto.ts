@@ -510,6 +510,67 @@ export function saveSenderProfile(profile: IsaSignSenderProfile): void {
   }
 }
 
+export interface IsaSignSavedRecipient {
+  name: string;
+  email: string;
+  role: string;
+  lastUsedUtc: string;
+}
+
+const SAVED_RECIPIENTS_KEY = 'isa_sign_saved_recipients_v1';
+
+export function listSavedRecipients(): IsaSignSavedRecipient[] {
+  try {
+    const raw = localStorage.getItem(SAVED_RECIPIENTS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as IsaSignSavedRecipient[]) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function upsertSavedRecipients(
+  incoming: Array<{ name: string; email: string; role?: string }>
+): IsaSignSavedRecipient[] {
+  const nowUtc = new Date().toISOString();
+  const existing = listSavedRecipients();
+  const byEmail = new Map<string, IsaSignSavedRecipient>();
+  for (const r of existing) {
+    if (r?.email) byEmail.set(r.email.trim().toLowerCase(), r);
+  }
+  for (const item of incoming) {
+    const email = String(item?.email || '').trim();
+    const name = String(item?.name || '').trim();
+    if (!email || !name) continue;
+    byEmail.set(email.toLowerCase(), {
+      name,
+      email,
+      role: String(item?.role || 'Client / Buyer').trim() || 'Client / Buyer',
+      lastUsedUtc: nowUtc,
+    });
+  }
+  const next = Array.from(byEmail.values())
+    .sort((a, b) => b.lastUsedUtc.localeCompare(a.lastUsedUtc))
+    .slice(0, 50);
+  try {
+    localStorage.setItem(SAVED_RECIPIENTS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
+export function deleteSavedRecipient(email: string): IsaSignSavedRecipient[] {
+  const key = String(email || '').trim().toLowerCase();
+  const next = listSavedRecipients().filter((r) => r.email.trim().toLowerCase() !== key);
+  try {
+    localStorage.setItem(SAVED_RECIPIENTS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
 const LOCAL_ENVELOPE_PREFIX = 'isa_sign_env_';
 
 /**
