@@ -2477,13 +2477,13 @@ export const ISASignStudio: React.FC<ISASignStudioProps> = ({
                             disabled={amendingBusyId === env.envelopeId}
                             onClick={async () => {
                               setAmendingBusyId(env.envelopeId);
-                              setConvertError(null);
+                              setConvertError('');
                               try {
                                 const blob = await fetchEncryptedEnvelope(env.envelopeId);
                                 if (blob && env.keyBase64Url) {
                                   const payload = await decryptEnvelopePayload(blob, env.keyBase64Url);
                                   const bytes = base64ToUint8(payload.pdfBase64);
-                                  setPdfBytes(bytes);
+                                  setActivePdfBytes(bytes);
                                   setDocTitle(payload.manifest.documentTitle || env.documentTitle);
                                   setPreSignSha256(payload.manifest.preSignSha256 || (await computeSha256Hex(bytes)));
                                   if (Array.isArray(payload.manifest.fields) && payload.manifest.fields.length > 0) {
