@@ -26,6 +26,8 @@ import appLogo from '../assets/app_logo.jpg';
 import { ThemeConfig } from '../utils/themeManager';
 import { getRecentFiles, clearRecentFiles, RecentFileItem } from '../utils/recentFiles';
 import { getMobileFreeSignRemaining, MOBILE_FREE_SIGN_LIMIT } from '../utils/mobileFreeSign';
+import { getMonthlyQuotaStatus } from '../utils/monthlyUsageLimit';
+import { IS_IOS_APPSTORE } from '../config/runtimeConfig';
 
 interface MobileHomeDashboardProps {
   activeTheme: ThemeConfig;
@@ -67,7 +69,7 @@ const VERIFIED_REVIEWS: VerifiedReview[] = [
   {
     name: 'Adeel Malik',
     role: '6th Generation Perfumer',
-    source: 'Google Play',
+    source: IS_IOS_APPSTORE ? 'Verified Review' : 'Google Play',
     quote:
       'Safe for our secret formula PDFs. Other apps upload files to the internet which is risky. This app keeps everything inside my phone only. Very safe.',
     initials: 'AM',
@@ -84,7 +86,7 @@ const VERIFIED_REVIEWS: VerifiedReview[] = [
   {
     name: 'Syed Ala',
     role: 'Verified App User',
-    source: 'Google Play',
+    source: IS_IOS_APPSTORE ? 'Verified Review' : 'Google Play',
     quote:
       'Nice application, easy to use. Perfect example of modern technology and privacy with premium features.',
     initials: 'SA',
@@ -93,7 +95,7 @@ const VERIFIED_REVIEWS: VerifiedReview[] = [
   {
     name: 'Saniya Khalidv',
     role: 'Verified Store Review',
-    source: 'Google Play',
+    source: IS_IOS_APPSTORE ? 'Verified Review' : 'Google Play',
     quote: 'Very good and safe app.',
     initials: 'SK',
     avatarClass: 'from-emerald-500 to-teal-600',
@@ -101,7 +103,7 @@ const VERIFIED_REVIEWS: VerifiedReview[] = [
   {
     name: 'Abdulwadood A.',
     role: 'Verified Store Review',
-    source: 'Google Play',
+    source: IS_IOS_APPSTORE ? 'Verified Review' : 'Google Play',
     quote: 'Good app, safe app.',
     initials: 'AA',
     avatarClass: 'from-purple-500 to-indigo-600',
@@ -141,6 +143,7 @@ export const MobileHomeDashboard: React.FC<MobileHomeDashboardProps> = ({
   const [recentFiles, setRecentFiles] = useState<RecentFileItem[]>(() => getRecentFiles());
   const [isReviewsSheetOpen, setIsReviewsSheetOpen] = useState(false);
   const [freeSignRemaining, setFreeSignRemaining] = useState<number>(() => getMobileFreeSignRemaining());
+  const [quotaStatus, setQuotaStatus] = useState(() => getMonthlyQuotaStatus());
 
   const openPdfInputRef = useRef<HTMLInputElement | null>(null);
   const ocrPdfInputRef = useRef<HTMLInputElement | null>(null);
@@ -149,6 +152,7 @@ export const MobileHomeDashboard: React.FC<MobileHomeDashboardProps> = ({
   useEffect(() => {
     setRecentFiles(getRecentFiles());
     setFreeSignRemaining(getMobileFreeSignRemaining());
+    setQuotaStatus(getMonthlyQuotaStatus());
   }, []);
 
   const surfaceCard = isLight
@@ -269,7 +273,7 @@ export const MobileHomeDashboard: React.FC<MobileHomeDashboardProps> = ({
 
       {/* Main Content Container */}
       <main className="flex-1 px-4 pb-6 space-y-4 max-w-2xl w-full mx-auto">
-        {/* Primary Instant-Action Card (Paraza Desktop Style, Mobile-First) */}
+        {/* Primary Instant-Action Card */}
         <section className={`rounded-2xl border p-4 ${surfaceCard}`}>
           <button
             type="button"
@@ -308,6 +312,71 @@ export const MobileHomeDashboard: React.FC<MobileHomeDashboardProps> = ({
             </button>
           </div>
         </section>
+
+        {/* Free Starter Plan Quota & Trial Notice Card (Hidden for Pro Users) */}
+        {!isProActive && (
+          <section
+            className={`rounded-2xl border p-3.5 transition ${
+              isLight
+                ? 'bg-gradient-to-r from-cyan-50 to-emerald-50/80 border-cyan-200/90'
+                : 'bg-gradient-to-r from-slate-900/95 via-cyan-950/35 to-emerald-950/35 border-cyan-500/30'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-cyan-400">
+                    <Sparkles className="w-3 h-3 shrink-0" />
+                    <span>Free Starter</span>
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      quotaStatus.remaining === 0
+                        ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                        : isLight
+                          ? 'bg-white border-cyan-200 text-cyan-700'
+                          : 'bg-slate-950/70 border-slate-700 text-slate-200'
+                    }`}
+                  >
+                    {quotaStatus.remaining} of {quotaStatus.limit} PDF docs left
+                  </span>
+                </div>
+                <p className={`text-[11px] mt-1 leading-snug ${subtleText}`}>
+                  {IS_IOS_APPSTORE
+                    ? 'Unlock unlimited PDF tools & ISA Sign™ with a 14-day free trial.'
+                    : 'Unlock unlimited PDF tools & ISA Sign™ — cancel anytime.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenCheckout('annual')}
+                className="shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 hover:from-emerald-300 hover:to-cyan-400 text-slate-950 text-[11px] font-black shadow-md shadow-emerald-500/20 active:scale-95 transition whitespace-nowrap"
+              >
+                {IS_IOS_APPSTORE ? '14-Day Trial' : 'Upgrade'}
+              </button>
+            </div>
+            {/* 3-segment Monthly Usage Progress Bar */}
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+              {[0, 1, 2].map((idx) => {
+                const isUsed = idx < quotaStatus.used;
+                return (
+                  <div
+                    key={idx}
+                    className={`h-1.5 rounded-full transition-all ${
+                      isUsed
+                        ? quotaStatus.remaining === 0
+                          ? 'bg-amber-400'
+                          : 'bg-cyan-400'
+                        : isLight
+                          ? 'bg-slate-200'
+                          : 'bg-slate-800'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Quick Tools Grid (2 Columns on Phone, 3 Columns on Tablet) */}
         <section>

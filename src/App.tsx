@@ -72,6 +72,7 @@ const OfflineOcrModal = lazyWithRetry(() => import('./components/OfflineOcrModal
 import { ISA_VERIFIED_USER_KEY, readVerifiedWebUser } from './components/EmailVerifySignUpModal';
 import { FirstTimeSignatureModal } from './components/FirstTimeSignatureModal';
 import { MobileISASignOnboardingModal } from './components/MobileISASignOnboardingModal';
+import { QuotaNoticeModal } from './components/QuotaNoticeModal';
 const AppDownloadModal = IS_ENTERPRISE_OFFLINE
   ? null
   : lazyWithRetry(() => import('./components/AppDownloadModal').then(m => ({ default: m.AppDownloadModal })));
@@ -232,6 +233,7 @@ export const App: React.FC = () => {
 
   const [showProWelcomeModal, setShowProWelcomeModal] = useState<boolean>(false);
   const [showTrialExpiredModal, setShowTrialExpiredModal] = useState<boolean>(false);
+  const [showQuotaNoticeModal, setShowQuotaNoticeModal] = useState<boolean>(false);
   const [pendingSigSetupUser, setPendingSigSetupUser] = useState<{ name: string; email: string } | null>(null);
   const [isMobileSignOnboardingOpen, setIsMobileSignOnboardingOpen] = useState<boolean>(false);
 
@@ -990,10 +992,8 @@ export const App: React.FC = () => {
   }, []);
 
   const notifyMonthlyQuotaReached = useCallback(() => {
-    setStorageToastMessage(`Free limit reached (3 documents/month · 6 per 3 months). Upgrade to Pro for unlimited access!`);
-    setTimeout(() => setStorageToastMessage(null), 5000);
-    handleOpenCheckout('annual');
-  }, [handleOpenCheckout]);
+    setShowQuotaNoticeModal(true);
+  }, []);
 
   const handleOpenSignatureModal = (tab: 'draw' | 'type' | 'upload' = 'draw') => {
     if (!canUseMonthlyQuotaFeature(isProActive, 'sign')) {
@@ -1911,6 +1911,16 @@ export const App: React.FC = () => {
             }}
           />
         )}
+        {!IS_ENTERPRISE_OFFLINE && showQuotaNoticeModal && (
+          <QuotaNoticeModal
+            isOpen={showQuotaNoticeModal}
+            onClose={() => setShowQuotaNoticeModal(false)}
+            onUpgrade={() => {
+              setShowQuotaNoticeModal(false);
+              handleOpenCheckout('annual');
+            }}
+          />
+        )}
         {!IS_ENTERPRISE_OFFLINE && isCheckoutModalOpen && CheckoutPaywallModal && (
           <CheckoutPaywallModal
             isOpen={isCheckoutModalOpen}
@@ -2437,6 +2447,18 @@ export const App: React.FC = () => {
             </button>
           </div>
         </div>
+      )}
+
+      {/* Soft Paywall Notice Card (Shown when Free 3-doc/month limit is reached) */}
+      {!IS_ENTERPRISE_OFFLINE && showQuotaNoticeModal && (
+        <QuotaNoticeModal
+          isOpen={showQuotaNoticeModal}
+          onClose={() => setShowQuotaNoticeModal(false)}
+          onUpgrade={() => {
+            setShowQuotaNoticeModal(false);
+            handleOpenCheckout('annual');
+          }}
+        />
       )}
 
       {/* 7-Day Free Trial Expired Notification Modal */}

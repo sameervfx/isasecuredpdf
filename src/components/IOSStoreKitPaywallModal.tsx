@@ -271,6 +271,37 @@ export const IOSStoreKitPaywallModal: React.FC<IOSStoreKitPaywallModalProps> = (
                   </div>
                 </div>
 
+                {/* Paywall Trial & Billing Transparency Notice Card (Apple Guideline 3.1.2) */}
+                <div
+                  className={`rounded-2xl border px-3.5 py-2.5 flex items-start gap-2.5 ${
+                    selectedPlan === 'lifetime'
+                      ? 'bg-purple-500/10 border-purple-400/35'
+                      : 'bg-cyan-500/10 border-cyan-400/35'
+                  }`}
+                >
+                  <ShieldCheck
+                    className={`w-4 h-4 shrink-0 mt-0.5 ${
+                      selectedPlan === 'lifetime' ? 'text-purple-300' : 'text-cyan-300'
+                    }`}
+                  />
+                  <div className="text-[11px] leading-snug">
+                    <div
+                      className={`font-extrabold ${
+                        selectedPlan === 'lifetime' ? 'text-purple-200' : 'text-cyan-200'
+                      }`}
+                    >
+                      {selectedPlan === 'lifetime'
+                        ? 'One-Time Purchase • Never Renews'
+                        : '$0.00 Due Today • 14-Day Free Trial'}
+                    </div>
+                    <p className="text-[10.5px] text-slate-300 mt-0.5">
+                      {selectedPlan === 'lifetime'
+                        ? 'Pay once via your Apple ID for permanent PDF Pro access — zero recurring charges.'
+                        : 'Try all Pro PDF tools & ISA Sign™ free for 14 days. Cancel anytime in iOS Settings before your trial ends.'}
+                    </p>
+                  </div>
+                </div>
+
                 {/* Primary Apple StoreKit Purchase Button */}
                 <button
                   type="button"
