@@ -1254,6 +1254,47 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
+      {/* 6.5. Compact Internal SEO Directory Strip (Web Only — ensures Google indexes all tool & alternative pages) */}
+      {!isNativeApp && (
+        <section className={`px-4 sm:px-8 lg:px-10 py-6 border-t ${isLight ? 'bg-slate-50/70 border-slate-200/80 text-slate-600' : 'bg-slate-950/80 border-slate-800/60 text-slate-400'}`}>
+          <div className="w-full max-w-[1680px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-5 text-[11px]">
+            <div>
+              <div className={`font-bold uppercase tracking-wider text-[10px] mb-2 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>Offline PDF Tools</div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+                <a href="/offline-pdf-redactor/" className="hover:text-cyan-400 transition">Offline PDF Redactor</a>
+                <a href="/sign-pdf-offline/" className="hover:text-cyan-400 transition">Sign PDF Offline</a>
+                <a href="/merge-pdf-offline/" className="hover:text-cyan-400 transition">Merge PDF Offline</a>
+                <a href="/compress-pdf-offline/" className="hover:text-cyan-400 transition">Compress PDF Locally</a>
+                <a href="/edit-scanned-pdf-offline/" className="hover:text-cyan-400 transition">Offline PDF OCR</a>
+                <a href="/protect-unlock-pdf-offline/" className="hover:text-cyan-400 transition">AES-256 Lock &amp; Unlock</a>
+              </div>
+            </div>
+            <div>
+              <div className={`font-bold uppercase tracking-wider text-[10px] mb-2 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>Private Alternatives</div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+                <a href="/private-docusign-alternative/" className="hover:text-cyan-400 transition">DocuSign Alternative</a>
+                <a href="/adobe-acrobat-offline-alternative/" className="hover:text-cyan-400 transition">Adobe Acrobat Alternative</a>
+                <a href="/ilovepdf-alternative/" className="hover:text-cyan-400 transition">iLovePDF Alternative</a>
+                <a href="/smallpdf-alternative/" className="hover:text-cyan-400 transition">Smallpdf Alternative</a>
+                <a href="/signnow-alternative/" className="hover:text-cyan-400 transition">SignNow Alternative</a>
+                <a href="/signaturely-alternative/" className="hover:text-cyan-400 transition">Signaturely Alternative</a>
+                <a href="/dropbox-sign-alternative/" className="hover:text-cyan-400 transition">Dropbox Sign Alternative</a>
+              </div>
+            </div>
+            <div>
+              <div className={`font-bold uppercase tracking-wider text-[10px] mb-2 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>Solutions &amp; eSign</div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+                <a href="/isa-sign" className="hover:text-cyan-400 transition">ISA Sign™ eSignatures</a>
+                <a href="/esignature-no-credit-card/" className="hover:text-cyan-400 transition">Free eSign (No Card)</a>
+                <a href="/for-doctors-hipaa-pdf/" className="hover:text-cyan-400 transition">Healthcare &amp; HIPAA PDF</a>
+                <a href="/for-film-tv-producers/" className="hover:text-cyan-400 transition">Film &amp; VFX Studios</a>
+                <a href="/for-founders-ceos/" className="hover:text-cyan-400 transition">Founders &amp; Executives</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* 7. Comprehensive Footer */}
       <footer className={`mt-auto ${isLight ? 'bg-white border-t border-slate-200 text-slate-800' : 'bg-slate-950 border-t border-slate-800/80 text-slate-400'} px-4 sm:px-8 lg:px-10 pt-8 ${isNativeApp ? 'pb-[max(3.5rem,env(safe-area-inset-bottom)+2rem)]' : 'pb-10'}`}>
         <div className={`w-full max-w-[1680px] mx-auto flex flex-col ${isNativeApp ? 'items-center text-center gap-5' : 'lg:flex-row items-center justify-between gap-6 lg:gap-12'} text-xs font-normal`}>
