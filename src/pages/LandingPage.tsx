@@ -1254,42 +1254,60 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 6.5. Compact Internal SEO Directory Strip (Web Only — ensures Google indexes all tool & alternative pages) */}
+      {/* 6.5. Enterprise-Style Vertical Footer Directory (Web Only — ensures Google indexes all tool & alternative pages) */}
       {!isNativeApp && (
-        <section className={`px-4 sm:px-8 lg:px-10 py-6 border-t ${isLight ? 'bg-slate-50/70 border-slate-200/80 text-slate-600' : 'bg-slate-950/80 border-slate-800/60 text-slate-400'}`}>
-          <div className="w-full max-w-[1680px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-5 text-[11px]">
+        <section className={`px-4 sm:px-8 lg:px-10 py-10 border-t ${isLight ? 'bg-slate-50/80 border-slate-200/80 text-slate-600' : 'bg-slate-950/90 border-slate-800/70 text-slate-400'}`}>
+          <div className="w-full max-w-[1680px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-xs">
             <div>
-              <div className={`font-bold uppercase tracking-wider text-[10px] mb-2 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>Offline PDF Tools</div>
-              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-                <a href="/offline-pdf-redactor/" className="hover:text-cyan-400 transition">Offline PDF Redactor</a>
-                <a href="/sign-pdf-offline/" className="hover:text-cyan-400 transition">Sign PDF Offline</a>
-                <a href="/merge-pdf-offline/" className="hover:text-cyan-400 transition">Merge PDF Offline</a>
-                <a href="/compress-pdf-offline/" className="hover:text-cyan-400 transition">Compress PDF Locally</a>
-                <a href="/edit-scanned-pdf-offline/" className="hover:text-cyan-400 transition">Offline PDF OCR</a>
-                <a href="/protect-unlock-pdf-offline/" className="hover:text-cyan-400 transition">AES-256 Lock &amp; Unlock</a>
+              <div className={`font-extrabold uppercase tracking-wider text-[11px] pb-2.5 mb-3 border-b ${isLight ? 'text-slate-900 border-slate-200' : 'text-slate-200 border-slate-800'}`}>
+                Quick Links
               </div>
+              <ul className="flex flex-col space-y-2">
+                <li><a href="/isa-sign" className="hover:text-cyan-400 transition">ISA Sign™ eSignatures</a></li>
+                <li><a href="/esignature-no-credit-card/" className="hover:text-cyan-400 transition">Free eSign (No Credit Card)</a></li>
+                <li><a href="/?editor=true" className="hover:text-cyan-400 transition">Free Web PDF Editor</a></li>
+                <li><a href="/#pricing" className="hover:text-cyan-400 transition">Pricing &amp; Plans</a></li>
+              </ul>
             </div>
+
             <div>
-              <div className={`font-bold uppercase tracking-wider text-[10px] mb-2 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>Private Alternatives</div>
-              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-                <a href="/private-docusign-alternative/" className="hover:text-cyan-400 transition">DocuSign Alternative</a>
-                <a href="/adobe-acrobat-offline-alternative/" className="hover:text-cyan-400 transition">Adobe Acrobat Alternative</a>
-                <a href="/ilovepdf-alternative/" className="hover:text-cyan-400 transition">iLovePDF Alternative</a>
-                <a href="/smallpdf-alternative/" className="hover:text-cyan-400 transition">Smallpdf Alternative</a>
-                <a href="/signnow-alternative/" className="hover:text-cyan-400 transition">SignNow Alternative</a>
-                <a href="/signaturely-alternative/" className="hover:text-cyan-400 transition">Signaturely Alternative</a>
-                <a href="/dropbox-sign-alternative/" className="hover:text-cyan-400 transition">Dropbox Sign Alternative</a>
+              <div className={`font-extrabold uppercase tracking-wider text-[11px] pb-2.5 mb-3 border-b ${isLight ? 'text-slate-900 border-slate-200' : 'text-slate-200 border-slate-800'}`}>
+                Offline PDF Tools
               </div>
+              <ul className="flex flex-col space-y-2">
+                <li><a href="/offline-pdf-redactor/" className="hover:text-cyan-400 transition">Offline PDF Redactor</a></li>
+                <li><a href="/sign-pdf-offline/" className="hover:text-cyan-400 transition">Sign PDF Offline</a></li>
+                <li><a href="/merge-pdf-offline/" className="hover:text-cyan-400 transition">Merge PDF Offline</a></li>
+                <li><a href="/compress-pdf-offline/" className="hover:text-cyan-400 transition">Compress PDF Locally</a></li>
+                <li><a href="/edit-scanned-pdf-offline/" className="hover:text-cyan-400 transition">Offline PDF OCR</a></li>
+                <li><a href="/protect-unlock-pdf-offline/" className="hover:text-cyan-400 transition">AES-256 Lock &amp; Unlock</a></li>
+              </ul>
             </div>
+
             <div>
-              <div className={`font-bold uppercase tracking-wider text-[10px] mb-2 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>Solutions &amp; eSign</div>
-              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-                <a href="/isa-sign" className="hover:text-cyan-400 transition">ISA Sign™ eSignatures</a>
-                <a href="/esignature-no-credit-card/" className="hover:text-cyan-400 transition">Free eSign (No Card)</a>
-                <a href="/for-doctors-hipaa-pdf/" className="hover:text-cyan-400 transition">Healthcare &amp; HIPAA PDF</a>
-                <a href="/for-film-tv-producers/" className="hover:text-cyan-400 transition">Film &amp; VFX Studios</a>
-                <a href="/for-founders-ceos/" className="hover:text-cyan-400 transition">Founders &amp; Executives</a>
+              <div className={`font-extrabold uppercase tracking-wider text-[11px] pb-2.5 mb-3 border-b ${isLight ? 'text-slate-900 border-slate-200' : 'text-slate-200 border-slate-800'}`}>
+                Alternatives
               </div>
+              <ul className="flex flex-col space-y-2">
+                <li><a href="/private-docusign-alternative/" className="hover:text-cyan-400 transition">DocuSign Alternative</a></li>
+                <li><a href="/adobe-acrobat-offline-alternative/" className="hover:text-cyan-400 transition">Adobe Acrobat Alternative</a></li>
+                <li><a href="/ilovepdf-alternative/" className="hover:text-cyan-400 transition">iLovePDF Alternative</a></li>
+                <li><a href="/smallpdf-alternative/" className="hover:text-cyan-400 transition">Smallpdf Alternative</a></li>
+                <li><a href="/signnow-alternative/" className="hover:text-cyan-400 transition">SignNow Alternative</a></li>
+                <li><a href="/signaturely-alternative/" className="hover:text-cyan-400 transition">Signaturely Alternative</a></li>
+                <li><a href="/dropbox-sign-alternative/" className="hover:text-cyan-400 transition">Dropbox Sign Alternative</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <div className={`font-extrabold uppercase tracking-wider text-[11px] pb-2.5 mb-3 border-b ${isLight ? 'text-slate-900 border-slate-200' : 'text-slate-200 border-slate-800'}`}>
+                Industries
+              </div>
+              <ul className="flex flex-col space-y-2">
+                <li><a href="/for-doctors-hipaa-pdf/" className="hover:text-cyan-400 transition">Healthcare &amp; HIPAA</a></li>
+                <li><a href="/for-film-tv-producers/" className="hover:text-cyan-400 transition">Film, TV &amp; VFX Studios</a></li>
+                <li><a href="/for-founders-ceos/" className="hover:text-cyan-400 transition">Founders &amp; Executives</a></li>
+              </ul>
             </div>
           </div>
         </section>
