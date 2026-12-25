@@ -1296,6 +1296,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <li><a href="/signnow-alternative/" className="hover:text-cyan-400 transition">SignNow Alternative</a></li>
                 <li><a href="/signaturely-alternative/" className="hover:text-cyan-400 transition">Signaturely Alternative</a></li>
                 <li><a href="/dropbox-sign-alternative/" className="hover:text-cyan-400 transition">Dropbox Sign Alternative</a></li>
+                <li><a href="/boldsign-alternative/" className="hover:text-cyan-400 transition">BoldSign Alternative</a></li>
               </ul>
             </div>
 
