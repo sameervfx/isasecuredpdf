@@ -527,27 +527,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span>Open Free Web Editor →</span>
                   </button>
 
-                  {!isNativeApp && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    if (signedInUser) {
-                      clearVerifiedWebUser();
-                      setSignedInUser(null);
-                    } else {
-                      setAuthModalMode('signin');
-                      setIsStarterVerifyOpen(true);
-                    }
-                  }}
-                  className="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl hover:border-cyan-500/60 text-slate-200 transition flex items-center justify-between shadow-md active:scale-98 text-left"
-                >
-                  <span>{signedInUser ? `👤 Sign Out (${signedInUser.email})` : '🔑 Sign In / Sync Pro Account'}</span>
-                  <span className="text-xs text-cyan-400 font-mono">→</span>
-                </button>
-              )}
-
-              {onOpenISASignLanding && (
+                  {onOpenISASignLanding && (
                     <ISASignHeroButton onClick={onOpenISASignLanding} />
                   )}
                 </div>
@@ -579,27 +559,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span>Open Free Editor →</span>
                   </button>
 
-                  {!isNativeApp && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    if (signedInUser) {
-                      clearVerifiedWebUser();
-                      setSignedInUser(null);
-                    } else {
-                      setAuthModalMode('signin');
-                      setIsStarterVerifyOpen(true);
-                    }
-                  }}
-                  className="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl hover:border-cyan-500/60 text-slate-200 transition flex items-center justify-between shadow-md active:scale-98 text-left"
-                >
-                  <span>{signedInUser ? `👤 Sign Out (${signedInUser.email})` : '🔑 Sign In / Sync Pro Account'}</span>
-                  <span className="text-xs text-cyan-400 font-mono">→</span>
-                </button>
-              )}
-
-              {onOpenISASignLanding && (
+                  {onOpenISASignLanding && (
                     <ISASignHeroButton onClick={onOpenISASignLanding} />
                   )}
                 </div>
