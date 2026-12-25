@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Mail, ShieldCheck, X } from 'lucide-react';
 
 export const ISA_VERIFIED_USER_KEY = 'isa_sign_verified_user';
 
@@ -52,17 +52,10 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
   const [step, setStep] = useState<'form' | 'check_inbox'>('form');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
-
-  const passwordScore =
-    (password.length >= 8 ? 1 : 0) +
-    (/[A-Z]/.test(password) ? 1 : 0) +
-    (/[0-9]/.test(password) ? 1 : 0);
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -75,10 +68,6 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
       setError('Please enter a valid work or personal email address.');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Please create a password of at least 6 characters.');
       return;
     }
     setLoading(true);
@@ -170,38 +159,6 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Create Password</label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
-                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white placeholder-slate-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label="Toggle password visibility"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-              <div className="flex items-center gap-1.5 mt-1.5 text-[10.5px] text-slate-400">
-                <Lock className="w-3 h-3" />
-                <span>
-                  Password strength:{' '}
-                  <strong className={passwordScore >= 3 ? 'text-emerald-400' : passwordScore === 2 ? 'text-cyan-300' : 'text-amber-300'}>
-                    {password.length === 0 ? '—' : passwordScore >= 3 ? 'Strong' : passwordScore === 2 ? 'Good' : 'Fair'}
-                  </strong>
-                </span>
-              </div>
-            </div>
-
             {error && <p className="text-xs font-semibold text-rose-400">{error}</p>}
 
             <button
@@ -209,12 +166,12 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
               disabled={loading}
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-60 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-1.5 whitespace-nowrap"
             >
-              <span>{loading ? 'Sending Confirmation Email...' : 'Start Free (3 ISA Sign™ Docs)'}</span>
+              <span>{loading ? 'Sending Confirmation Link...' : 'Start Free (3 ISA Sign™ Docs)'}</span>
               {!loading && <ArrowRight className="w-4 h-4 shrink-0" />}
             </button>
 
             <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-              We&apos;ll send a 1-click confirmation link to your email so you can start signing right away.
+              Passwordless 1-click sign-in — we&apos;ll email a verification link so you can start signing in seconds.
             </p>
           </form>
         ) : (
