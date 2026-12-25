@@ -42,7 +42,7 @@ import appLogo from '../assets/app_logo.jpg';
 import { ReviewsSection } from '../components/ReviewsSection';
 import { MobileAppShowcase } from '../components/MobileAppShowcase';
 import { LandingLaptopShowcase } from '../components/LandingLaptopShowcase';
-import { EmailVerifySignUpModal, readVerifiedWebUser } from '../components/EmailVerifySignUpModal';
+import { EmailVerifySignUpModal, readVerifiedWebUser, clearVerifiedWebUser, VerifiedWebUser } from '../components/EmailVerifySignUpModal';
 import { EnterpriseDemoModal } from '../components/EnterpriseDemoModal';
 
 interface LandingPageProps {
@@ -83,6 +83,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [isEnterpriseModalOpen, setIsEnterpriseModalOpen] = useState(false);
   const [isStarterVerifyOpen, setIsStarterVerifyOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'signup' | 'signin'>('signup');
+  const [signedInUser, setSignedInUser] = useState<VerifiedWebUser | null>(() => readVerifiedWebUser());
   const [webBillingCycle, setWebBillingCycle] = useState<'monthly' | 'yearly'>('yearly');
   const detectedCurr = detectUserCurrency();
   const initialPricing = SUPPORTED_CURRENCIES[detectedCurr] || SUPPORTED_CURRENCIES.USD;
@@ -280,6 +282,43 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </button>
           )}
 
+          {!isNativeApp && (
+            signedInUser ? (
+              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-900/90 border border-slate-700/80 rounded-xl text-[11px] text-slate-200 whitespace-nowrap">
+                <span className="font-bold max-w-[110px] truncate" title={signedInUser.email}>
+                  {signedInUser.name || signedInUser.email}
+                </span>
+                {isProActive && (
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-black uppercase">
+                    PRO
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearVerifiedWebUser();
+                    setSignedInUser(null);
+                  }}
+                  title="Sign out on this browser"
+                  className="text-slate-400 hover:text-rose-300 font-semibold pl-1 border-l border-slate-700 transition"
+                >
+                  Out
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthModalMode('signin');
+                  setIsStarterVerifyOpen(true);
+                }}
+                className="hidden sm:flex items-center px-2.5 py-1.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-xl text-[11px] sm:text-xs font-bold text-slate-200 hover:text-white transition active:scale-95 whitespace-nowrap"
+              >
+                Sign In
+              </button>
+            )
+          )}
+
           {!isNativeApp && onOpenISASignLanding && (
             <button
               onClick={onOpenISASignLanding}
@@ -327,6 +366,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             className="xl:hidden absolute top-full left-0 right-0 bg-slate-950 border-b-2 border-slate-800 p-4 space-y-2.5 shadow-2xl animate-fadeIn z-50"
           >
             <div className="flex flex-col space-y-2 font-extrabold text-sm text-slate-100">
+              {!isNativeApp && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    if (signedInUser) {
+                      clearVerifiedWebUser();
+                      setSignedInUser(null);
+                    } else {
+                      setAuthModalMode('signin');
+                      setIsStarterVerifyOpen(true);
+                    }
+                  }}
+                  className="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl hover:border-cyan-500/60 text-slate-200 transition flex items-center justify-between shadow-md active:scale-98 text-left"
+                >
+                  <span>{signedInUser ? `👤 Sign Out (${signedInUser.email})` : '🔑 Sign In / Sync Pro Account'}</span>
+                  <span className="text-xs text-cyan-400 font-mono">→</span>
+                </button>
+              )}
+
               {onOpenISASignLanding && (
                 <button
                   type="button"
@@ -468,7 +527,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span>Open Free Web Editor →</span>
                   </button>
 
-                  {onOpenISASignLanding && (
+                  {!isNativeApp && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    if (signedInUser) {
+                      clearVerifiedWebUser();
+                      setSignedInUser(null);
+                    } else {
+                      setAuthModalMode('signin');
+                      setIsStarterVerifyOpen(true);
+                    }
+                  }}
+                  className="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl hover:border-cyan-500/60 text-slate-200 transition flex items-center justify-between shadow-md active:scale-98 text-left"
+                >
+                  <span>{signedInUser ? `👤 Sign Out (${signedInUser.email})` : '🔑 Sign In / Sync Pro Account'}</span>
+                  <span className="text-xs text-cyan-400 font-mono">→</span>
+                </button>
+              )}
+
+              {onOpenISASignLanding && (
                     <ISASignHeroButton onClick={onOpenISASignLanding} />
                   )}
                 </div>
@@ -500,7 +579,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span>Open Free Editor →</span>
                   </button>
 
-                  {onOpenISASignLanding && (
+                  {!isNativeApp && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    if (signedInUser) {
+                      clearVerifiedWebUser();
+                      setSignedInUser(null);
+                    } else {
+                      setAuthModalMode('signin');
+                      setIsStarterVerifyOpen(true);
+                    }
+                  }}
+                  className="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl hover:border-cyan-500/60 text-slate-200 transition flex items-center justify-between shadow-md active:scale-98 text-left"
+                >
+                  <span>{signedInUser ? `👤 Sign Out (${signedInUser.email})` : '🔑 Sign In / Sync Pro Account'}</span>
+                  <span className="text-xs text-cyan-400 font-mono">→</span>
+                </button>
+              )}
+
+              {onOpenISASignLanding && (
                     <ISASignHeroButton onClick={onOpenISASignLanding} />
                   )}
                 </div>
@@ -843,6 +942,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 onClick={() => {
                   setIsPricingModalOpen(false);
                   if (!isNativeApp && !readVerifiedWebUser()) {
+                    setAuthModalMode('signup');
                     setIsStarterVerifyOpen(true);
                   } else {
                     handleGateCheckAndLaunch();
@@ -1160,14 +1260,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* 5.3 Starter Free Email Verification Modal (6-Digit OTP via Resend) */}
       <EmailVerifySignUpModal
         isOpen={isStarterVerifyOpen}
+        mode={authModalMode}
         onClose={() => setIsStarterVerifyOpen(false)}
-        onVerified={() => {
+        onVerified={(user) => {
+          setSignedInUser(user);
           setIsStarterVerifyOpen(false);
-          handleGateCheckAndLaunch();
+          if (authModalMode === 'signup') {
+            handleGateCheckAndLaunch();
+          }
         }}
-        title="Start Free on Web (3 Free ISA Sign™ Docs)"
-        subtitle="Verify your email once — no credit card required."
-        source="pricing_starter_web"
+        title={authModalMode === 'signin' ? 'Sign In to ISA Secured PDF' : 'Start Free on Web (3 Free ISA Sign™ Docs)'}
+        subtitle={
+          authModalMode === 'signin'
+            ? 'Enter your email for a 1-click sign-in link to sync your Pro plan on this device.'
+            : 'Verify your email once — no credit card required.'
+        }
+        source={authModalMode === 'signin' ? 'landing_navbar_signin' : 'pricing_starter_web'}
       />
 
       {/* 5.4 Enterprise Volume Banner ("Tell us your volume") — Web Only */}

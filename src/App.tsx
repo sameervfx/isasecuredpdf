@@ -69,7 +69,7 @@ import { PasswordModal } from './components/PasswordModal';
 import { CompressModal } from './components/CompressModal';
 import { ScanModal } from './components/ScanModal';
 const OfflineOcrModal = lazyWithRetry(() => import('./components/OfflineOcrModal').then(m => ({ default: m.OfflineOcrModal })));
-import { ISA_VERIFIED_USER_KEY, readVerifiedWebUser } from './components/EmailVerifySignUpModal';
+import { ISA_VERIFIED_USER_KEY, readVerifiedWebUser, syncProStatusToServer } from './components/EmailVerifySignUpModal';
 import { FirstTimeSignatureModal } from './components/FirstTimeSignatureModal';
 import { MobileISASignOnboardingModal } from './components/MobileISASignOnboardingModal';
 import { QuotaNoticeModal } from './components/QuotaNoticeModal';
@@ -264,11 +264,30 @@ export const App: React.FC = () => {
             email: String(data.email),
             verified: true,
             verifiedAt: Date.now(),
+            sessionToken: typeof data.sessionToken === 'string' ? data.sessionToken : undefined,
+            isPro: Boolean(data.isPro),
+            plan: typeof data.plan === 'string' ? data.plan : 'free',
           };
           try {
             localStorage.setItem(ISA_VERIFIED_USER_KEY, JSON.stringify(verifiedUser));
+            if (data.isPro) {
+              localStorage.setItem('isa_pro_active', 'true');
+              if (data.expiresAt) {
+                localStorage.setItem('isa_pro_expires_at', String(data.expiresAt));
+              } else {
+                localStorage.removeItem('isa_pro_expires_at');
+              }
+            }
           } catch {}
-          setPendingSigSetupUser({ name: verifiedUser.name, email: verifiedUser.email });
+          if (data.isPro) {
+            setIsProActive(true);
+            setShowProWelcomeModal(true);
+          } else if (data.mode !== 'signin') {
+            setPendingSigSetupUser({ name: verifiedUser.name, email: verifiedUser.email });
+          } else {
+            setStorageToastMessage(`Signed in as ${verifiedUser.email}`);
+            setTimeout(() => setStorageToastMessage(null), 4000);
+          }
         }
       } catch {
         // Ignore network errors silently
@@ -371,6 +390,7 @@ export const App: React.FC = () => {
         localStorage.setItem('isa_pro_active', 'true');
         setIsProActive(true);
         setShowProWelcomeModal(true);
+        syncProStatusToServer('Pro');
         window.history.replaceState({}, document.title, window.location.pathname);
         return;
       }
@@ -394,6 +414,7 @@ export const App: React.FC = () => {
         localStorage.setItem('isa_pro_active', 'true');
         setIsProActive(true);
         setShowProWelcomeModal(true);
+        syncProStatusToServer('Pro');
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     } catch (e) {}
@@ -1932,6 +1953,7 @@ export const App: React.FC = () => {
               } catch (e) {}
               setIsProActive(true);
               setShowProWelcomeModal(true);
+              if (!IS_IOS_APPSTORE) syncProStatusToServer(plan || 'Pro');
             }}
           />
         )}

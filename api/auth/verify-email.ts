@@ -59,6 +59,73 @@ function signOtpPayload(email: string, name: string, code: string, exp: number, 
     .digest('hex');
 }
 
+function signSessionToken(email: string, secret: string): string {
+  return crypto
+    .createHmac('sha256', secret)
+    .update(`session|${email.toLowerCase().trim()}`)
+    .digest('hex');
+}
+
+interface StoredUserRecord {
+  email: string;
+  name: string;
+  isPro: boolean;
+  plan: string;
+  expiresAt: number | null;
+  verifiedAt: number;
+  lastLoginAt: number;
+  updatedAt: number;
+}
+
+const memUserStore = new Map<string, StoredUserRecord>();
+
+async function kvGetUser(email: string): Promise<StoredUserRecord | null> {
+  const clean = email.toLowerCase().trim();
+  const key = `isa_user:${clean}`;
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (url && token) {
+    try {
+      const r = await fetch(`${url.replace(/\/$/, '')}/get/${encodeURIComponent(key)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (r.ok) {
+        const data = await r.json();
+        if (typeof data?.result === 'string' && data.result) {
+          const parsed = JSON.parse(data.result) as StoredUserRecord;
+          memUserStore.set(clean, parsed);
+          return parsed;
+        }
+      }
+    } catch {
+      // fall through to warm memory
+    }
+  }
+  return memUserStore.get(clean) || null;
+}
+
+async function kvSetUser(email: string, record: StoredUserRecord): Promise<boolean> {
+  const clean = email.toLowerCase().trim();
+  memUserStore.set(clean, record);
+  const key = `isa_user:${clean}`;
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return false;
+  try {
+    const r = await fetch(`${url.replace(/\/$/, '')}/set/${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'text/plain',
+      },
+      body: JSON.stringify(record),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Vercel Serverless Function: /api/auth/verify-email
  * SignNow-style 1-Click "Verify your email" link verification via Resend + stateless HMAC-SHA256 token.
@@ -308,17 +375,28 @@ export default async function handler(req: any, res: any) {
     }
 
     if (action === 'send_link') {
-      const name = String(body.name || '').trim();
+      const mode = body.mode === 'signin' ? 'signin' : 'signup';
       const email = String(body.email || '').trim().toLowerCase();
       const origin = String(body.origin || 'https://www.isasecuredpdf.com').replace(/\/+$/, '');
-      const source = String(body.source || 'web_starter').trim();
+      const source = String(body.source || (mode === 'signin' ? 'web_signin' : 'web_starter')).trim();
 
-      if (name.length < 2) {
-        res.status(400).json({ ok: false, error: 'Please enter your full name.' });
-        return;
-      }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
         res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+        return;
+      }
+
+      const existingUser = await kvGetUser(email);
+      let name = String(body.name || '').trim();
+      if (!name) {
+        if (mode === 'signin') {
+          name = existingUser?.name || email.split('@')[0] || 'User';
+        } else {
+          res.status(400).json({ ok: false, error: 'Please enter your full name.' });
+          return;
+        }
+      }
+      if (mode === 'signup' && name.length < 2) {
+        res.status(400).json({ ok: false, error: 'Please enter your full name.' });
         return;
       }
       const domain = email.split('@')[1] || '';
@@ -338,22 +416,30 @@ export default async function handler(req: any, res: any) {
 
       const exp = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
       const sig = signLinkPayload(email, name, exp, secret);
-      const token = Buffer.from(JSON.stringify({ email, name, exp, sig, source })).toString('base64url');
+      const token = Buffer.from(JSON.stringify({ email, name, exp, sig, source, mode })).toString('base64url');
       const verifyUrl = `${origin}/?isa_verify=${encodeURIComponent(token)}`;
 
       const safeName = escapeHtml(name);
       const safeUrl = escapeHtml(verifyUrl);
+      const isSignIn = mode === 'signin';
+      const emailHeading = isSignIn ? 'Sign in to ISA Secured PDF' : 'Thank you for signing up!';
+      const emailIntro = isSignIn
+        ? `Hi ${safeName}, click the button below to sign in to your <strong>ISA Secured PDF &amp; ISA Sign™</strong> account on this device and sync your plan.`
+        : `Hi ${safeName}, please click the button below to verify your email address and activate your <strong>3 Free ISA Sign™ Documents</strong>.`;
+      const emailBtn = isSignIn ? 'Sign In to My Account' : 'Verify your email';
+      const emailSubject = isSignIn ? 'Your 1-Click Sign-In Link — ISA Secured PDF' : 'Verify your email — ISA Sign™';
+
       const html = `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:32px 16px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:36px 32px;text-align:center;">
     <div style="font-size:13px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:#059669;margin-bottom:10px;">ISA Sign™ by ISASecuredPDF</div>
-    <h1 style="margin:0 0 12px;font-size:24px;font-weight:800;color:#0f172a;">Thank you for signing up!</h1>
+    <h1 style="margin:0 0 12px;font-size:24px;font-weight:800;color:#0f172a;">${emailHeading}</h1>
     <p style="margin:0 0 26px;font-size:14px;line-height:1.6;color:#475569;">
-      Hi ${safeName}, please click the button below to verify your email address and activate your <strong>3 Free ISA Sign™ Documents</strong>.
+      ${emailIntro}
     </p>
     <a href="${safeUrl}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:14px 36px;border-radius:10px;">
-      Verify your email
+      ${emailBtn}
     </a>
     <p style="margin:24px 0 0;font-size:12px;color:#64748b;line-height:1.5;">
       Zero plaintext cloud storage — your PDFs stay private inside your browser.<br/>
@@ -372,9 +458,9 @@ export default async function handler(req: any, res: any) {
         body: JSON.stringify({
           from: fromAddress,
           to: [email],
-          subject: 'Verify your email — ISA Sign™',
+          subject: emailSubject,
           html,
-          text: `Hi ${name},\n\nThank you for signing up with ISA Sign!\n\nClick the link below to verify your email address and activate your 3 Free ISA Sign documents:\n${verifyUrl}\n\n— ISA Secured PDF (isasecuredpdf.com)`,
+          text: `Hi ${name},\n\nClick the link below to ${isSignIn ? 'sign in to your ISA Secured PDF & ISA Sign account on this device' : 'verify your email address and activate your 3 Free ISA Sign documents'}:\n${verifyUrl}\n\n— ISA Secured PDF (isasecuredpdf.com)`,
         }),
       });
 
@@ -384,27 +470,29 @@ export default async function handler(req: any, res: any) {
         return;
       }
 
-      // Immediately notify support@isasecuredpdf.com when a user fills out the sign-up form (never include password)
-      try {
-        await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${resendApiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: fromAddress,
-            to: ['support@isasecuredpdf.com'],
-            reply_to: email,
-            subject: `New Web Sign-Up Lead (Pending Verification): ${name} (${email})`,
-            text: `A user just filled out the ISA Sign Web Starter sign-up form.\n\nName: ${name}\nEmail: ${email}\nLocation: ${locationStr}\nSource: ${source}\nSubmitted At: ${new Date().toISOString()}\nStatus: Verification link sent (pending click)`,
-          }),
-        });
-      } catch {
-        // Non-blocking: user verification email already succeeded
+      if (!isSignIn) {
+        // Notify support@isasecuredpdf.com on new web sign-ups
+        try {
+          await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${resendApiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from: fromAddress,
+              to: ['support@isasecuredpdf.com'],
+              reply_to: email,
+              subject: `New Web Sign-Up Lead (Pending Verification): ${name} (${email})`,
+              text: `A user just filled out the ISA Sign Web Starter sign-up form.\n\nName: ${name}\nEmail: ${email}\nLocation: ${locationStr}\nSource: ${source}\nSubmitted At: ${new Date().toISOString()}\nStatus: Verification link sent (pending click)`,
+            }),
+          });
+        } catch {
+          // Non-blocking
+        }
       }
 
-      res.status(200).json({ ok: true, sent: true });
+      res.status(200).json({ ok: true, sent: true, mode });
       return;
     }
 
@@ -414,7 +502,7 @@ export default async function handler(req: any, res: any) {
         res.status(400).json({ ok: false, verified: false, error: 'Missing verification token.' });
         return;
       }
-      let parsed: { email: string; name: string; exp: number; sig: string; source?: string };
+      let parsed: { email: string; name: string; exp: number; sig: string; source?: string; mode?: 'signup' | 'signin' };
       try {
         parsed = JSON.parse(Buffer.from(tokenRaw, 'base64url').toString('utf8'));
       } catch {
@@ -426,7 +514,7 @@ export default async function handler(req: any, res: any) {
         return;
       }
       if (Date.now() > parsed.exp) {
-        res.status(400).json({ ok: false, verified: false, error: 'Verification link expired. Please sign up again.' });
+        res.status(400).json({ ok: false, verified: false, error: 'Verification link expired. Please request a new link.' });
         return;
       }
       const expectedSig = signLinkPayload(parsed.email, parsed.name, parsed.exp, secret);
@@ -438,7 +526,23 @@ export default async function handler(req: any, res: any) {
         return;
       }
 
-      if (resendApiKey) {
+      const existing = await kvGetUser(parsed.email);
+      const isExpiredPro = Boolean(existing?.expiresAt && Date.now() > existing.expiresAt);
+      const activePro = Boolean(existing?.isPro && !isExpiredPro);
+      const now = Date.now();
+      const updatedRecord: StoredUserRecord = {
+        email: parsed.email.toLowerCase(),
+        name: existing?.name || parsed.name,
+        isPro: activePro,
+        plan: activePro ? (existing?.plan || 'Pro') : 'free',
+        expiresAt: activePro ? (existing?.expiresAt || null) : null,
+        verifiedAt: existing?.verifiedAt || now,
+        lastLoginAt: now,
+        updatedAt: now,
+      };
+      await kvSetUser(parsed.email, updatedRecord);
+
+      if (resendApiKey && parsed.mode !== 'signin') {
         try {
           await fetch('https://api.resend.com/emails', {
             method: 'POST',
@@ -450,8 +554,8 @@ export default async function handler(req: any, res: any) {
               from: fromAddress,
               to: ['support@isasecuredpdf.com'],
               reply_to: parsed.email,
-              subject: `New Verified Web User: ${parsed.name} (${parsed.email})`,
-              text: `Verified 1-Click Email Activation\n\nName: ${parsed.name}\nEmail: ${parsed.email}\nSource: ${parsed.source || 'web'}\nVerified At: ${new Date().toISOString()}`,
+              subject: `New Verified Web User: ${updatedRecord.name} (${parsed.email})`,
+              text: `Verified 1-Click Email Activation\n\nName: ${updatedRecord.name}\nEmail: ${parsed.email}\nSource: ${parsed.source || 'web'}\nVerified At: ${new Date().toISOString()}`,
             }),
           });
         } catch {
@@ -459,7 +563,52 @@ export default async function handler(req: any, res: any) {
         }
       }
 
-      res.status(200).json({ ok: true, verified: true, name: parsed.name, email: parsed.email });
+      const sessionToken = signSessionToken(parsed.email, secret);
+      res.status(200).json({
+        ok: true,
+        verified: true,
+        mode: parsed.mode || 'signup',
+        name: updatedRecord.name,
+        email: updatedRecord.email,
+        isPro: updatedRecord.isPro,
+        plan: updatedRecord.plan,
+        expiresAt: updatedRecord.expiresAt,
+        sessionToken,
+      });
+      return;
+    }
+
+    if (action === 'sync_pro') {
+      const email = String(body.email || '').trim().toLowerCase();
+      const sessionToken = String(body.sessionToken || '').trim();
+      const plan = String(body.plan || 'Pro').trim();
+      const expiresAt = typeof body.expiresAt === 'number' && Number.isFinite(body.expiresAt) ? body.expiresAt : null;
+
+      if (!email || !sessionToken) {
+        res.status(400).json({ ok: false, error: 'Missing email or sessionToken.' });
+        return;
+      }
+      const expected = signSessionToken(email, secret);
+      const valid =
+        expected.length === sessionToken.length &&
+        crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sessionToken));
+      if (!valid) {
+        res.status(403).json({ ok: false, error: 'Invalid session token.' });
+        return;
+      }
+      const existing = await kvGetUser(email);
+      const now = Date.now();
+      await kvSetUser(email, {
+        email,
+        name: existing?.name || String(body.name || email.split('@')[0] || 'Pro Member'),
+        isPro: true,
+        plan,
+        expiresAt,
+        verifiedAt: existing?.verifiedAt || now,
+        lastLoginAt: now,
+        updatedAt: now,
+      });
+      res.status(200).json({ ok: true, synced: true, isPro: true, plan });
       return;
     }
 

@@ -8,6 +8,32 @@ export interface VerifiedWebUser {
   email: string;
   verified: boolean;
   verifiedAt: number;
+  sessionToken?: string;
+  isPro?: boolean;
+  plan?: string;
+}
+
+export async function syncProStatusToServer(plan: string = 'Pro', expiresAt?: number | null): Promise<void> {
+  try {
+    const user = readVerifiedWebUser();
+    if (!user?.email || !user?.sessionToken) return;
+    await fetch('/api/auth/verify-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'sync_pro',
+        email: user.email,
+        name: user.name,
+        sessionToken: user.sessionToken,
+        plan,
+        expiresAt: expiresAt ?? null,
+      }),
+    });
+    const updated: VerifiedWebUser = { ...user, isPro: true, plan };
+    localStorage.setItem(ISA_VERIFIED_USER_KEY, JSON.stringify(updated));
+  } catch {
+    // Non-blocking background sync
+  }
 }
 
 export function readVerifiedWebUser(): VerifiedWebUser | null {
@@ -36,6 +62,7 @@ interface EmailVerifySignUpModalProps {
   isOpen: boolean;
   onClose: () => void;
   onVerified: (user: VerifiedWebUser) => void;
+  mode?: 'signup' | 'signin';
   title?: string;
   subtitle?: string;
   source?: string;
@@ -45,10 +72,19 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
   isOpen,
   onClose,
   onVerified: _onVerified,
-  title = 'Create Your Free ISA Sign™ Account',
-  subtitle = 'Start with 3 free documents — no credit card required.',
-  source = 'web_starter',
+  mode = 'signup',
+  title,
+  subtitle,
+  source,
 }) => {
+  const isSignIn = mode === 'signin';
+  const resolvedTitle = title || (isSignIn ? 'Sign In to ISA Secured PDF' : 'Create Your Free ISA Sign™ Account');
+  const resolvedSubtitle =
+    subtitle ||
+    (isSignIn
+      ? 'Enter your email to sync your Pro plan & ISA Sign™ account on this device.'
+      : 'Start with 3 free documents — no credit card required.');
+  const resolvedSource = source || (isSignIn ? 'web_signin' : 'web_starter');
   const [step, setStep] = useState<'form' | 'check_inbox'>('form');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -62,7 +98,7 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
     setError(null);
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
-    if (cleanName.length < 2) {
+    if (!isSignIn && cleanName.length < 2) {
       setError('Please enter your full name.');
       return;
     }
@@ -78,10 +114,11 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'send_link',
+          mode,
           name: cleanName,
           email: cleanEmail,
           origin,
-          source,
+          source: resolvedSource,
         }),
       });
       const data = await resp.json().catch(() => ({}));
@@ -113,13 +150,13 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
             </div>
             <div>
               <span className="inline-block text-[9.5px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/35 mb-1">
-                No Credit Card Required
+                {isSignIn ? 'Passwordless Multi-Device Sign In' : 'No Credit Card Required'}
               </span>
               <h3 className="text-base font-extrabold text-white">
-                {step === 'check_inbox' ? 'Please Confirm Your Email' : title}
+                {step === 'check_inbox' ? (isSignIn ? 'Check Your Inbox to Sign In' : 'Please Confirm Your Email') : resolvedTitle}
               </h3>
               <p className="text-xs text-slate-400">
-                {step === 'check_inbox' ? 'One click in your inbox activates your account' : subtitle}
+                {step === 'check_inbox' ? 'One click in your inbox signs you in on this device' : resolvedSubtitle}
               </p>
             </div>
           </div>
@@ -135,17 +172,19 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
 
         {step === 'form' ? (
           <form onSubmit={handleSubmit} className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Full Name</label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your full name"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white placeholder-slate-500"
-              />
-            </div>
+            {!isSignIn && (
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white placeholder-slate-500"
+                />
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-1">Work or Personal Email</label>
@@ -166,7 +205,11 @@ export const EmailVerifySignUpModal: React.FC<EmailVerifySignUpModalProps> = ({
               disabled={loading}
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-60 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-1.5 whitespace-nowrap"
             >
-              <span>{loading ? 'Sending Confirmation Link...' : 'Start Free (3 ISA Sign™ Docs)'}</span>
+              <span>
+                {loading
+                  ? (isSignIn ? 'Sending Sign-In Link...' : 'Sending Confirmation Link...')
+                  : (isSignIn ? 'Send 1-Click Sign-In Link' : 'Start Free (3 ISA Sign™ Docs)')}
+              </span>
               {!loading && <ArrowRight className="w-4 h-4 shrink-0" />}
             </button>
 
