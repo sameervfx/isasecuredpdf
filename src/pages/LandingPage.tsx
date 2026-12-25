@@ -31,7 +31,8 @@ import {
   Camera,
   Menu,
   Star,
-  Smartphone
+  Smartphone,
+  KeyRound
 } from 'lucide-react';
 import { ThemePreset, ThemeConfig } from '../utils/themeManager';
 import { SUPPORTED_CURRENCIES, detectUserCurrency, detectUserCurrencyByIP } from '../utils/currencyFormatter';
@@ -226,7 +227,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         style={{ paddingTop: 'max(env(safe-area-inset-top, 12px), 12px)' }}
         className={`sticky top-0 z-40 px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between w-full relative ${navBgClass}`}
       >
-        {/* Left: Brand Logo & Title */}
+        {/* Left: Brand Logo, Title & Sign In Button */}
         <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-lg shadow-cyan-500/20 ring-1 ring-cyan-500/30 flex items-center justify-center bg-slate-900 flex-shrink-0">
             <img src={appLogo} alt="ISASecuredPDF Logo" className="w-full h-full object-cover" />
@@ -236,6 +237,46 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ISASecuredPDF
             </span>
           </div>
+
+          {!isNativeApp && (
+            signedInUser ? (
+              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-900/90 border border-slate-700/80 rounded-xl text-[11px] text-slate-200 whitespace-nowrap">
+                <KeyRound className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="font-bold max-w-[110px] truncate" title={signedInUser.email}>
+                  {signedInUser.name || signedInUser.email}
+                </span>
+                {isProActive && (
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-black uppercase">
+                    PRO
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearVerifiedWebUser();
+                    setSignedInUser(null);
+                  }}
+                  title="Sign out on this browser"
+                  className="text-slate-400 hover:text-rose-300 font-semibold pl-1 border-l border-slate-700 transition"
+                >
+                  Out
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthModalMode('signin');
+                  setIsStarterVerifyOpen(true);
+                }}
+                title="Sign in with 1-click email link to sync your Pro plan across devices"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-xl text-[11px] sm:text-xs font-bold text-slate-200 hover:text-white transition active:scale-95 whitespace-nowrap shadow"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Sign In</span>
+              </button>
+            )
+          )}
         </div>
 
         {/* Center: Desktop Navigation Links (True geometric center on 2xl+, balanced flex-center on xl) */}
@@ -280,43 +321,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <Palette className={`w-3.5 h-3.5 ${accentTextClass}`} />
               <span className="font-bold">Theme</span>
             </button>
-          )}
-
-          {!isNativeApp && (
-            signedInUser ? (
-              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-900/90 border border-slate-700/80 rounded-xl text-[11px] text-slate-200 whitespace-nowrap">
-                <span className="font-bold max-w-[110px] truncate" title={signedInUser.email}>
-                  {signedInUser.name || signedInUser.email}
-                </span>
-                {isProActive && (
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-black uppercase">
-                    PRO
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearVerifiedWebUser();
-                    setSignedInUser(null);
-                  }}
-                  title="Sign out on this browser"
-                  className="text-slate-400 hover:text-rose-300 font-semibold pl-1 border-l border-slate-700 transition"
-                >
-                  Out
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthModalMode('signin');
-                  setIsStarterVerifyOpen(true);
-                }}
-                className="hidden sm:flex items-center px-2.5 py-1.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-xl text-[11px] sm:text-xs font-bold text-slate-200 hover:text-white transition active:scale-95 whitespace-nowrap"
-              >
-                Sign In
-              </button>
-            )
           )}
 
           {!isNativeApp && onOpenISASignLanding && (
