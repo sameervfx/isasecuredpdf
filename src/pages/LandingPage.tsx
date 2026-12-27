@@ -1335,7 +1335,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* 6.5. Enterprise-Style Vertical Footer Directory (Web Only — ensures Google indexes all tool & alternative pages) */}
       {!isNativeApp && (
         <section className={`px-4 sm:px-8 lg:px-10 py-10 border-t ${isLight ? 'bg-slate-50/80 border-slate-200/80 text-slate-600' : 'bg-slate-950/90 border-slate-800/70 text-slate-400'}`}>
-          <div className="w-full max-w-[1680px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-xs">
+          <div className="w-full max-w-[1680px] mx-auto grid grid-cols-2 md:grid-cols-5 gap-8 text-xs">
             <div>
               <div className={`font-extrabold uppercase tracking-wider text-[11px] pb-2.5 mb-3 border-b ${isLight ? 'text-slate-900 border-slate-200' : 'text-slate-200 border-slate-800'}`}>
                 Quick Links
@@ -1376,6 +1376,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <li><a href="/signaturely-alternative/" className="hover:text-cyan-400 transition">Signaturely Alternative</a></li>
                 <li><a href="/dropbox-sign-alternative/" className="hover:text-cyan-400 transition">Dropbox Sign Alternative</a></li>
                 <li><a href="/boldsign-alternative/" className="hover:text-cyan-400 transition">BoldSign Alternative</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <div className={`font-extrabold uppercase tracking-wider text-[11px] pb-2.5 mb-3 border-b ${isLight ? 'text-slate-900 border-slate-200' : 'text-slate-200 border-slate-800'}`}>
+                Free Templates
+              </div>
+              <ul className="flex flex-col space-y-2">
+                <li><a href="/templates/free-nda-template-pdf/" className="hover:text-cyan-400 transition">Mutual NDA PDF</a></li>
+                <li><a href="/templates/independent-contractor-agreement-pdf/" className="hover:text-cyan-400 transition">Contractor Agreement PDF</a></li>
+                <li><a href="/templates/consulting-msa-agreement-pdf/" className="hover:text-cyan-400 transition">Consulting &amp; MSA PDF</a></li>
+                <li><a href="/templates/residential-sublease-agreement-pdf/" className="hover:text-cyan-400 transition">Residential Sublease PDF</a></li>
+                <li><a href="/templates/employment-offer-letter-pdf/" className="hover:text-cyan-400 transition">Employment Offer Letter</a></li>
+                <li><a href="/templates/consignment-sales-agreement-pdf/" className="hover:text-cyan-400 transition">Consignment Agreement</a></li>
+                <li><a href="/templates/general-bill-of-sale-pdf/" className="hover:text-cyan-400 transition">General Bill of Sale PDF</a></li>
+                <li><a href="/templates/business-letter-of-intent-pdf/" className="hover:text-cyan-400 transition">Business Letter of Intent</a></li>
               </ul>
             </div>
 
