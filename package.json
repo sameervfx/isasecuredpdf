@@ -9,7 +9,7 @@
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && npx vite build && node scripts/prerender-spa-routes.mjs",
+    "build": "tsc --noEmit && npx vite build && node prerender.mjs",
     "preview": "vite preview",
     "electron:dev": "set NODE_ENV=development && electron .",
     "electron:build": "vite build && npx electron-builder --win",
