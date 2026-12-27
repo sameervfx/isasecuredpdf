@@ -81,7 +81,7 @@ export const EditorDemoLaptopSection: React.FC<EditorDemoLaptopSectionProps> = (
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-bold uppercase tracking-wider mb-4">
             <MonitorPlay className="w-3.5 h-3.5" />
-            <span>Live Editor Demo • 1080p HD Walkthrough</span>
+            <span>Live Editor Demo • Guided Walkthrough</span>
           </div>
           <h2
             className={`text-3xl sm:text-4xl font-extrabold tracking-tight mb-3 ${
@@ -235,7 +235,7 @@ export const EditorDemoLaptopSection: React.FC<EditorDemoLaptopSectionProps> = (
               <div className="flex items-center gap-2.5">
                 <Sparkles className="w-4 h-4 text-cyan-400" />
                 <span className="text-sm font-bold text-white">
-                  ISA Secured PDF Editor — Full 1080p HD Walkthrough
+                  ISA Secured PDF Editor — Interactive Walkthrough
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -270,7 +270,7 @@ export const EditorDemoLaptopSection: React.FC<EditorDemoLaptopSectionProps> = (
               </div>
             </div>
 
-            {/* Full HD Video Player */}
+            {/* Video Player */}
             <div className="relative bg-black aspect-video w-full">
               <video
                 ref={modalVideoRef}
