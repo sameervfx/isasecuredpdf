@@ -290,6 +290,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="hidden xl:flex xl:flex-1 xl:justify-center 2xl:flex-none 2xl:absolute 2xl:left-1/2 2xl:-translate-x-1/2 items-center space-x-5 2xl:space-x-7 text-xs font-semibold whitespace-nowrap">
           <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className={navLinkClass}>Features</a>
           <a href="#security" onClick={(e) => scrollToSection(e, 'security')} className={navLinkClass}>Security & Compliance</a>
+          {!isNativeApp && (
+            <a href="/enterprise/" className={`${navLinkClass} text-emerald-300 font-bold`}>Enterprise</a>
+          )}
           <button type="button" onClick={() => setIsPricingModalOpen(true)} className={navLinkClass}>Pricing</button>
           <a href="#reviews" onClick={(e) => scrollToSection(e, 'reviews')} className={navLinkClass}>Reviews</a>
           <a href="#faq" onClick={(e) => scrollToSection(e, 'faq')} className={navLinkClass}>FAQ</a>
@@ -434,6 +437,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <span>🛡️ Security & Compliance</span>
                 <span className="text-xs text-slate-500 font-mono">→</span>
               </a>
+
+              {!isNativeApp && (
+                <a
+                  href="/enterprise/"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="p-3 bg-emerald-950/60 border border-emerald-500/40 rounded-xl hover:border-emerald-400 text-emerald-300 transition flex items-center justify-between shadow-md active:scale-98"
+                >
+                  <span>🏢 Enterprise Offline Desktop</span>
+                  <span className="text-xs text-emerald-400 font-mono">→</span>
+                </a>
+              )}
 
               <button
                 type="button"
@@ -1197,7 +1211,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             )}
           </div>
 
-          {/* Footnote for Promotional Offer & Terms of Service** */}
+          {/* Footnote for Promotional Offer & Terms of Service */}
           <p className="text-[11px] text-slate-400 text-center mt-5 font-normal max-w-3xl mx-auto leading-relaxed">
             {isNativeApp
               ? '** Promotional Offer: Introductory discounted rates are valid for a limited time and subject to Terms of Service. Lifetime VIP includes the full Offline PDF Editor & OCR for life, plus 180 ISA Sign™ documents/year for up to 10 years. Pro Annual includes 360 ISA Sign™ documents/year and Pro Monthly includes 20 ISA Sign™ documents/month (individual use; non-automated).'
@@ -1346,6 +1360,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <ul className="flex flex-col space-y-2">
                 <li><a href="/isa-sign" className="hover:text-cyan-400 transition">ISA Sign™ eSignatures</a></li>
+                <li><a href="/enterprise/" className="hover:text-emerald-400 transition font-semibold">Enterprise Offline Desktop</a></li>
                 <li><a href="/esignature-no-credit-card/" className="hover:text-cyan-400 transition">Free eSign (No Credit Card)</a></li>
                 <li><a href="/?editor=true" className="hover:text-cyan-400 transition">Free Web PDF Editor</a></li>
                 <li><a href="/#pricing" className="hover:text-cyan-400 transition">Pricing &amp; Plans</a></li>
@@ -1405,6 +1420,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <ul className="flex flex-col space-y-2">
                 <li><a href="/for-doctors-hipaa-pdf/" className="hover:text-cyan-400 transition">Healthcare &amp; HIPAA</a></li>
+                <li><a href="/for-pharma-life-sciences/" className="hover:text-cyan-400 transition">Pharma &amp; Life Sciences</a></li>
+                <li><a href="/for-law-firms-legal-redaction/" className="hover:text-cyan-400 transition">Law Firms &amp; Legal Redaction</a></li>
+                <li><a href="/india-dpdp-act-compliance/" className="hover:text-cyan-400 transition">India DPDP Act Compliance</a></li>
                 <li><a href="/for-film-tv-producers/" className="hover:text-cyan-400 transition">Film, TV &amp; VFX Studios</a></li>
                 <li><a href="/for-founders-ceos/" className="hover:text-cyan-400 transition">Founders &amp; Executives</a></li>
               </ul>
@@ -1518,7 +1536,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </button>
             )}
             <button onClick={() => setActiveModal('privacy')} className="hover:text-cyan-600 transition">Privacy Policy</button>
-            <button onClick={() => setActiveModal('terms')} className="hover:text-cyan-600 transition">Terms of Service**</button>
+            <button onClick={() => setActiveModal('terms')} className="hover:text-cyan-600 transition">Terms of Service</button>
             <button onClick={() => setActiveModal('refund')} className="hover:text-cyan-600 transition">Refund & Cancellation Policy</button>
             <button onClick={() => setActiveModal('contact')} className="hover:text-cyan-600 transition">Contact & Support</button>
           </div>
@@ -1534,7 +1552,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <ShieldCheck className="w-5 h-5 text-cyan-400" />
                 <span>
                   {activeModal === 'privacy' && 'Privacy Policy'}
-                  {activeModal === 'terms' && 'Terms of Service**'}
+                  {activeModal === 'terms' && 'Terms of Service'}
                   {activeModal === 'refund' && 'Refund & Cancellation Policy'}
                   {activeModal === 'contact' && 'Contact & Support'}
                 </span>
@@ -1587,9 +1605,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {activeModal === 'terms' && (
                 <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
                   <div>
-                    <h4 className="font-bold text-white mb-1">1. Acceptance of Terms of Service**</h4>
+                    <h4 className="font-bold text-white mb-1">1. Acceptance of Terms of Service</h4>
                     <p>
-                      By downloading, installing, accessing, or using ISASecuredPDF (PDF Engine Studio), you agree to be bound by these Terms of Service**. The software is provided "as-is" without warranties of any kind. You are granted a non-exclusive, non-transferable license to use the software for personal or commercial document editing in accordance with your selected plan tier. You agree not to reverse engineer or illegally redistribute licensed binaries.
+                      By downloading, installing, accessing, or using ISASecuredPDF (PDF Engine Studio), you agree to be bound by these Terms of Service. The software is provided "as-is" without warranties of any kind. You are granted a non-exclusive, non-transferable license to use the software for personal or commercial document editing in accordance with your selected plan tier. You agree not to reverse engineer or illegally redistribute licensed binaries.
                     </p>
                   </div>
 
@@ -1608,7 +1626,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
 
                   <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11px] text-amber-300/90">
-                    <b>** Right to Modify Terms, Usage Limits & Pricing:</b> Please note that these <b>Terms of Service**</b>, free-tier monthly document limits, included features, and subscription or lifetime pricing are subject to change, update, or modification at any time at our sole discretion. Continued use of the software following any changes constitutes acceptance of the revised Terms of Service**.
+                    <b>Right to Modify Terms, Usage Limits & Pricing:</b> Please note that these <b>Terms of Service</b>, free-tier monthly document limits, included features, and subscription or lifetime pricing are subject to change, update, or modification at any time at our sole discretion. Continued use of the software following any changes constitutes acceptance of the revised Terms of Service.
                   </div>
                 </div>
               )}

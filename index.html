@@ -168,18 +168,32 @@
   </head>
   <body style="background-color: #020617; color: #f8fafc;" class="w-full h-full min-h-screen bg-slate-950 text-slate-100 font-sans antialiased selection:bg-cyan-500 selection:text-white">
     <div id="root">
-      <!-- Semantic HTML content for Search Engine Crawlers prior to JS hydration (visually hidden so it never flashes on startup) -->
-      <header style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;opacity:0;pointer-events:none;">
-        <h1>ISA Secured: PDF Editor Scanner (ISASecuredPDF Suite)</h1>
-        <p>ISA Secured PDF is the 100% on-device, offline PDF editor, redactor, and document scanner. Edit PDF text directly, redact permanently, sign contracts, scan paper to PDF, compress, merge, and fill AcroForms locally in your browser, desktop, iOS, or Android app with zero server uploads.</p>
-        <h2>Core Features of ISA Secured PDF</h2>
+      <!-- Semantic fallback mirroring visible landing page copy for crawlers prior to JS hydration -->
+      <main style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;opacity:0;pointer-events:none;">
+        <nav aria-label="Primary">
+          <a href="/">ISA Secured PDF Suite</a>
+          <a href="/isa-sign">ISA Sign</a>
+          <a href="/enterprise/">Enterprise Offline Desktop</a>
+          <a href="/offline-pdf-redactor/">Offline PDF Redactor</a>
+          <a href="/private-docusign-alternative/">DocuSign Alternative</a>
+          <a href="/canadian-docusign-alternative/">Canadian DocuSign Alternative</a>
+          <a href="/adobe-acrobat-offline-alternative/">Adobe Acrobat Alternative</a>
+          <a href="/for-pharma-life-sciences/">Pharma &amp; Life Sciences</a>
+          <a href="/for-law-firms-legal-redaction/">Law Firms &amp; Legal Redaction</a>
+          <a href="/india-dpdp-act-compliance/">India DPDP Act Compliance</a>
+          <a href="/for-doctors-hipaa-pdf/">Healthcare &amp; HIPAA</a>
+          <a href="/templates/free-nda-template-pdf/">Free Contract Templates</a>
+        </nav>
+        <h1>The 100% On-Device PDF Suite + ISA Sign™ Built for Total Privacy</h1>
+        <p>Full local PDF editing, permanent byte-level redaction, AcroForms, camera scanning, merging, compression, and Offline OCR—paired with private, tamper-proof eSignatures in one affordable suite. Zero bytes leave your device during local editing.</p>
+        <h2>Core Capabilities &amp; Enterprise Offline Desktop</h2>
         <ul>
-          <li>ISA Secured: PDF Editor Scanner — Available on Web, Windows, iOS, and Google Play</li>
-          <li>Direct PDF Text Surgery: Edit numbers, dates, and text without converting to Word</li>
-          <li>True Byte-Level PDF Redaction: Permanently remove sensitive text and images locally</li>
-          <li>100% Offline & Client-Side Privacy: Zero cloud uploads and no account required</li>
+          <li>100% On-Device PDF Editing, Form Filling, Compression &amp; Merging (0 KB Uploaded)</li>
+          <li>Permanent Byte-Level PDF Redaction &amp; 100% Offline OCR (English &amp; French)</li>
+          <li>ISA Sign™ Private eSignatures — AES-256-GCM encrypted with zero plaintext cloud storage</li>
+          <li>Air-Gapped Windows &amp; macOS Enterprise Offline Desktop with Microsoft Azure Artifact Signing &amp; Ed25519 Offline Licensing</li>
         </ul>
-      </header>
+      </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

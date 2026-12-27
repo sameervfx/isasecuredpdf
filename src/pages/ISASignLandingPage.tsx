@@ -352,6 +352,7 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
           <nav className="hidden md:flex items-center space-x-6 text-xs font-semibold text-slate-300">
             <a href="#compliance" className="hover:text-cyan-300 transition">Compliance</a>
             <a href="#compare" className="hover:text-cyan-300 transition">Compare</a>
+            {!isNativeMobile && <a href="/enterprise/" className="text-emerald-300 font-bold hover:text-emerald-200 transition">Enterprise</a>}
             {!isNativeMobile && <a href="#templates" className="hover:text-cyan-300 transition">Templates</a>}
             <a href="#how-it-works" className="hover:text-cyan-300 transition">How It Works</a>
             <a href="#faq" className="hover:text-cyan-300 transition">FAQ</a>

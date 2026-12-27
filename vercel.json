@@ -1,7 +1,7 @@
 {
   "framework": "vite",
   "installCommand": "npm install --no-audit",
-  "buildCommand": "npx vite build",
+  "buildCommand": "npx vite build && node scripts/prerender-spa-routes.mjs",
   "outputDirectory": "dist",
   "ignoreCommand": "bash -c 'if [ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]; then exit 0; else exit 1; fi'",
   "redirects": [
@@ -30,11 +30,11 @@
   "rewrites": [
     {
       "source": "/isa-sign",
-      "destination": "/index.html"
+      "destination": "/isa-sign/index.html"
     },
     {
       "source": "/isa-sign/",
-      "destination": "/index.html"
+      "destination": "/isa-sign/index.html"
     }
   ],
   "headers": [
