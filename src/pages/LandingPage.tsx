@@ -81,7 +81,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [isProAnnualModalOpen, setIsProAnnualModalOpen] = useState(false);
   const [isLifetimeModalOpen, setIsLifetimeModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
+  const [isPricingModalOpen, setIsPricingModalOpen] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.location.hash.toLowerCase() === '#pricing';
+    } catch {
+      return false;
+    }
+  });
   const [isEnterpriseModalOpen, setIsEnterpriseModalOpen] = useState(false);
   const [isStarterVerifyOpen, setIsStarterVerifyOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'signup' | 'signin'>('signup');
