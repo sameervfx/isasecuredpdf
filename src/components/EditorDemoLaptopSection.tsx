@@ -137,7 +137,7 @@ export const EditorDemoLaptopSection: React.FC<EditorDemoLaptopSectionProps> = (
                 loop
                 playsInline
                 preload="metadata"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain bg-black"
               />
 
               {/* Subtle Hover / Click-to-Expand Overlay */}
@@ -279,7 +279,7 @@ export const EditorDemoLaptopSection: React.FC<EditorDemoLaptopSectionProps> = (
                 controls
                 autoPlay
                 playsInline
-                className="w-full h-full"
+                className="w-full h-full object-contain bg-black"
               />
             </div>
 
