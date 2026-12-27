@@ -1362,6 +1362,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <ul className="flex flex-col space-y-2">
                 <li><a href="/private-docusign-alternative/" className="hover:text-cyan-400 transition">DocuSign Alternative</a></li>
+                <li><a href="/canadian-docusign-alternative/" className="hover:text-cyan-400 transition">Canadian eSign (Law 25)</a></li>
                 <li><a href="/adobe-acrobat-offline-alternative/" className="hover:text-cyan-400 transition">Adobe Acrobat Alternative</a></li>
                 <li><a href="/ilovepdf-alternative/" className="hover:text-cyan-400 transition">iLovePDF Alternative</a></li>
                 <li><a href="/smallpdf-alternative/" className="hover:text-cyan-400 transition">Smallpdf Alternative</a></li>
