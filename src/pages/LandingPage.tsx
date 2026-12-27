@@ -514,14 +514,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             <h1 className={`text-2xl sm:text-4xl xl:text-[44px] font-extrabold ${headingTextClass} tracking-tight leading-[1.12] ${isNativeApp ? 'max-w-5xl mx-auto px-2 sm:text-6xl' : ''}`}>
-              The 100% On-Device, <span className={`bg-gradient-to-r ${activeTheme?.accentGradient || 'from-cyan-400 via-teal-300 to-indigo-400'} bg-clip-text text-transparent`}>Privacy-First PDF Suite</span> for Modern Teams.
+              The 100% On-Device <span className={`bg-gradient-to-r ${activeTheme?.accentGradient || 'from-cyan-400 via-teal-300 to-indigo-400'} bg-clip-text text-transparent`}>PDF Suite + ISA Sign™</span> Built for Total Privacy.
             </h1>
 
             <p className={`mt-4 text-sm sm:text-base xl:text-lg ${subTextClass} leading-relaxed font-normal ${isNativeApp ? 'max-w-3xl mx-auto sm:text-xl mt-6' : ''}`}>
               {isNativeApp ? (
-                'Fill AcroForms, edit text, add vector shapes, encrypt, and compress PDFs locally on your device. Zero data uploaded to cloud servers. Save up to 80% compared to traditional Acrobat subscriptions.'
+                'Full local PDF editing, permanent redaction, AcroForms, and Offline OCR on your device—paired with private, tamper-proof eSignatures in one affordable suite.'
               ) : (
-                'Fill AcroForms, edit text, add vector shapes, encrypt, and compress PDFs locally in your browser. Zero data uploaded to cloud servers. Save up to 80% compared to traditional Acrobat subscriptions.'
+                'Full local PDF editing, permanent redaction, AcroForms, and Offline OCR—paired with private, tamper-proof eSignatures in one affordable suite.'
               )}
             </p>
 
