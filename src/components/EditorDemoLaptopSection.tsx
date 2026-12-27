@@ -131,6 +131,7 @@ export const EditorDemoLaptopSection: React.FC<EditorDemoLaptopSectionProps> = (
               <video
                 ref={previewVideoRef}
                 src="/videos/isa-editor-walkthrough-demo.mp4"
+                poster="/videos/isa-editor-walkthrough-poster.jpg"
                 autoPlay
                 muted
                 loop

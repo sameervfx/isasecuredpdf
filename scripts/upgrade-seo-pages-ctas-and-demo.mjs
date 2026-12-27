@@ -17,8 +17,8 @@ const MONITOR_CSS = `
     .demo-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .demo-tab { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid rgba(148,163,184,0.28); background: rgba(2,6,23,0.7); color: #cbd5e1; cursor: pointer; transition: all .15s; }
     .demo-tab.active { background: linear-gradient(135deg,#10b981,#06b6d4); color: #020617; border-color: transparent; }
-    .demo-screen { position: relative; border-radius: 14px; overflow: hidden; background: #020617; border: 1px solid rgba(148,163,184,0.2); aspect-ratio: 16 / 9; }
-    .demo-screen video { width: 100%; height: 100%; display: block; object-fit: contain; background: #020617; }
+    .demo-screen { position: relative; width: 100%; border-radius: 14px; overflow: hidden; background: #020617; border: 1px solid rgba(148,163,184,0.2); aspect-ratio: 16 / 9; }
+    .demo-screen video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; background: #020617; }
     .demo-monitor-stand { width: 130px; height: 14px; margin: 0 auto; background: linear-gradient(180deg,#334155,#1e293b); border-radius: 0 0 10px 10px; }
     .demo-monitor-base { width: 220px; height: 7px; margin: 0 auto; background: #1e293b; border-radius: 999px; border: 1px solid rgba(148,163,184,0.2); }
     .demo-monitor-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 6px 2px; font-size: 12px; color: #94a3b8; }
@@ -35,7 +35,7 @@ const MONITOR_HTML = `
           </div>
           <div class="demo-tabs">
             <button type="button" class="demo-tab active" data-demo-src="/videos/isa-sign-walkthrough-demo.mp4" data-demo-poster="/videos/isa-sign-walkthrough-poster.jpg">ISA Sign™ Video Demo</button>
-            <button type="button" class="demo-tab" data-demo-src="/videos/isa-editor-walkthrough-demo.mp4" data-demo-poster="">PDF Editor Video Demo</button>
+            <button type="button" class="demo-tab" data-demo-src="/videos/isa-editor-walkthrough-demo.mp4" data-demo-poster="/videos/isa-editor-walkthrough-poster.jpg">PDF Editor Video Demo</button>
           </div>
         </div>
         <div class="demo-screen">
@@ -101,8 +101,10 @@ for (const file of files) {
   let html = fs.readFileSync(file, 'utf8');
   const orig = html;
 
-  // 1) Ensure CSS for demo monitor is injected once
-  if (!html.includes('/* ISA Live Demo Monitor Showcase */')) {
+  // 1) Replace or inject demo monitor CSS so updates always apply cleanly
+  if (html.includes('/* ISA Live Demo Monitor Showcase */')) {
+    html = html.replace(/\s*\/\* ISA Live Demo Monitor Showcase \*\/[\s\S]*?(?=\s*<\/style>)/, `\n${MONITOR_CSS}\n  `);
+  } else {
     html = html.replace('</style>', `${MONITOR_CSS}\n  </style>`);
   }
 
