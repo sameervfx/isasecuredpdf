@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -188,12 +188,25 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
   const [showSealTooltip, setShowSealTooltip] = useState(false);
   const [enrollment, setEnrollment] = useState<TrialEnrollment | null>(() => readTrialEnrollment());
   const [verifiedWebUser, setVerifiedWebUser] = useState<VerifiedWebUser | null>(() => readVerifiedWebUser());
-  const [showSignInModal, setShowSignInModal] = useState(false);
+  const [showSignInModal, setShowSignInModal] = useState(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const h = window.location.hash.toLowerCase();
+        const isNative = isAndroidPlatform() || isIOSPlatform() || isNativeMobileApp();
+        if ((h === '#signup' || h === '#start-free' || h === '#signin') && !isNative && !readVerifiedWebUser()) {
+          return true;
+        }
+      }
+    } catch {}
+    return false;
+  });
   const [showEnterpriseModal, setShowEnterpriseModal] = useState(false);
   const [showLiveDemo, setShowLiveDemo] = useState(() => {
     try {
-      if (typeof window !== 'undefined' && window.location.hash.toLowerCase() === '#demo') {
-        return true;
+      if (typeof window !== 'undefined') {
+        const h = window.location.hash.toLowerCase();
+        if (h === '#demo') return true;
+        if (h === '#signup' || h === '#start-free' || h === '#signin') return false;
       }
       const pending = sessionStorage.getItem('isa_sign_auto_demo_pending') === '1';
       const seen = sessionStorage.getItem('isa_sign_auto_demo_seen') === '1';
@@ -228,6 +241,15 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
     ? Math.max(0, Math.ceil((enrollment.trialEndsAt - Date.now()) / (1000 * 60 * 60 * 24)))
     : 0;
   const isTrialActive = Boolean(enrollment && Date.now() <= enrollment.trialEndsAt);
+
+  useEffect(() => {
+    try {
+      const h = window.location.hash.toLowerCase();
+      if ((h === '#signup' || h === '#start-free' || h === '#signin') && !isNativeMobile && verifiedWebUser) {
+        onLaunchStudio('home');
+      }
+    } catch {}
+  }, [isNativeMobile, verifiedWebUser, onLaunchStudio]);
 
   const handleRequestISignAccess = () => {
     if (!isNativeMobile) {
