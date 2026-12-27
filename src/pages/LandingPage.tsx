@@ -43,6 +43,7 @@ import appLogo from '../assets/app_logo.jpg';
 import { ReviewsSection } from '../components/ReviewsSection';
 import { MobileAppShowcase } from '../components/MobileAppShowcase';
 import { LandingLaptopShowcase } from '../components/LandingLaptopShowcase';
+import { EditorDemoLaptopSection } from '../components/EditorDemoLaptopSection';
 import { EmailVerifySignUpModal, readVerifiedWebUser, clearVerifiedWebUser, VerifiedWebUser } from '../components/EmailVerifySignUpModal';
 import { EnterpriseDemoModal } from '../components/EnterpriseDemoModal';
 
@@ -672,6 +673,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           )}
         </div>
       </section>
+
+      {/* 2.2 Add-On Live Editor Demo Laptop Player (Click for Fullscreen + Voiceover) */}
+      <EditorDemoLaptopSection isLight={isLight} onLaunchEditor={handleGateCheckAndLaunch} />
 
       {/* 2.5 Interactive Mobile & Cross-Platform Tools Showcase */}
       <MobileAppShowcase isLight={isLight} onLaunchEditor={handleGateCheckAndLaunch} />
