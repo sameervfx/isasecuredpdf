@@ -192,6 +192,9 @@ export const ISASignLandingPage: React.FC<ISASignLandingPageProps> = ({
   const [showEnterpriseModal, setShowEnterpriseModal] = useState(false);
   const [showLiveDemo, setShowLiveDemo] = useState(() => {
     try {
+      if (typeof window !== 'undefined' && window.location.hash.toLowerCase() === '#demo') {
+        return true;
+      }
       const pending = sessionStorage.getItem('isa_sign_auto_demo_pending') === '1';
       const seen = sessionStorage.getItem('isa_sign_auto_demo_seen') === '1';
       const alreadySignedIn = Boolean(readVerifiedWebUser());
