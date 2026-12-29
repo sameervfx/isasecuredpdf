@@ -73,6 +73,11 @@ import { ISA_VERIFIED_USER_KEY, readVerifiedWebUser, syncProStatusToServer } fro
 import { FirstTimeSignatureModal } from './components/FirstTimeSignatureModal';
 import { MobileISASignOnboardingModal } from './components/MobileISASignOnboardingModal';
 import { QuotaNoticeModal } from './components/QuotaNoticeModal';
+import {
+  LimitedTimeOfferBanner,
+  PaywallDismissFeedbackPoll,
+  hasAnsweredPaywallPoll,
+} from './components/LimitedTimeOfferBanner';
 const AppDownloadModal = IS_ENTERPRISE_OFFLINE
   ? null
   : lazyWithRetry(() => import('./components/AppDownloadModal').then(m => ({ default: m.AppDownloadModal })));
@@ -234,8 +239,17 @@ export const App: React.FC = () => {
   const [showProWelcomeModal, setShowProWelcomeModal] = useState<boolean>(false);
   const [showTrialExpiredModal, setShowTrialExpiredModal] = useState<boolean>(false);
   const [showQuotaNoticeModal, setShowQuotaNoticeModal] = useState<boolean>(false);
+  const [showPostActionOfferToast, setShowPostActionOfferToast] = useState<boolean>(false);
+  const [showPaywallDismissPoll, setShowPaywallDismissPoll] = useState<boolean>(false);
   const [pendingSigSetupUser, setPendingSigSetupUser] = useState<{ name: string; email: string } | null>(null);
   const [isMobileSignOnboardingOpen, setIsMobileSignOnboardingOpen] = useState<boolean>(false);
+
+  const handleCloseCheckoutModal = useCallback(() => {
+    setIsCheckoutModalOpen(false);
+    if (!isProActive && !IS_ENTERPRISE_OFFLINE && !hasAnsweredPaywallPoll()) {
+      setShowPaywallDismissPoll(true);
+    }
+  }, [isProActive]);
 
   // Handle 1-click "Verify your email" link (?isa_verify=<token>) from ISA Sign sign-up email
   useEffect(() => {
@@ -326,7 +340,10 @@ export const App: React.FC = () => {
   const handleTriggerExportReview = useCallback(() => {
     cancelWelcomeNotification().catch(() => {});
     handleTriggerReview('export');
-  }, [handleTriggerReview]);
+    if (!isProActive && !IS_ENTERPRISE_OFFLINE) {
+      setShowPostActionOfferToast(true);
+    }
+  }, [handleTriggerReview, isProActive]);
 
   // Schedule a single 4-hour local welcome notification on native Android & iOS (no-op on Web/Desktop)
   useEffect(() => {
@@ -1946,16 +1963,33 @@ export const App: React.FC = () => {
           <CheckoutPaywallModal
             isOpen={isCheckoutModalOpen}
             initialPlan={checkoutPlan}
-            onClose={() => setIsCheckoutModalOpen(false)}
+            onClose={handleCloseCheckoutModal}
             onPaymentSuccess={(plan) => {
               try {
                 localStorage.setItem('isa_pro_active', 'true');
               } catch (e) {}
               setIsProActive(true);
+              setShowPostActionOfferToast(false);
+              setShowPaywallDismissPoll(false);
               setShowProWelcomeModal(true);
               if (!IS_IOS_APPSTORE) syncProStatusToServer(plan || 'Pro');
             }}
           />
+        )}
+        {!IS_ENTERPRISE_OFFLINE && (
+          <>
+            <LimitedTimeOfferBanner
+              variant="post-action"
+              isProActive={isProActive}
+              visible={showPostActionOfferToast}
+              onDismiss={() => setShowPostActionOfferToast(false)}
+              onUpgrade={(plan) => handleOpenCheckout(plan || 'lifetime')}
+            />
+            <PaywallDismissFeedbackPoll
+              isOpen={showPaywallDismissPoll}
+              onComplete={() => setShowPaywallDismissPoll(false)}
+            />
+          </>
         )}
         {isThemeModalOpen && (
           <ThemeModal
@@ -2086,6 +2120,15 @@ export const App: React.FC = () => {
           onOpenOcrModal={() => setIsOcrModalOpen(true)}
           onOpenScanModal={() => setIsScanModalOpen(true)}
           onOpenDesktopDownloadModal={() => setIsAppDownloadModalOpen(true)}
+        />
+      )}
+
+      {/* Persistent On-The-Go Limited-Time Offer Strip (Reappears every 3 min while editing; hidden for Pro/Enterprise) */}
+      {!isFullscreen && !IS_ENTERPRISE_OFFLINE && (
+        <LimitedTimeOfferBanner
+          variant="editor-strip"
+          isProActive={isProActive}
+          onUpgrade={(plan) => handleOpenCheckout(plan || 'lifetime')}
         />
       )}
 
@@ -2350,13 +2393,32 @@ export const App: React.FC = () => {
         <CheckoutPaywallModal
           isOpen={isCheckoutModalOpen}
           initialPlan={checkoutPlan}
-          onClose={() => setIsCheckoutModalOpen(false)}
+          onClose={handleCloseCheckoutModal}
           onPaymentSuccess={(plan) => {
             localStorage.setItem('isa_pro_active', 'true');
             setIsProActive(true);
+            setShowPostActionOfferToast(false);
+            setShowPaywallDismissPoll(false);
             setShowProWelcomeModal(true);
           }}
         />
+      )}
+
+      {/* On-The-Go Post-Export Limited-Time Offer Toast & 1-Tap Paywall Dismiss Poll */}
+      {!IS_ENTERPRISE_OFFLINE && (
+        <>
+          <LimitedTimeOfferBanner
+            variant="post-action"
+            isProActive={isProActive}
+            visible={showPostActionOfferToast}
+            onDismiss={() => setShowPostActionOfferToast(false)}
+            onUpgrade={(plan) => handleOpenCheckout(plan || 'lifetime')}
+          />
+          <PaywallDismissFeedbackPoll
+            isOpen={showPaywallDismissPoll}
+            onComplete={() => setShowPaywallDismissPoll(false)}
+          />
+        </>
       )}
 
       {/* Password Security Modal (Add / Remove Password) */}

@@ -28,6 +28,7 @@ import { getRecentFiles, clearRecentFiles, RecentFileItem } from '../utils/recen
 import { getMobileFreeSignRemaining, MOBILE_FREE_SIGN_LIMIT } from '../utils/mobileFreeSign';
 import { getMonthlyQuotaStatus } from '../utils/monthlyUsageLimit';
 import { IS_IOS_APPSTORE } from '../config/runtimeConfig';
+import { LimitedTimeOfferBanner } from './LimitedTimeOfferBanner';
 
 interface MobileHomeDashboardProps {
   activeTheme: ThemeConfig;
@@ -312,6 +313,14 @@ export const MobileHomeDashboard: React.FC<MobileHomeDashboardProps> = ({
             </button>
           </div>
         </section>
+
+        {/* Limited-Time Offer Hero Card (Live Localized Store Pricing — Hidden for Pro Users) */}
+        <LimitedTimeOfferBanner
+          variant="dashboard"
+          isProActive={isProActive}
+          isLight={isLight}
+          onUpgrade={onOpenCheckout}
+        />
 
         {/* Free Starter Plan Quota & Trial Notice Card (Hidden for Pro Users) */}
         {!isProActive && (
