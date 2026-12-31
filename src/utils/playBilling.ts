@@ -168,17 +168,66 @@ export const initPlayStore = (onPricesLoaded?: (prices: Record<string, string>) 
         },
       ]);
 
+      const getFirstPaidPhase = (off: any): any => {
+        const phases: any[] = Array.isArray(off?.pricingPhases) ? off.pricingPhases : [];
+        return (
+          phases.find((ph: any) => typeof ph?.priceMicros === 'number' && ph.priceMicros > 0) ||
+          phases[phases.length - 1] ||
+          null
+        );
+      };
+
+      const hasFreeTrialPhase = (off: any): boolean => {
+        const phases: any[] = Array.isArray(off?.pricingPhases) ? off.pricingPhases : [];
+        return phases.some(
+          (ph: any) =>
+            ph?.priceMicros === 0 ||
+            String(ph?.paymentMode || '').toLowerCase() === 'freetrial'
+        );
+      };
+
+      const pickBestPromotionalOffer = (prod: any): any => {
+        const offers: any[] = Array.isArray(prod?.offers) ? prod.offers : [];
+        if (offers.length === 0) {
+          return typeof prod?.getOffer === 'function' ? prod.getOffer() : null;
+        }
+        // Prefer the offer with the lowest paid priceMicros (so Google Play Introductory / Limited-Time
+        // Discount Offers automatically win over the permanent Base Plan price).
+        // On a tie in paid price, prefer an offer that also includes a Free Trial phase.
+        let bestOffer: any = null;
+        let bestMicros = Number.POSITIVE_INFINITY;
+        let bestHasTrial = false;
+
+        for (const off of offers) {
+          const paidPhase = getFirstPaidPhase(off);
+          const micros =
+            typeof paidPhase?.priceMicros === 'number' && paidPhase.priceMicros > 0
+              ? paidPhase.priceMicros
+              : Number.POSITIVE_INFINITY;
+          const trial = hasFreeTrialPhase(off);
+
+          if (
+            !bestOffer ||
+            micros < bestMicros ||
+            (micros === bestMicros && trial && !bestHasTrial)
+          ) {
+            bestOffer = off;
+            bestMicros = micros;
+            bestHasTrial = trial;
+          }
+        }
+
+        return bestOffer || (typeof prod?.getOffer === 'function' ? prod.getOffer() : offers[0]);
+      };
+
       const extractPaidPriceFromProduct = (prod: any): { price: string | null; currency: string } => {
         const offers: any[] = Array.isArray(prod?.offers) ? prod.offers : [];
+        const bestOffer = pickBestPromotionalOffer(prod);
         const defaultOffer = typeof prod?.getOffer === 'function' ? prod.getOffer() : offers[0];
-        const candidateOffers = defaultOffer ? [defaultOffer, ...offers] : offers;
+        const candidateOffers = [bestOffer, defaultOffer, ...offers].filter(Boolean);
 
         for (const off of candidateOffers) {
-          const phases: any[] = Array.isArray(off?.pricingPhases) ? off.pricingPhases : [];
-          // Prefer the paid recurring/one-time phase (priceMicros > 0) so a Free Trial phase ($0) never masks the recurring price
-          const paidPhase =
-            phases.find((ph: any) => typeof ph?.priceMicros === 'number' && ph.priceMicros > 0) ||
-            phases[phases.length - 1];
+          const paidPhase = getFirstPaidPhase(off);
           if (paidPhase?.price && typeof paidPhase.price === 'string' && paidPhase.price.trim()) {
             return {
               price: paidPhase.price.trim(),
@@ -347,19 +396,41 @@ export const handleNativePurchase = async (plan: PlanType): Promise<PurchaseResu
   const product = store.get 
     ? (store.get(productId, targetPlatform) || store.get(productId, applePlatform) || store.get(productId, googlePlatform) || store.get(productId)) 
     : (store.products && store.products.find((p: any) => p.id === productId));
-  // Prefer an eligible Free Trial offer (e.g., 18-day free trial in Google Play Console) when available,
-  // falling back cleanly to the default base plan offer.
+  // Prefer the lowest-priced eligible promotional / introductory offer (e.g., a Google Play
+  // Limited-Time Discount Offer), breaking ties in favor of offers that include a Free Trial,
+  // and falling back cleanly to the default base plan offer.
   const allOffers: any[] = Array.isArray(product?.offers) ? product.offers : [];
-  const freeTrialOffer = allOffers.find((o: any) =>
-    Array.isArray(o?.pricingPhases) &&
-    o.pricingPhases.some(
+  let bestPromoOffer: any = null;
+  let bestPromoMicros = Number.POSITIVE_INFINITY;
+  let bestPromoHasTrial = false;
+
+  for (const o of allOffers) {
+    const phases: any[] = Array.isArray(o?.pricingPhases) ? o.pricingPhases : [];
+    const paidPhase =
+      phases.find((ph: any) => typeof ph?.priceMicros === 'number' && ph.priceMicros > 0) ||
+      phases[phases.length - 1];
+    const micros =
+      typeof paidPhase?.priceMicros === 'number' && paidPhase.priceMicros > 0
+        ? paidPhase.priceMicros
+        : Number.POSITIVE_INFINITY;
+    const hasTrial = phases.some(
       (ph: any) =>
         ph?.priceMicros === 0 ||
         String(ph?.paymentMode || '').toLowerCase() === 'freetrial'
-    )
-  );
+    );
+    if (
+      !bestPromoOffer ||
+      micros < bestPromoMicros ||
+      (micros === bestPromoMicros && hasTrial && !bestPromoHasTrial)
+    ) {
+      bestPromoOffer = o;
+      bestPromoMicros = micros;
+      bestPromoHasTrial = hasTrial;
+    }
+  }
+
   const offer =
-    freeTrialOffer ||
+    bestPromoOffer ||
     (product && typeof product.getOffer === 'function' ? product.getOffer() : allOffers[0]);
 
   const targetToOrder = offer || product;
