@@ -89,6 +89,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       return false;
     }
   });
+
+  const closePricingModal = () => {
+    setIsPricingModalOpen(false);
+    try {
+      if (typeof window !== 'undefined' && window.location.hash.toLowerCase() === '#pricing') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    } catch {}
+  };
+
+  useEffect(() => {
+    const onHashChange = () => {
+      try {
+        if (window.location.hash.toLowerCase() === '#pricing') {
+          setIsPricingModalOpen(true);
+        }
+      } catch {}
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
   const [isEnterpriseModalOpen, setIsEnterpriseModalOpen] = useState(false);
   const [isStarterVerifyOpen, setIsStarterVerifyOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'signup' | 'signin'>('signup');
@@ -823,7 +844,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {isPricingModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-6 overflow-y-auto"
-          onClick={() => setIsPricingModalOpen(false)}
+          onClick={closePricingModal}
         >
           <div
             id="pricing"
@@ -832,7 +853,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           >
             <button
               type="button"
-              onClick={() => setIsPricingModalOpen(false)}
+              onClick={closePricingModal}
               aria-label="Close Pricing"
               className="absolute top-4 right-4 sm:top-6 sm:right-6 p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition"
             >
@@ -1365,7 +1386,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <li><a href="/enterprise/" className="hover:text-emerald-400 transition font-semibold">Enterprise Offline Desktop</a></li>
                 <li><a href="/esignature-no-credit-card/" className="hover:text-cyan-400 transition">Free eSign (No Credit Card)</a></li>
                 <li><a href="/?editor=true" className="hover:text-cyan-400 transition">Free Web PDF Editor</a></li>
-                <li><a href="/#pricing" className="hover:text-cyan-400 transition">Pricing &amp; Plans</a></li>
+                <li>
+                  <a
+                    href="/#pricing"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setIsPricingModalOpen(true);
+                    }}
+                    className="hover:text-cyan-400 transition"
+                  >
+                    Pricing &amp; Plans
+                  </a>
+                </li>
               </ul>
             </div>
 
