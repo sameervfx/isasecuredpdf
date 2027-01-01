@@ -232,14 +232,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* 1. Navigation Bar */}
       <nav
         style={{ paddingTop: 'max(env(safe-area-inset-top, 10px), 10px)' }}
-        className={`sticky top-0 z-40 px-3 sm:px-5 lg:px-6 py-2 flex items-center justify-between gap-2 lg:gap-4 w-full relative ${navBgClass}`}
+        className={`sticky top-0 z-40 px-3 sm:px-5 lg:px-6 py-2.5 flex 2xl:grid 2xl:grid-cols-[1fr_auto_1fr] items-center justify-between gap-3 w-full relative ${navBgClass}`}
       >
         {/* Left: Brand Logo, Title & Sign In Button */}
-        <div className="flex items-center space-x-2 sm:space-x-2.5 flex-shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 justify-self-start">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl overflow-hidden shadow-lg shadow-cyan-500/20 ring-1 ring-cyan-500/30 flex items-center justify-center bg-slate-900 flex-shrink-0">
             <img src={appLogo} alt="ISASecuredPDF Logo" className="w-full h-full object-cover" />
           </div>
-          <div className="flex items-center space-x-1.5">
+          <div className="flex items-center">
             <span className={brandTextClass}>
               ISASecuredPDF
             </span>
@@ -247,9 +247,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           {!isNativeApp && (
             signedInUser ? (
-              <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 bg-slate-900/90 border border-slate-700/80 rounded-lg text-[11px] text-slate-200 whitespace-nowrap">
-                <KeyRound className="w-3 h-3 text-emerald-400 shrink-0" />
-                <span className="font-bold max-w-[100px] truncate" title={signedInUser.email}>
+              <div className="hidden sm:flex items-center gap-1.5 h-8 px-2.5 bg-slate-900/90 border border-slate-700/80 rounded-lg text-xs text-slate-200 whitespace-nowrap leading-none">
+                <KeyRound className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="font-semibold max-w-[100px] truncate" title={signedInUser.email}>
                   {signedInUser.name || signedInUser.email}
                 </span>
                 {isProActive && (
@@ -264,7 +264,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     setSignedInUser(null);
                   }}
                   title="Sign out on this browser"
-                  className="text-slate-400 hover:text-rose-300 font-semibold pl-1 border-l border-slate-700 transition"
+                  className="text-slate-400 hover:text-rose-300 font-semibold pl-1.5 border-l border-slate-700 transition"
                 >
                   Out
                 </button>
@@ -277,37 +277,37 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   setIsStarterVerifyOpen(true);
                 }}
                 title="Sign in with 1-click email link to sync your Pro plan across devices"
-                className="hidden sm:inline-flex items-center gap-1 px-2 py-1 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-lg text-[11px] font-bold text-slate-200 hover:text-white transition active:scale-95 whitespace-nowrap shadow-sm"
+                className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-lg text-xs font-semibold text-slate-200 hover:text-white transition active:scale-95 whitespace-nowrap shadow-sm leading-none"
               >
-                <KeyRound className="w-3 h-3 text-amber-400 shrink-0" />
+                <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span>Sign In</span>
               </button>
             )
           )}
         </div>
 
-        {/* Center: Desktop Navigation Links (Balanced flex-1 center — never overlaps left or right groups) */}
-        <div className="hidden xl:flex flex-1 justify-center items-center gap-3.5 2xl:gap-5 min-w-0 text-[11.5px] font-semibold whitespace-nowrap">
-          <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className={navLinkClass}>Features</a>
-          <a href="#security" onClick={(e) => scrollToSection(e, 'security')} className={navLinkClass}>Security</a>
+        {/* Center: Desktop Navigation Links (True geometric center via 2xl 3-col grid; balanced flex-center on xl) */}
+        <div className="hidden xl:flex xl:flex-1 xl:justify-center 2xl:flex-none 2xl:justify-self-center items-center gap-4 2xl:gap-5 min-w-0 text-[13px] font-semibold leading-none whitespace-nowrap">
+          <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className={`${navLinkClass} inline-flex items-center h-8`}>Features</a>
+          <a href="#security" onClick={(e) => scrollToSection(e, 'security')} className={`${navLinkClass} inline-flex items-center h-8`}>Security</a>
           {!isNativeApp && (
-            <a href="/enterprise/" className={`${navLinkClass} text-emerald-300 font-bold`}>Enterprise</a>
+            <a href="/enterprise/" className={`${navLinkClass} inline-flex items-center h-8 text-emerald-300 font-semibold`}>Enterprise</a>
           )}
-          <button type="button" onClick={() => setIsPricingModalOpen(true)} className={navLinkClass}>Pricing</button>
-          <a href="#reviews" onClick={(e) => scrollToSection(e, 'reviews')} className={navLinkClass}>Reviews</a>
-          <a href="#faq" onClick={(e) => scrollToSection(e, 'faq')} className={navLinkClass}>FAQ</a>
+          <button type="button" onClick={() => setIsPricingModalOpen(true)} className={`${navLinkClass} inline-flex items-center h-8`}>Pricing</button>
+          <a href="#reviews" onClick={(e) => scrollToSection(e, 'reviews')} className={`${navLinkClass} inline-flex items-center h-8`}>Reviews</a>
+          <a href="#faq" onClick={(e) => scrollToSection(e, 'faq')} className={`${navLinkClass} inline-flex items-center h-8`}>FAQ</a>
         </div>
 
-        {/* Right: Compact Utility Pills, Primary CTAs & Mobile Hamburger */}
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        {/* Right: Uniform-Height Utility Pills, Primary CTAs & Mobile Hamburger */}
+        <div className="flex items-center gap-1.5 flex-shrink-0 justify-self-end">
           {!isNativeApp && (
             <button
               onClick={() => setIsDownloadModalOpen(true)}
               title="Download Standalone Desktop Apps (.zip for Windows/macOS)"
-              className="hidden xl:flex items-center gap-1 px-2 py-1 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-lg text-[11px] font-semibold text-cyan-300 transition active:scale-95 shadow-sm whitespace-nowrap"
+              className="hidden xl:inline-flex items-center gap-1.5 h-8 px-2.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-lg text-xs font-semibold text-cyan-300 transition active:scale-95 shadow-sm whitespace-nowrap leading-none"
             >
-              <Monitor className="w-3 h-3 text-cyan-400 shrink-0" />
-              <span className="font-bold">Desktop Apps</span>
+              <Monitor className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <span>Desktop Apps</span>
             </button>
           )}
 
@@ -315,10 +315,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               onClick={onOpenUserGuide}
               title="User Guide & Security Specs Whitepaper"
-              className="hidden lg:flex items-center gap-1 px-2 py-1 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 rounded-lg text-[11px] font-semibold text-slate-200 transition active:scale-95 shadow-sm whitespace-nowrap"
+              className="hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 rounded-lg text-xs font-semibold text-slate-200 transition active:scale-95 shadow-sm whitespace-nowrap leading-none"
             >
-              <BookOpen className="w-3 h-3 text-emerald-400 shrink-0" />
-              <span className="font-bold">Guide</span>
+              <BookOpen className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>Guide</span>
             </button>
           )}
 
@@ -326,10 +326,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               onClick={onOpenThemeModal}
               title="Customize Themes & Dynamic Time-of-Day Backgrounds"
-              className="hidden lg:flex items-center gap-1 px-2 py-1 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 rounded-lg text-[11px] font-semibold text-slate-200 transition active:scale-95 shadow-sm whitespace-nowrap"
+              className="hidden lg:inline-flex items-center justify-center gap-1.5 h-8 px-2 min-[1660px]:px-2.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 rounded-lg text-xs font-semibold text-slate-200 transition active:scale-95 shadow-sm whitespace-nowrap leading-none"
             >
-              <Palette className={`w-3 h-3 ${accentTextClass} shrink-0`} />
-              <span className="hidden 2xl:inline font-bold">Theme</span>
+              <Palette className={`w-3.5 h-3.5 ${accentTextClass} shrink-0`} />
+              <span className="hidden min-[1660px]:inline">Theme</span>
             </button>
           )}
 
@@ -339,9 +339,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               onClick={onOpenISASignLanding}
               title="ISA Sign™ — Zero-Knowledge eSignature Studio & DocuSign Alternative"
-              className="hidden sm:flex items-center gap-1 px-2.5 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 rounded-lg text-[11px] font-extrabold text-emerald-300 transition active:scale-95 shadow-sm whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 rounded-lg text-xs font-bold text-emerald-300 transition active:scale-95 shadow-sm whitespace-nowrap leading-none"
             >
-              <PenTool className="w-3 h-3 text-emerald-400 shrink-0" />
+              <PenTool className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>ISA Sign</span>
             </button>
           )}
@@ -350,17 +350,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               onClick={onOpenISASignLanding}
               title="ISA Sign™ — Zero-Knowledge eSignature Studio"
-              className="flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-[11px] font-extrabold rounded-lg shadow-lg shadow-emerald-500/25 border border-emerald-400/40 transition transform active:scale-95 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 h-8 px-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-emerald-500/25 border border-emerald-400/40 transition transform active:scale-95 whitespace-nowrap leading-none"
             >
-              <PenTool className="w-3 h-3 text-white shrink-0" />
+              <PenTool className="w-3.5 h-3.5 text-white shrink-0" />
               <span>ISA Sign</span>
             </button>
           ) : (
             <button
               onClick={handleGateCheckAndLaunch}
-              className={`flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-1.5 bg-gradient-to-r ${primaryBtnClass} text-[11px] font-extrabold rounded-lg shadow-lg border transition transform active:scale-95 whitespace-nowrap`}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 bg-gradient-to-r ${primaryBtnClass} text-xs font-bold rounded-lg shadow-lg border transition transform active:scale-95 whitespace-nowrap leading-none`}
             >
-              <Sparkles className="w-3 h-3 text-yellow-300 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-yellow-300 shrink-0" />
               <span>Open Free Editor →</span>
             </button>
           )}
@@ -368,10 +368,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Mobile Hamburger Toggle */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="xl:hidden p-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-lg border border-slate-800 transition"
+            className="xl:hidden inline-flex items-center justify-center w-8 h-8 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-lg border border-slate-800 transition"
             aria-label="Toggle Navigation Menu"
           >
-            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5 text-cyan-400" />}
+            {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4 text-cyan-400" />}
           </button>
         </div>
 
